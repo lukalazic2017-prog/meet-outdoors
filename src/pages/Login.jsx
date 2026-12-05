@@ -120,7 +120,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
+  const [oauthLoading, setOauthLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -193,7 +193,7 @@ export default function Login() {
       }
 
       if (!profile.username) {
-        navigate("/profile");
+        navigate("/edit-profile");
         return;
       }
 
@@ -211,6 +211,21 @@ export default function Login() {
       setError(translateAuthError(err.message));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleGoogle() {
+    setError("");
+    setOauthLoading(true);
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: "https://www.meetoutdoors.app/" },
+      });
+      if (error) throw error;
+    } catch (err) {
+      setError(translateAuthError(err.message));
+      setOauthLoading(false);
     }
   }
 
@@ -290,6 +305,11 @@ export default function Login() {
                 <span className="stepBadge">Brzo</span>
               </div>
 
+              <button type="button" className="googleLogin" onClick={handleGoogle} disabled={loading || oauthLoading}>
+                <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.7 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.6l-6.7-5c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 28a12 12 0 0 1 0-8V14.8H5.7a20 20 0 0 0 0 18.4Z"/><path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.8l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
+                {oauthLoading ? "Povezivanje..." : "Nastavi preko Google-a"}
+              </button>
+              <div className="authDivider"><span>ili putem email adrese</span></div>
               <form className="form" onSubmit={handleLogin}>
                 <label className="field">
                   <span>Email adresa</span>
@@ -304,7 +324,7 @@ export default function Login() {
                       onChange={handleEmailChange}
                       placeholder="ime@email.com"
                       autoComplete="email"
-                      disabled={loading}
+                      disabled={loading || oauthLoading}
                     />
                   </div>
                 </label>
@@ -322,7 +342,7 @@ export default function Login() {
                       onChange={handlePasswordChange}
                       placeholder="Unesi svoju lozinku"
                       autoComplete="current-password"
-                      disabled={loading}
+                      disabled={loading || oauthLoading}
                     />
 
                     <button
@@ -330,7 +350,7 @@ export default function Login() {
                       className="eyeButton"
                       onClick={() => setShowPassword((current) => !current)}
                       aria-label={showPassword ? "Sakrij lozinku" : "Prikaži lozinku"}
-                      disabled={loading}
+                      disabled={loading || oauthLoading}
                     >
                       <Icon name={showPassword ? "eyeOff" : "eye"} size={17} />
                     </button>
@@ -338,19 +358,7 @@ export default function Login() {
                 </label>
 
                 <div className="loginOptions">
-                  <label className="rememberOption">
-                    <input
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(event) => setRememberMe(event.target.checked)}
-                    />
-
-                    <span className="customCheckbox">
-                      {rememberMe && <Icon name="check" size={11} />}
-                    </span>
-
-                    Zapamti me
-                  </label>
+                  
 
                   <Link to="/forgot-password" className="forgotLink">
                     Zaboravljena lozinka?
@@ -363,7 +371,7 @@ export default function Login() {
                   </div>
                 )}
 
-                <button className="submit" type="submit" disabled={loading}>
+                <button className="submit" type="submit" disabled={loading || oauthLoading}>
                   <span>{loading ? "Prijavljivanje..." : "Prijavi se"}</span>
 
                   {loading ? (
@@ -393,7 +401,7 @@ export default function Login() {
 
 const css = `
   *{box-sizing:border-box}
-  html,body,#root{width:100%;height:100%;min-height:100%;overflow:hidden}
+  html,body,#root{width:100%;min-height:100%;}
   body{margin:0;background:#dfe9df}
   button,input{font:inherit}
   a{text-decoration:none}
@@ -947,4 +955,37 @@ const css = `
   @media(max-height:700px) and (max-width:760px){
     .loginTrust{display:none}
   }
+
+  .signupPage{height:auto;min-height:100svh;overflow:visible;padding:12px}
+  .authShell{height:auto;min-height:calc(100svh - 24px)}
+  .authContent{height:auto;min-height:calc(100svh - 24px);padding-top:110px;padding-bottom:48px}
+  .authPanel{transform:none;padding:32px;background:rgba(12,35,27,.82);border-radius:28px}
+  .panelTop{margin-bottom:22px}
+  .panelEyebrow,.introTag{font-size:11px}
+  .stepBadge,.introMeta{font-size:11px}
+  .field>span,.forgotLink,.loginText,.loginError,.loginTrust{font-size:14px}
+  .control input{font-size:16px;height:50px}
+  .control{min-height:52px}
+  .submit,.googleLogin{min-height:52px;font-size:15px;font-weight:750}
+  .form{gap:16px}
+  .googleLogin{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:1px solid #e1e7e3;border-radius:13px;background:#fff;color:#20342a;cursor:pointer}
+  .googleLogin:disabled{opacity:.65;cursor:wait}
+  .authDivider{display:flex;align-items:center;gap:12px;margin:20px 0;color:#d4dfd7;font-size:12px}
+  .authDivider:before,.authDivider:after{content:"";height:1px;background:#ffffff33;flex:1}
+  .loginOptions{justify-content:flex-end}
+  .loginTrust{font-size:12px;flex-wrap:wrap}
+  .loginText{margin-top:20px}
+  .signupPage :focus-visible{outline:3px solid #d8ff94;outline-offset:3px}
+  @media(max-width:900px){
+    .signupPage{padding:0}
+    .authShell{min-height:100svh;border-radius:0}
+    .authContent{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;min-height:100svh;padding:100px 20px 36px}
+    .intro,.authPanel{width:100%;max-width:460px;margin:0}
+    .intro h1{font-size:clamp(34px,8vw,48px);line-height:1.05}
+    .intro p{display:block;font-size:14px;line-height:1.5}
+    .authPanel{padding:24px}
+    .panelTop h2{font-size:28px}
+    .introTag{display:inline-flex}
+  }
+  @media(prefers-reduced-motion:reduce){.signupPage *{animation:none!important;transition:none!important}}
 `;
