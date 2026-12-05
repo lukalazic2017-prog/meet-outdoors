@@ -103,7 +103,7 @@ export function AuthProvider({ children }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      loadAuth();
+      setTimeout(() => loadAuth(), 0);
     });
 
     return () => {
@@ -129,7 +129,7 @@ export function AuthProvider({ children }) {
   const hasAccess =
     !!user &&
     !!profile &&
-    accountStatus === "active";
+    accountStatus === "active" && !profile.onboarding_required;
 
   // Novi podaci samo za proveru kompletiranosti; ostala pravila ostaju ista.
   const missingHostFields = getMissingHostFields(profile);
