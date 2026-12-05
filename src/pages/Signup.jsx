@@ -208,7 +208,7 @@ export default function Signup() {
     <>
       <style>{css}</style>
 
-      <main className={`signupPage ${isHost ? "hostMode" : "userMode"}`}>
+      <main className={`moSignup ${isHost ? "hostMode" : "userMode"}`}>
         <div className="ambient ambientOne" />
         <div className="ambient ambientTwo" />
 
@@ -238,7 +238,7 @@ export default function Signup() {
               </span>
 
               <h1>
-                {isHost ? "Pokaži ljudima šta nudiš." : "Tvoja sledeća avantura počinje ovde."}
+                {isHost ? "Podeli svoju strast." : "Avantura počinje ovde."}
               </h1>
 
               <p>
@@ -247,35 +247,30 @@ export default function Signup() {
                   : "Pronađi avanture, smeštaj, mesta i domaćine — sve na jednom mestu."}
               </p>
 
-              <div className="introMeta">
-                <span>Avanture</span><i />
-                <span>Smeštaj</span><i />
-                <span>Mapa</span><i />
-                <span>AI Agent</span>
-              </div>
+              
             </div>
 
             <div className="authPanel">
               <div className="panelTop">
                 <div>
                   <span className="panelEyebrow">KREIRAJ NALOG</span>
-                  <h2>Pridruži se MeetOutdoors-u</h2>
+                  <h2>Kreiraj svoj nalog.</h2>
                 </div>
-                <span className="stepBadge">20 sek.</span>
+                
               </div>
 
               <div className="roleSwitch" role="group" aria-label="Tip naloga">
                 <button
                   type="button"
-                  className={role === "user" ? "active" : ""}
+                  className={role === "user" ? "active" : ""} aria-pressed={role === "user"} disabled={loading}
                   onClick={() => {
-                    setRole("user");
+                    setRole("user"); setLegalConsent(false);
                     setError("");
                   }}
                 >
                   <span className="roleIcon"><Icon name="user" size={18} /></span>
                   <span>
-                    <strong>Korisnik</strong>
+                    <strong>Istraživač</strong>
                     <small>Tražim iskustva</small>
                   </span>
                   <span className="roleCheck">
@@ -285,9 +280,9 @@ export default function Signup() {
 
                 <button
                   type="button"
-                  className={role === "host" ? "active" : ""}
+                  className={role === "host" ? "active" : ""} aria-pressed={role === "host"} disabled={loading}
                   onClick={() => {
-                    setRole("host");
+                    setRole("host"); setLegalConsent(false);
                     setError("");
                   }}
                 >
@@ -372,7 +367,7 @@ export default function Signup() {
                   </span>
                 </label>
 
-                {error && <div className="error">{error}</div>}
+                {error && <div className="error" role="alert">{error}</div>}
 
                 <button className="submit" type="submit" disabled={loading}>
                   <span>
@@ -386,11 +381,7 @@ export default function Signup() {
                 </button>
               </form>
 
-              <div className="trustLine">
-                <span><Icon name="check" size={11} /> Besplatno</span>
-                <span><Icon name="check" size={11} /> Bez kartice</span>
-                <span><Icon name="check" size={11} /> Profil kasnije</span>
-              </div>
+              
 
               <p className="loginText">
                 Već imaš nalog? <Link to="/login">Prijavi se</Link>
@@ -404,455 +395,100 @@ export default function Signup() {
 }
 
 const css = `
-  *{box-sizing:border-box}
-  html,body,#root{width:100%;height:100%;min-height:100%;overflow:hidden}
-  body{margin:0;background:#dfe9df}
-  button,input{font:inherit}
-  a{text-decoration:none}
-  button,a{-webkit-tap-highlight-color:transparent}
+.moSignup,.moSignup *{box-sizing:border-box}
+.moSignup{font-family:Inter,system-ui,sans-serif;background:#f6f4ed;color:#202822;min-height:100svh;width:100%}
+.moSignup a{text-decoration:none;color:inherit}
+.moSignup button,.moSignup input{font:inherit}
+.moSignup .ambient,.moSignup .mountain,.moSignup .brandMini{display:none}
+.moSignup .authShell{position:relative;min-height:100svh;isolation:isolate}
+.moSignup .photoLayer{position:absolute;inset:0 48% 0 0;background:#233d32 url('/auth/login-bg.jpg') center/cover no-repeat;z-index:-1}
+.moSignup .photoShade{position:absolute;inset:0;background:linear-gradient(0deg,#10291dd9,transparent 75%),linear-gradient(180deg,#10291d55,transparent 35%)}
+.moSignup .topBrand{position:absolute;top:32px;left:36px;z-index:2}
+.moSignup .brand{display:flex;align-items:center;gap:10px;color:white}
+.moSignup .brandMark{display:grid;place-items:center;width:38px;height:38px;border:1px solid #ffffff80;border-radius:50%;background:#ffffff20;backdrop-filter:blur(10px)}
+.moSignup .brandText{font-size:23px;font-weight:750;letter-spacing:-1px}
+.moSignup .brandText span{color:#dce5cc}
+.moSignup .authContent{display:grid;grid-template-columns:52% 48%;min-height:100svh;align-items:stretch}
+.moSignup .intro{align-self:end;padding:100px 9% 56px;color:white}
+.moSignup .introTag{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.16em;font-weight:600;color:#e4ead7}
+.moSignup .intro h1{font-family:Georgia,serif;font-size:clamp(38px,4.5vw,68px);font-weight:400;line-height:1.08;letter-spacing:-.045em;margin:16px 0}
+.moSignup .intro p{font-size:15px;line-height:1.65;max-width:350px;color:#f0f2e9;margin:0}
+.moSignup .authPanel{align-self:center;width:min(100%,440px);justify-self:center;padding:32px 30px}
+.moSignup .panelEyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;color:#65775d}
+.moSignup .panelTop h2{font-size:36px;line-height:1.15;letter-spacing:-1.5px;margin:8px 0 24px;color:#233d32;font-weight:650}
+.moSignup .googleLogin,.moSignup .submit{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:48px;border-radius:9px;font-size:14px;font-weight:650;cursor:pointer}
+.moSignup .googleLogin{background:white;color:#202822;border:1px solid #d6dbd1}
+.moSignup .authDivider{display:flex;align-items:center;gap:12px;font-size:12px;color:#657166;margin:20px 0}
+.moSignup .authDivider:before,.moSignup .authDivider:after{content:"";flex:1;height:1px;background:#d9ddd3}
+.moSignup .form{display:grid;gap:14px;margin:0}
+.moSignup .field{display:grid;gap:7px;margin:0;font-size:13px;font-weight:600;color:#233d32}
+.moSignup .control{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 13px;border:1px solid #d6dbd1;background:white;border-radius:9px;color:#65775d}
+.moSignup .control:focus-within{border-color:#233d32;box-shadow:0 0 0 2px #87957944}
+.moSignup .control input{flex:1;min-width:0;width:100%;height:46px;padding:0;border:0;background:transparent;color:#202822;font-size:16px;outline:none;box-shadow:none}
+.moSignup .eyeButton{border:0;background:transparent;color:#65775d;display:grid;place-items:center;padding:6px;cursor:pointer}
+.moSignup .loginOptions{text-align:right;font-size:12px}
+.moSignup .forgotLink,.moSignup .loginText a{color:#233d32;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.moSignup .submit{background:#233d32;color:white;border:0;justify-content:space-between;padding:0 17px}
+.moSignup button:disabled{opacity:.65;cursor:wait}
+.moSignup .loginText{text-align:center;font-size:13px;color:#657166;margin:24px 0 0}
+.moSignup .loginError{color:#9e3029;font-size:13px;background:#fae9e5;padding:8px 12px;border-radius:8px}
+.moSignup .loginError p{margin:0}
+.moSignup :focus-visible{outline:2px solid #65775d;outline-offset:3px}
+@media(max-width:760px){
+.moSignup .authContent{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+.moSignup .photoLayer{inset:0 0 auto;height:245px}
+.moSignup .topBrand{top:18px;left:22px}
+.moSignup .brandText{font-size:20px}
+.moSignup .intro{height:245px;padding:95px 24px 24px;display:flex;flex-direction:column;justify-content:end}
+.moSignup .intro h1{font-size:38px;margin:8px 0}
+.moSignup .intro p{font-size:12px;line-height:1.4}
+.moSignup .introTag{font-size:9px}
+.moSignup .authPanel{padding:26px 24px 32px;align-self:start}
+.moSignup .panelTop h2{font-size:30px;margin-bottom:18px}
+}
 
-  .signupPage{
-    position:relative;
-    width:100%;
-    height:100svh;
-    overflow:hidden;
-    padding:12px;
-    font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-    color:#fff;
-    background:
-      radial-gradient(circle at 12% 18%,rgba(182,221,136,.38),transparent 26%),
-      radial-gradient(circle at 87% 80%,rgba(66,113,78,.18),transparent 28%),
-      linear-gradient(135deg,#e8f0e6,#d6e4d6 48%,#eef3eb);
-  }
+@media(max-width:760px){
+.moSignup{background:#142b22}
+.moSignup .photoLayer{inset:0;height:auto;background-position:center}
+.moSignup .photoShade{background:linear-gradient(180deg,#10291d55,#10291d33 30%,#10291d99)}
+.moSignup .authContent{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:100svh;padding:90px 20px 28px}
+.moSignup .intro{height:auto;align-self:stretch;padding:0 8px;color:white}
+.moSignup .intro h1{font-size:36px}
+.moSignup .intro p{display:none}
+.moSignup .authPanel{align-self:center;width:min(100%,420px);padding:24px;background:rgba(19,39,31,.58);border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 60px #0003;color:white}
+.moSignup .panelEyebrow,.moSignup .authDivider,.moSignup .loginText{color:#e3eadc}
+.moSignup .panelTop h2,.moSignup .field,.moSignup .forgotLink,.moSignup .loginText a{color:#fff}
+.moSignup .authDivider:before,.moSignup .authDivider:after{background:#ffffff40}
+.moSignup .control{background:#ffffffeb;border-color:#ffffff66}
+.moSignup .submit{background:#e1e8d4;color:#233d32}
+.moSignup .googleLogin{background:#fff}
+}
 
-  .ambient{position:absolute;border-radius:999px;filter:blur(40px);pointer-events:none}
-  .ambientOne{width:420px;height:420px;left:-160px;top:-190px;background:rgba(184,229,125,.22)}
-  .ambientTwo{width:440px;height:440px;right:-190px;bottom:-210px;background:rgba(50,98,64,.12)}
-
-  .authShell{
-    position:relative;
-    width:100%;
-    height:100%;
-    overflow:hidden;
-    border-radius:34px;
-    background:#173b28;
-    box-shadow:0 38px 100px rgba(34,66,43,.20);
-    isolation:isolate;
-  }
-
-  .photoLayer{
-    position:absolute;
-    inset:0;
-    z-index:-3;
-    overflow:hidden;
-    background:
-      linear-gradient(180deg,rgba(18,38,52,.06),rgba(8,28,20,.18)),
-      url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=92")
-      center/cover no-repeat;
-  }
-
-  .photoLayer:before{
-    content:"";
-    position:absolute;
-    inset:0;
-    background:
-      linear-gradient(115deg,rgba(255,255,255,.16),transparent 31%),
-      radial-gradient(circle at 70% 30%,rgba(255,255,255,.18),transparent 22%);
-    opacity:.7;
-  }
-
-  .mountain{display:none}
-
-  .mountainBack{
-    width:70vw;height:56vw;
-    min-width:760px;min-height:610px;
-    right:-18vw;bottom:-24vw;
-    clip-path:polygon(0 100%,22% 42%,36% 58%,53% 18%,72% 53%,84% 35%,100% 100%);
-    background:
-      linear-gradient(120deg,rgba(230,239,221,.86) 0 28%,rgba(87,118,90,.90) 29% 53%,rgba(38,78,50,.98) 54% 100%);
-  }
-
-  .mountainFront{
-    width:76vw;height:52vw;
-    min-width:820px;min-height:560px;
-    left:-15vw;bottom:-31vw;
-    clip-path:polygon(0 100%,0 64%,17% 45%,29% 58%,43% 26%,57% 50%,69% 31%,83% 58%,100% 37%,100% 100%);
-    background:
-      linear-gradient(125deg,#173e29 0 34%,#2d5d3d 35% 58%,#0d2c1b 59% 100%);
-    opacity:.96;
-  }
-
-  .photoShade{
-    position:absolute;inset:0;
-    background:
-      linear-gradient(90deg,rgba(7,24,32,.44) 0%,rgba(7,24,32,.18) 43%,rgba(5,29,22,.12) 64%,rgba(5,21,28,.36) 100%),
-      linear-gradient(0deg,rgba(4,20,16,.72) 0%,rgba(6,27,21,.28) 52%,rgba(13,34,46,.08) 100%);
-  }
-
-  .topBrand{
-    position:absolute;
-    z-index:5;
-    top:30px;left:34px;right:34px;
-    display:flex;align-items:center;justify-content:space-between;gap:20px;
-  }
-
-  .brand{display:inline-flex;align-items:center;gap:12px;color:#fff}
-  .brandMark{
-    display:grid;place-items:center;
-    width:44px;height:44px;
-    border:1px solid rgba(255,255,255,.22);
-    border-radius:15px;
-    background:rgba(255,255,255,.075);
-    color:#d9ff9a;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.13);
-    backdrop-filter:blur(16px);
-  }
-  .brandText{
-    font-size:26px;line-height:1;font-weight:950;letter-spacing:-.06em;
-    text-shadow:0 4px 18px rgba(0,0,0,.18)
-  }
-  .brandText span{color:#d8ff94}
-  .brandMini{
-    color:rgba(255,255,255,.58);
-    font-size:8px;font-weight:900;letter-spacing:.18em
-  }
-
-  .authContent{
-    position:relative;
-    z-index:2;
-    display:grid;
-    grid-template-columns:minmax(0,1fr) 445px;
-    align-items:center;
-    gap:64px;
-    width:100%;height:100%;
-    padding:88px clamp(42px,6vw,100px) 44px;
-  }
-
-  .intro{max-width:720px}
-  .introTag{
-    display:inline-flex;align-items:center;gap:8px;
-    margin-bottom:16px;
-    color:#d8ff94;font-size:9px;font-weight:950;letter-spacing:.16em
-  }
-  .intro h1{
-    max-width:690px;
-    margin:0;
-    font-size:clamp(56px,5.8vw,92px);
-    line-height:.90;
-    letter-spacing:-.078em;
-    font-weight:950;
-    text-wrap:balance;
-    text-shadow:0 14px 42px rgba(4,22,11,.26)
-  }
-  .intro p{
-    max-width:560px;margin:22px 0 0;
-    color:rgba(255,255,255,.73);
-    font-size:14px;line-height:1.7
-  }
-  .introMeta{
-    display:flex;align-items:center;flex-wrap:wrap;gap:10px;
-    margin-top:25px;color:rgba(255,255,255,.56);
-    font-size:8px;font-weight:900;letter-spacing:.12em;text-transform:uppercase
-  }
-  .introMeta i{width:4px;height:4px;border-radius:50%;background:#d8ff94}
-
-  .authPanel{
-    width:100%;
-    transform:translateY(-34px);
-    padding:24px;
-    border:1px solid rgba(255,255,255,.18);
-    border-radius:30px;
-    background:
-      linear-gradient(155deg,rgba(255,255,255,.12),rgba(10,31,25,.24) 42%,rgba(4,18,14,.36));
-    box-shadow:
-      0 30px 78px rgba(2,18,11,.25),
-      inset 0 1px 0 rgba(255,255,255,.17),
-      inset 0 -1px 0 rgba(255,255,255,.05);
-    backdrop-filter:blur(30px) saturate(145%);
-    -webkit-backdrop-filter:blur(30px) saturate(145%);
-  }
-
-  .panelTop{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-  .panelEyebrow{
-    color:#d8ff94;font-size:7px;font-weight:950;letter-spacing:.16em
-  }
-  .panelTop h2{
-    margin:7px 0 0;color:#fff;font-size:30px;line-height:1;letter-spacing:-.055em
-  }
-  .stepBadge{
-    flex:0 0 auto;
-    padding:7px 9px;border:1px solid rgba(255,255,255,.12);border-radius:999px;
-    background:rgba(255,255,255,.07);color:rgba(255,255,255,.64);
-    font-size:7px;font-weight:850
-  }
-
-  .roleSwitch{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:16px 0 13px}
-  .roleSwitch button{
-    position:relative;
-    display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;
-    min-width:0;min-height:64px;padding:9px 11px;
-    border:1px solid rgba(255,255,255,.11);border-radius:16px;
-    background:rgba(255,255,255,.055);color:rgba(255,255,255,.76);
-    cursor:pointer;text-align:left;transition:.18s ease
-  }
-  .roleSwitch button:hover{background:rgba(255,255,255,.10)}
-  .roleSwitch button.active{
-    border-color:rgba(216,255,148,.46);
-    background:linear-gradient(180deg,rgba(216,255,148,.16),rgba(216,255,148,.075));
-    color:#fff;
-    box-shadow:0 10px 24px rgba(0,0,0,.13)
-  }
-  .roleIcon{
-    display:grid;place-items:center;width:34px;height:34px;border-radius:11px;
-    background:rgba(255,255,255,.08);color:rgba(255,255,255,.70)
-  }
-  .active .roleIcon{background:rgba(216,255,148,.14);color:#d8ff94}
-  .roleSwitch strong,.roleSwitch small{display:block}
-  .roleSwitch strong{font-size:10px}
-  .roleSwitch small{margin-top:3px;color:rgba(255,255,255,.46);font-size:7px}
-  .active small{color:rgba(255,255,255,.62)}
-  .roleCheck{
-    display:grid;place-items:center;width:16px;height:16px;border:1px solid rgba(255,255,255,.13);
-    border-radius:50%
-  }
-  .active .roleCheck{border-color:#d8ff94;background:#d8ff94;color:#183c28}
-
-  .form{display:grid;gap:10px}
-  .field{display:grid;gap:5px}
-  .field>span{color:rgba(255,255,255,.74);font-size:8px;font-weight:850}
-  .control{
-    display:grid;grid-template-columns:auto 1fr auto;align-items:center;
-    min-height:49px;padding:0 13px;
-    border:1px solid rgba(255,255,255,.14);border-radius:13px;
-    background:rgba(255,255,255,.78);color:#758279;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.7);transition:.18s ease
-  }
-  .control:focus-within{
-    border-color:#d8ff94;background:rgba(255,255,255,.94);box-shadow:0 0 0 4px rgba(216,255,148,.10)
-  }
-  .control input{
-    width:100%;min-width:0;height:47px;padding:0 9px;border:0;outline:0;background:transparent;
-    color:#193325;font-size:11px
-  }
-  .control input::placeholder{color:#98a29b}
-  .eyeButton{
-    display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:9px;
-    background:transparent;color:#7d8981;cursor:pointer
-  }
-  .eyeButton:hover{background:#edf1eb}
-
-  .legal{
-    position:relative;display:grid;grid-template-columns:auto 1fr;align-items:start;gap:8px;
-    color:rgba(255,255,255,.53);font-size:5.8px;line-height:1.48;cursor:pointer
-  }
-  .legal input{position:absolute;opacity:0}
-  .legalBox{
-    display:grid;place-items:center;width:17px;height:17px;border:1px solid rgba(255,255,255,.22);
-    border-radius:5px;background:rgba(255,255,255,.07)
-  }
-  .legal input:checked+.legalBox{border-color:#d8ff94;background:#d8ff94;color:#173b27}
-  .legal a{color:#d8ff94;font-weight:850;text-decoration:underline;text-decoration-color:rgba(216,255,148,.28)}
-
-  .error{
-    padding:8px 10px;border:1px solid rgba(255,142,128,.24);border-radius:10px;
-    background:rgba(117,28,21,.38);color:#ffd1ca;font-size:7px;line-height:1.4
-  }
-
-  .submit{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    min-height:50px;padding:0 15px;border:0;border-radius:13px;
-    background:linear-gradient(180deg,#d9ff9b,#bfe878);color:#183b28;
-    cursor:pointer;font-size:9px;font-weight:950;
-    box-shadow:0 14px 30px rgba(179,228,105,.16),inset 0 1px 0 rgba(255,255,255,.62);
-    transition:.18s ease
-  }
-  .submit:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 18px 36px rgba(179,228,105,.21)}
-  .submit:active:not(:disabled){transform:scale(.995)}
-  .submit:disabled{opacity:.62;cursor:wait}
-
-
-
-
-
-
-
-  .trustLine{
-    display:flex;align-items:center;justify-content:center;gap:13px;margin-top:10px;
-    color:rgba(255,255,255,.48);font-size:6px;font-weight:750
-  }
-  .trustLine span{display:flex;align-items:center;gap:4px}
-  .trustLine svg{color:#d8ff94}
-
-  .loginText{margin:12px 0 0;color:rgba(255,255,255,.55);font-size:7.5px;text-align:center}
-  .loginText a{color:#d8ff94;font-weight:900}
-
-  /* MOBILE: full-screen app-style composition */
-  @media(max-width:760px){
-    .signupPage{padding:0;background:#153623}
-    .authShell{border-radius:0;box-shadow:none}
-    .photoLayer{
-      background:
-        linear-gradient(180deg,rgba(21,44,58,.04),rgba(8,27,20,.18)),
-        url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=92")
-        center/cover no-repeat
-    }
-    .photoShade{
-      background:
-        linear-gradient(0deg,rgba(4,18,15,.82) 0%,rgba(5,25,22,.52) 46%,rgba(7,31,39,.16) 76%,rgba(11,36,48,.18) 100%),
-        linear-gradient(90deg,rgba(5,23,29,.14),rgba(4,22,18,.04))
-    }
-    .mountainBack{
-      width:155vw;height:115vw;min-width:0;min-height:0;
-      right:-64vw;bottom:5vh
-    }
-    .mountainFront{
-      width:170vw;height:110vw;min-width:0;min-height:0;
-      left:-54vw;bottom:-23vh
-    }
-
-    .topBrand{
-      top:calc(18px + env(safe-area-inset-top));
-      left:18px;
-      right:18px
-    }
-    .brand{gap:9px}
-    .brandMark{width:37px;height:37px;border-radius:12px}
-    .brandText{font-size:22px}
-    .brandMini{display:none}
-
-    .authContent{
-      display:flex;
-      flex-direction:column;
-      justify-content:center;
-      gap:0;
-      width:100%;
-      height:100%;
-      padding:
-        calc(78px + env(safe-area-inset-top))
-        15px
-        calc(18px + env(safe-area-inset-bottom))
-    }
-
-    .intro{
-      width:88%;
-      max-width:390px;
-      margin:0 auto 18px;
-      padding:0 2px;
-      text-align:left
-    }
-    .introTag{
-      margin-bottom:8px;
-      font-size:7px;
-      letter-spacing:.14em
-    }
-    .intro h1{
-      max-width:335px;
-      margin:0;
-      font-size:clamp(29px,8vw,37px);
-      line-height:1.01;
-      letter-spacing:-.052em;
-      text-wrap:balance
-    }
-    .intro p{
-      max-width:325px;
-      margin:11px 0 0;
-      color:rgba(255,255,255,.76);
-      font-size:10px;
-      line-height:1.55;
-      text-wrap:pretty
-    }
-    .introMeta{display:none}
-
-    .authPanel{
-      width:88%;
-      max-width:390px;
-      transform:none;
-      margin-left:auto;
-      margin-right:auto;
-      padding:16px 15px 12px;
-      border:1px solid rgba(255,255,255,.20);
-      border-radius:25px;
-      background:
-        radial-gradient(circle at 12% 0%,rgba(216,255,148,.10),transparent 34%),
-        linear-gradient(155deg,rgba(255,255,255,.13),rgba(11,34,27,.20) 44%,rgba(4,18,14,.34));
-      box-shadow:
-        0 22px 52px rgba(0,0,0,.20),
-        inset 0 1px 0 rgba(255,255,255,.17),
-        0 0 0 1px rgba(255,255,255,.02);
-      backdrop-filter:blur(30px) saturate(150%);
-      -webkit-backdrop-filter:blur(30px) saturate(150%)
-    }
-
-    .panelTop h2{margin-top:4px;font-size:21px;line-height:1.02}
-    .panelEyebrow{font-size:6px;letter-spacing:.15em}
-    .stepBadge{padding:6px 8px;font-size:6px;background:rgba(255,255,255,.09)}
-
-    .roleSwitch{gap:6px;margin:10px 0 8px}
-    .roleSwitch button{
-      min-height:50px;padding:7px 8px;border-radius:14px
-    }
-    .roleIcon{width:28px;height:28px;border-radius:9px}
-    .roleSwitch strong{font-size:8.3px}
-    .roleSwitch small{font-size:5.8px}
-    .roleCheck{position:absolute;right:6px;top:6px;width:13px;height:13px}
-
-    .form{gap:7px}
-    .field{gap:3px}
-    .field>span{font-size:6.8px}
-    .control{min-height:43px;padding:0 11px;border-radius:12px;background:rgba(255,255,255,.86)}
-    .control input{height:41px;padding:0 8px;font-size:9.2px}
-    .eyeButton{width:31px;height:31px}
-    .legal{font-size:5px;line-height:1.42}
-    .legalBox{width:16px;height:16px}
-    .submit{min-height:44px;border-radius:12px;font-size:8.5px}
-
-    .trustLine{margin-top:7px;gap:10px;font-size:5.2px}
-    .loginText{margin-top:8px;font-size:7px}
-  }
-
-  @media(max-width:390px){
-    .topBrand{
-      top:calc(14px + env(safe-area-inset-top));
-      left:14px;
-      right:14px
-    }
-    .brandMark{width:34px;height:34px}
-    .brandText{font-size:20px}
-    .authContent{padding-left:10px;padding-right:10px}
-    .intro{width:91%;margin-bottom:10px}
-    .intro h1{font-size:28px;max-width:300px}
-    .intro p{font-size:8.8px;max-width:300px}
-    .authPanel{width:91%;padding:13px 12px 10px;border-radius:21px}
-    .panelTop h2{font-size:18px}
-    .roleSwitch{margin:7px 0}
-    .roleSwitch button{min-height:44px}
-    .control{min-height:38px}
-    .control input{height:36px}
-    .submit{min-height:39px}
-    .trustLine{display:none}
-  }
-
-  @media(max-height:700px) and (max-width:760px){
-    .topBrand{top:calc(12px + env(safe-area-inset-top))}
-    .authContent{
-      justify-content:center;
-      padding-top:calc(64px + env(safe-area-inset-top));
-      padding-bottom:calc(8px + env(safe-area-inset-bottom))
-    }
-    .intro{margin-bottom:7px}
-    .introTag{display:none}
-    .intro h1{font-size:25px;max-width:290px}
-    .intro p{display:none}
-    .authPanel{padding:10px 11px 8px}
-    .panelTop h2{font-size:17px}
-    .roleSwitch{margin:6px 0}
-    .roleSwitch button{min-height:40px}
-    .form{gap:5px}
-    .control{min-height:35px}
-    .control input{height:33px}
-    .legal{font-size:4.4px}
-    .submit{min-height:36px}
-    .trustLine{display:none}
-    .loginText{margin-top:4px}
-  }
+.moSignup .authPanel{width:min(100%,490px)}
+.moSignup .panelTop h2{font-size:32px;margin-bottom:18px}
+.moSignup .roleSwitch{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.moSignup .roleSwitch button{display:flex;align-items:center;gap:8px;text-align:left;min-width:0;padding:12px 9px;border:1px solid #d6dbd1;border-radius:12px;background:#fff;color:#233d32;cursor:pointer}
+.moSignup .roleSwitch button.active{background:#e3eadb;border-color:#65775d}
+.moSignup .roleIcon{display:grid;place-items:center;flex-shrink:0}
+.moSignup .roleSwitch strong,.moSignup .roleSwitch small{display:block}
+.moSignup .roleSwitch strong{font-size:13px}
+.moSignup .roleSwitch small{font-size:11px;margin-top:3px}
+.moSignup .roleCheck{margin-left:auto;flex-shrink:0}
+.moSignup .legal{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.6;color:#49574c;cursor:pointer}
+.moSignup .legal input{appearance:auto;accent-color:#233d32;width:18px;height:18px;flex-shrink:0;margin:2px 0 0}
+.moSignup .legalBox{display:none}
+.moSignup .legal a{text-decoration:underline;font-weight:600}
+.moSignup .error{background:#fae9e5;color:#9e3029;padding:10px;border-radius:8px;font-size:13px}
+@media(max-width:760px){
+.moSignup .authContent{justify-content:flex-start;gap:12px;padding-top:80px}
+.moSignup .intro h1{font-size:30px}
+.moSignup .authPanel{padding:20px}
+.moSignup .panelTop h2{font-size:27px}
+.moSignup .roleSwitch{gap:8px;margin-bottom:16px}
+.moSignup .roleSwitch button{padding:10px 7px;background:#ffffff15;border-color:#ffffff50;color:white}
+.moSignup .roleSwitch button.active{background:#e3eadb;color:#233d32;border-color:#e3eadb}
+.moSignup .legal{color:#f0f2e9}
+.moSignup .roleSwitch small{font-size:10px}
+.moSignup .roleCheck{display:none}
+}
 `;
