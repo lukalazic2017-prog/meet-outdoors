@@ -326,6 +326,26 @@ function ForgotPasswordStyles() {
         .recoveryCard{padding:25px 20px;border-radius:22px}
         .backLink{margin-bottom:28px}
       }
+
+      .recoveryPage{position:relative;isolation:isolate;min-height:100svh;background:#f6f4ed;grid-template-columns:52% 48%;padding:32px 0;color:#233d32}
+      .recoveryPage::before{content:"";position:absolute;inset:0 48% 0 0;background:linear-gradient(0deg,#10291dc9,transparent 80%),url('/auth/login-bg.jpg') center/cover;z-index:-1}
+      .recoveryPage::after{content:"MeetOutdoors";position:absolute;top:32px;left:36px;color:white;font-size:24px;font-weight:750;letter-spacing:-1px}
+      .recoveryPage .recoveryCard{grid-column:2;width:min(440px,100%);padding:32px 30px;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+      .recoveryPage .recoveryCard h1{font-size:36px;line-height:1.15;letter-spacing:-1.5px;font-weight:650}
+      .recoveryPage .primaryButton{background:#233d32;border-radius:9px;font-size:14px;min-height:48px}
+      .recoveryPage .inputWrap{border-radius:9px;min-height:48px}
+      .recoveryPage .inputWrap input{font-size:16px;min-height:46px}
+      .recoveryPage .recoveryCard label>span{font-size:13px}
+      @media(max-width:760px){
+        .recoveryPage{display:flex;justify-content:center;align-items:center;padding:90px 20px 28px;background:#142b22}
+        .recoveryPage::before{inset:0;background:linear-gradient(180deg,#10291d55,#10291d99),url('/auth/login-bg.jpg') center/cover}
+        .recoveryPage::after{top:20px;left:22px;font-size:20px}
+        .recoveryPage .recoveryCard{padding:24px;background:rgba(19,39,31,.68);border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(18px);color:white}
+        .recoveryPage .recoveryCard h1{font-size:30px;color:white}
+        .recoveryPage .recoveryCard>p,.recoveryPage .recoveryCard label>span,.recoveryPage .backLink,.recoveryPage .textLink,.recoveryPage .recoveryCard>p strong,.recoveryPage .strengthRow small{color:#e3eadc}
+        .recoveryPage .recoveryCard [class$="Kicker"]{color:#dce5cc}
+        .recoveryPage .primaryButton{background:#e1e8d4;color:#233d32}
+      }
     `}</style>
   );
 }
