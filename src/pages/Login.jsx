@@ -220,7 +220,7 @@ export default function Login() {
     try {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
-        options: { redirectTo: "https://www.meetoutdoors.app/" },
+        options: { redirectTo: window.location.origin + "/" },
       });
       if (error) throw error;
     } catch (err) {
