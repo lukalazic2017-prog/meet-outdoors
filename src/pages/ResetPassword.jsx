@@ -134,7 +134,7 @@ export default function ResetPassword() {
         }
 
         if (!mounted) return;
-        if ((recoveryLink || recoveryEventReceived) && data?.session?.user) {
+        if (recoveryEventReceived && data?.session?.user) {
           setValidRecovery(true);
           // Remove one-time tokens from the address bar after verification.
           window.history.replaceState({}, "", window.location.pathname);
@@ -161,6 +161,7 @@ export default function ResetPassword() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (!validRecovery || checkingSession) return;
 
     if (password.length < 8) {
       setError("Nova lozinka mora imati najmanje 8 karaktera.");
@@ -525,6 +526,26 @@ function ResetPasswordStyles() {
         .resetPage{padding:18px 12px}
         .resetCard{padding:25px 20px;border-radius:22px}
         .backLink{margin-bottom:28px}
+      }
+
+      .resetPage{position:relative;isolation:isolate;min-height:100svh;background:#f6f4ed;grid-template-columns:52% 48%;padding:32px 0;color:#233d32}
+      .resetPage::before{content:"";position:absolute;inset:0 48% 0 0;background:linear-gradient(0deg,#10291dc9,transparent 80%),url('/auth/login-bg.jpg') center/cover;z-index:-1}
+      .resetPage::after{content:"MeetOutdoors";position:absolute;top:32px;left:36px;color:white;font-size:24px;font-weight:750;letter-spacing:-1px}
+      .resetPage .resetCard{grid-column:2;width:min(440px,100%);padding:32px 30px;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+      .resetPage .resetCard h1{font-size:36px;line-height:1.15;letter-spacing:-1.5px;font-weight:650}
+      .resetPage .primaryButton{background:#233d32;border-radius:9px;font-size:14px;min-height:48px}
+      .resetPage .inputWrap{border-radius:9px;min-height:48px}
+      .resetPage .inputWrap input{font-size:16px;min-height:46px}
+      .resetPage .resetCard label>span{font-size:13px}
+      @media(max-width:760px){
+        .resetPage{display:flex;justify-content:center;align-items:center;padding:90px 20px 28px;background:#142b22}
+        .resetPage::before{inset:0;background:linear-gradient(180deg,#10291d55,#10291d99),url('/auth/login-bg.jpg') center/cover}
+        .resetPage::after{top:20px;left:22px;font-size:20px}
+        .resetPage .resetCard{padding:24px;background:rgba(19,39,31,.68);border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(18px);color:white}
+        .resetPage .resetCard h1{font-size:30px;color:white}
+        .resetPage .resetCard>p,.resetPage .resetCard label>span,.resetPage .backLink,.resetPage .textLink,.resetPage .resetCard>p strong,.resetPage .strengthRow small{color:#e3eadc}
+        .resetPage .resetCard [class$="Kicker"]{color:#dce5cc}
+        .resetPage .primaryButton{background:#e1e8d4;color:#233d32}
       }
     `}</style>
   );
