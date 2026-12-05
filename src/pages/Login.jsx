@@ -442,4 +442,21 @@ const css = `
 .moLogin .authPanel{padding:26px 24px 32px;align-self:start}
 .moLogin .panelTop h2{font-size:30px;margin-bottom:18px}
 }
+
+@media(max-width:760px){
+.moLogin{background:#142b22}
+.moLogin .photoLayer{inset:0;height:auto;background-position:center}
+.moLogin .photoShade{background:linear-gradient(180deg,#10291d55,#10291d33 30%,#10291d99)}
+.moLogin .authContent{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:100svh;padding:90px 20px 28px}
+.moLogin .intro{height:auto;align-self:stretch;padding:0 8px;color:white}
+.moLogin .intro h1{font-size:36px}
+.moLogin .intro p{display:none}
+.moLogin .authPanel{align-self:center;width:min(100%,420px);padding:24px;background:rgba(19,39,31,.58);border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 60px #0003;color:white}
+.moLogin .panelEyebrow,.moLogin .authDivider,.moLogin .loginText{color:#e3eadc}
+.moLogin .panelTop h2,.moLogin .field,.moLogin .forgotLink,.moLogin .loginText a{color:#fff}
+.moLogin .authDivider:before,.moLogin .authDivider:after{background:#ffffff40}
+.moLogin .control{background:#ffffffeb;border-color:#ffffff66}
+.moLogin .submit{background:#e1e8d4;color:#233d32}
+.moLogin .googleLogin{background:#fff}
+}
 `;
