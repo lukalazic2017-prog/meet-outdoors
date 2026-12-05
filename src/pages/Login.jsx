@@ -281,10 +281,10 @@ export default function Login() {
                 DOBRODOŠAO NAZAD
               </span>
 
-              <h1>Tvoja sledeća avantura nastavlja se ovde.</h1>
+              <h1>Svet je lepši izvan četiri zida.</h1>
 
               <p>
-                Prijavi se i nastavi da otkrivaš avanture, smeštaj, mesta i domaćine — sve na jednom mestu.
+                Otkrij mesta koja ćeš pamtiti. Upoznaj ljude koji dele tvoju strast prema prirodi.
               </p>
 
               <div className="introMeta">
@@ -302,7 +302,7 @@ export default function Login() {
                   <h2>Dobrodošao nazad</h2>
                 </div>
 
-                <span className="stepBadge">Brzo</span>
+                
               </div>
 
               <button type="button" className="googleLogin" onClick={handleGoogle} disabled={loading || oauthLoading}>
@@ -382,11 +382,7 @@ export default function Login() {
                 </button>
               </form>
 
-              <div className="loginTrust">
-                <span><Icon name="check" size={11} /> Sigurno</span>
-                <span><Icon name="check" size={11} /> Brzo</span>
-                <span><Icon name="check" size={11} /> Bez komplikacija</span>
-              </div>
+              
 
               <p className="loginText">
                 Nemaš nalog? <Link to="/signup">Kreiraj nalog</Link>
@@ -988,4 +984,28 @@ const css = `
     .introTag{display:inline-flex}
   }
   @media(prefers-reduced-motion:reduce){.signupPage *{animation:none!important;transition:none!important}}
+
+  .signupPage{padding:0;background:#14241e}
+  .authShell{border-radius:0;min-height:100svh;box-shadow:none}
+  .authContent{min-height:100svh;grid-template-columns:minmax(0,1fr) minmax(360px,460px);gap:clamp(32px,7vw,110px);padding:120px clamp(32px,7vw,120px) 60px}
+  .photoShade{background:linear-gradient(90deg,rgba(8,22,18,.66),rgba(8,22,18,.12) 58%,rgba(8,22,18,.34)),linear-gradient(0deg,rgba(8,22,18,.48),transparent 70%)}
+  .intro h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:clamp(48px,6.4vw,100px);letter-spacing:-.045em;line-height:1.03}
+  .intro p{font-size:17px;color:#f1f2e9;max-width:470px}
+  .introTag,.panelEyebrow,.brandText span,.forgotLink,.loginText a{color:#dbe4bc}
+  .brandMark{color:#dbe4bc}
+  .introMeta i{background:#dbe4bc}
+  .authPanel{padding:36px;border-radius:24px;background:linear-gradient(145deg,rgba(24,42,34,.76),rgba(13,28,23,.62));border:1px solid rgba(255,255,255,.24);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+  .panelTop h2{font-size:32px;letter-spacing:-.04em;font-weight:600}
+  .control{background:rgba(255,255,255,.94);border-radius:10px}
+  .submit{background:#dbe4bc;color:#233421;border-radius:10px;box-shadow:none}
+  .googleLogin{border-radius:10px}
+  .topBrand{top:32px;left:clamp(24px,5vw,80px);right:clamp(24px,5vw,80px)}
+  @media(max-width:900px){
+    .authContent{padding:110px 22px 40px;gap:28px}
+    .intro h1{font-size:clamp(38px,8vw,56px)}
+    .intro p{font-size:15px}
+    .authPanel{padding:24px}
+    .panelTop h2{font-size:27px}
+    .topBrand{top:24px}
+  }
 `;
