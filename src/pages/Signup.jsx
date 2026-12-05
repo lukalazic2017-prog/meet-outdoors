@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
 
 function Icon({ name, size = 20 }) {
@@ -91,6 +92,8 @@ function makeTemporaryUsername(role) {
 
 export default function Signup() {
   const navigate = useNavigate();
+  const { profile, reloadAuth, loading: authLoading } = useAuth();
+  const onboarding = profile?.onboarding_required === true;
 
   const [role, setRole] = useState("user");
   const [email, setEmail] = useState("");
@@ -99,6 +102,15 @@ export default function Signup() {
   const [legalConsent, setLegalConsent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  async function handleGoogle() {
+    setLoading(true);
+    setError("");
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin + "/"}});
+      if (error) throw error;
+    } catch (err) { setError(err.message); setLoading(false); }
+  }
 
   async function handleSignup(event) {
     event.preventDefault();
@@ -116,6 +128,13 @@ export default function Signup() {
     setError("");
 
     try {
+      if (onboarding) {
+        const { error } = await supabase.rpc("complete_google_signup", {selected_role:role,accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host"});
+        if (error) throw error;
+        await reloadAuth();
+        navigate("/edit-profile", {replace:true});
+        return;
+      }
       const cleanEmail = email.trim().toLowerCase();
       const username = makeTemporaryUsername(role);
       const fullName = role === "host" ? "Novi domaćin" : "Novi korisnik";
@@ -254,7 +273,7 @@ export default function Signup() {
               <div className="panelTop">
                 <div>
                   <span className="panelEyebrow">KREIRAJ NALOG</span>
-                  <h2>Kreiraj svoj nalog.</h2>
+                  <h2>{onboarding ? "Završi registraciju." : "Kreiraj svoj nalog."}</h2>
                 </div>
                 
               </div>
@@ -297,13 +316,16 @@ export default function Signup() {
                 </button>
               </div>
 
-              <button type="button" className="googleLogin" disabled aria-describedby="googleSignupNote">
+              {!onboarding && <>
+              <button type="button" className="googleLogin" disabled={loading || authLoading} onClick={handleGoogle}>
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.7 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.6l-6.7-5c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 28a12 12 0 0 1 0-8V14.8H5.7a20 20 0 0 0 0 18.4Z"/><path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.8l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
                 Registruj se preko Google-a
               </button>
-              <p id="googleSignupNote" className="googleSignupNote">Uskoro dostupno</p>
+              
               <div className="authDivider"><span>ili putem email adrese</span></div>
+              </>}
               <form className="form" onSubmit={handleSignup}>
+                {!onboarding && <>
                 <label className="field">
                   <span>Email adresa</span>
                   <div className="control">
@@ -349,6 +371,7 @@ export default function Signup() {
                   </div>
                 </label>
 
+                </>}
                 <label className="legal">
                   <input
                     type="checkbox"
@@ -375,11 +398,11 @@ export default function Signup() {
 
                 {error && <div className="error" role="alert">{error}</div>}
 
-                <button className="submit" type="submit" disabled={loading}>
+                <button className="submit" type="submit" disabled={loading || authLoading}>
                   <span>
                     {loading
                       ? "Kreiranje naloga..."
-                      : isHost
+                      : onboarding ? "Završi registraciju" : isHost
                       ? "Kreiraj nalog domaćina"
                       : "Kreiraj nalog"}
                   </span>
