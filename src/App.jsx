@@ -64,6 +64,7 @@ import RentalDetails from "./pages/RentalDetails";
 function AppRoutes() {
   const {
     loading,
+    profile,
     isBanned,
     isSuspended,
     needsHostProfileCompletion,
@@ -83,6 +84,11 @@ function AppRoutes() {
     !isAdminLogin
   ) {
     return <Navigate to="/blocked" replace />;
+  }
+
+  if (!loading && profile?.onboarding_required && !isBanned && !isSuspended &&
+      !["/signup", "/terms", "/privacy", "/host-terms", "/safety", "/delete-account"].includes(location.pathname)) {
+    return <Navigate to="/signup" replace />;
   }
 
   // Jedina nova zaštita: nepotpuni host mora prvo da završi profil.
