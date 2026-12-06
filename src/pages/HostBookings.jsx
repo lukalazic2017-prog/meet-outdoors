@@ -2,8 +2,10 @@ import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { BrowserQRCodeReader } from "@zxing/browser";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -339,6 +341,39 @@ function ConfirmModal({
       </div>
     </div>
   );
+}
+
+function HostCheckinScanner({onSuccess}) {
+  const video=useRef(null);
+  const [open,setOpen]=useState(false);
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    if(!open)return;
+    let active=true, controls, handled=false;
+    const reader=new BrowserQRCodeReader();
+    const stop=()=>{controls?.stop();const stream=video.current?.srcObject;stream?.getTracks?.().forEach(track=>track.stop());};
+    reader.decodeFromConstraints({audio:false,video:{facingMode:{ideal:"environment"}}},video.current,async(result,error,scanner)=>{
+      if(!active||handled||!result)return;
+      const token=result.getText().trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))return;
+      handled=true;scanner.stop();stop();setBusy(true);
+      try {
+        const {error:rpcError}=await supabase.rpc("scan_booking_checkin_token",{p_token:token});
+        if(rpcError)throw rpcError;
+        if(active){setMessage("Dolazak je uspešno evidentiran.");onSuccess();}
+      }catch(e){if(active)setMessage(e.message||"QR kod nije prihvaćen.");}
+      finally{if(active){setBusy(false);setOpen(false);}}
+    }).then(value=>{controls=value;if(!active||handled)value.stop();}).catch(e=>{if(active){setMessage("Kamera nije dostupna. Proveri dozvole pregledača.");setOpen(false);}});
+    return()=>{active=false;stop();};
+  },[open,onSuccess]);
+  return <section style={{padding:20,border:"1px solid #dce7e3",borderRadius:18,marginBottom:20}}>
+    <h2>Evidentiranje dolaska</h2>
+    <p>Skeniraj QR kod koji ti gost pokaže prilikom dolaska.</p>
+    {open?<><video ref={video} autoPlay muted playsInline style={{width:"100%",maxWidth:420,display:"block",borderRadius:12,background:"#172b29"}}/><button type="button" disabled={busy} onClick={()=>setOpen(false)}>Zatvori kameru</button></>:<button type="button" disabled={busy} onClick={()=>{setMessage("");setOpen(true);}}>Skeniraj QR kod</button>}
+    {busy&&<p role="status">Provera rezervacije…</p>}
+    {message&&<p role="status">{message}</p>}
+  </section>;
 }
 
 export default function HostBookings() {
@@ -906,6 +941,7 @@ export default function HostBookings() {
             </button>
           </header>
 
+          <HostCheckinScanner onSuccess={loadBookings} />
           <section className="hostBookingsTabs">
             {tabs.map((tab) => (
               <button
