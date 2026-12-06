@@ -270,7 +270,8 @@ function AdventureCard({ item }) {
   const duration = getAdventureDuration(item);
 
   const href = `/event/${item.id}`;
-  const typeLabel = "Avantura";
+  const activity = getAdventureActivities(item)[0];
+  const typeLabel = ACTIVITY_LABELS[activity] || activity || "Avantura";
   const priceLabel = "Cena po osobi";
 
   return (
@@ -280,6 +281,8 @@ function AdventureCard({ item }) {
           src={item.cover_url || FALLBACK_IMAGE}
           alt={item.title || "Outdoor avantura"}
           className="eventImage"
+          loading="lazy"
+          decoding="async"
         />
 
         <div className="eventImageOverlay" />
@@ -289,9 +292,7 @@ function AdventureCard({ item }) {
           {typeLabel}
         </span>
 
-        <span className="eventPriceBadge">
-          {formatPrice(item.price)}
-        </span>
+        
       </div>
 
       <div className="eventCardBody">
@@ -589,7 +590,7 @@ export default function Events() {
             {destination ? (
               <h1>{destination} — ture, vodiči i domaćini</h1>
             ) : (
-              <h1>Pronađi svoju<br />sledeću avanturu.</h1>
+              <h1>Pronađi svoju<br /><em>sledeću avanturu.</em></h1>
             )}
 
             <p>
@@ -886,6 +887,7 @@ export default function Events() {
 function EventsStyles() {
   return (
     <style>{`
+      @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
       * {
         box-sizing: border-box;
       }
@@ -3485,6 +3487,65 @@ function EventsStyles() {
         }
       }
 
+
+      .eventsPage,.eventsStatePage{font-family:Manrope,Arial,sans-serif;background:#f8faf8;color:#153d3c}
+      .eventsPage .eventsHero{min-height:520px;padding:clamp(28px,5vw,72px);border-radius:22px;box-shadow:none}
+      .eventsPage .eventsHeroOverlay{background:linear-gradient(90deg,#102e35b8,transparent),linear-gradient(0deg,#102e35b0,transparent 60%)}
+      .eventsPage .eventsHeroContent h1{font-family:Georgia,serif;font-size:clamp(48px,6.5vw,88px);letter-spacing:-.045em;line-height:1.04}
+      .eventsPage .eventsHeroContent h1 em{font-style:normal;color:#bce8df}
+      .eventsPage .eventsHeroContent p{color:#fff;font-size:16px}
+      .eventsPage .heroKicker{background:transparent;border:0;padding:0;letter-spacing:.2em}
+      .eventsPage .heroKicker>span{background:#a9e5dc}
+      .eventsPage .heroStats span{color:#e0efeb;font-size:11px}
+      .eventsPage .heroStats strong{font-family:Georgia,serif;font-size:34px}
+      .eventsPage .destinationLinks{margin:24px 0 14px}
+      .eventsPage .destinationLinks a{border-radius:999px;color:#153d3c;font-size:13px}
+      .eventsPage .filterPanel{background:white;border:1px solid #dce5e1;border-radius:18px;box-shadow:0 12px 36px #153d3c0c;padding:18px}
+      .eventsPage .searchField,.eventsPage .filterField{background:#f4f8f6;border:1px solid #dce5e1;border-radius:10px}
+      .eventsPage .eventsSectionHeader h2,.eventsPage .eventsCta h2{font-family:Georgia,serif;letter-spacing:-.04em;color:inherit}
+      .eventsPage .eventsSectionHeader h2{font-size:clamp(32px,4vw,52px)}
+      .eventsPage .sectionKicker{color:#087e82;letter-spacing:.15em}
+      .eventsPage .eventsGrid{gap:22px}
+      .eventsPage .eventCard{background:#fff;border:1px solid #dce5e1;border-radius:18px;box-shadow:none}
+      .eventsPage .eventImageWrapper{height:260px}
+      .eventsPage .eventCardBody{padding:22px}
+      .eventsPage .eventCardBody h2{font-size:24px;color:#153d3c;letter-spacing:-.025em}
+      .eventsPage .eventKicker{display:none}
+      .eventsPage .eventMeta span{font-size:13px;color:#526b68}
+      .eventsPage .eventDescription{font-size:13px;color:#526b68}
+      .eventsPage .eventTypeBadge{background:#fff;color:#153d3c;border-radius:999px;font-size:11px}
+      .eventsPage .eventCardFooter>div strong{color:#153d3c;font-size:22px}
+      .eventsPage .eventArrow{color:#087e82}
+      .eventsPage .eventsCta{background:linear-gradient(120deg,#153d3c,#176367);color:white;border-radius:20px}
+      .eventsPage .eventsCta .sectionKicker,.eventsPage .eventsCta p{color:#ccebe4}
+      @media(max-width:760px){
+        .eventsPage .eventsHero{min-height:350px!important;padding:24px!important}
+        .eventsPage .eventsHeroContent h1{font-size:clamp(36px,9vw,48px)!important;line-height:1.06!important}
+        .eventsPage .eventsHeroContent p{font-size:13px!important}
+        .eventsPage .heroKicker{font-size:10px!important}
+        .eventsPage .heroStats span{font-size:9px!important}
+        .eventsPage .heroStats strong{font-size:23px!important}
+        .eventsPage .searchField input,.eventsPage .filterField select{font-size:13px!important}
+        .eventsPage .mobileFilterToggle{font-size:12px!important;background:#153d3c!important}
+        .eventsPage .filterPanel.mobileOpen .mobileFilterToggle{background:#eaf5f2!important;color:#153d3c!important}
+        .eventsPage .eventsSectionHeader p{font-size:12px!important}
+        .eventsPage .eventsGrid{grid-template-columns:1fr!important;gap:16px!important}
+        .eventsPage .eventCard{text-align:left!important}
+        .eventsPage .eventImageWrapper{height:220px!important}
+        .eventsPage .eventCardBody{padding:17px!important;text-align:left!important}
+        .eventsPage .eventCardBody h2{font-size:21px!important;text-align:left!important;margin:0!important}
+        .eventsPage .eventMeta{align-items:flex-start!important;text-align:left!important;gap:6px!important}
+        .eventsPage .eventMeta span{font-size:12px!important;justify-content:flex-start!important}
+        .eventsPage .eventMeta span:nth-child(n+3){display:flex!important}
+        .eventsPage .eventTypeBadge{font-size:11px!important;padding:7px 10px!important}
+        .eventsPage .eventCardFooter{justify-content:space-between!important}
+        .eventsPage .eventCardFooter>div{text-align:left!important}
+        .eventsPage .eventCardFooter>div small{display:block!important;font-size:11px!important}
+        .eventsPage .eventCardFooter>div strong{font-size:20px!important}
+        .eventsPage .eventArrow{display:flex!important;font-size:12px!important;gap:6px!important}
+        .eventsPage .eventsPagination button,.eventsPage .eventsPagination span,.eventsPage .eventsCta p,.eventsPage .eventsCta>a{font-size:12px!important}
+      }
+      @media(prefers-reduced-motion:reduce){.eventsPage .eventCard,.eventsPage .eventImage,.eventsPage .eventsHero::before{transition:none}}
     `}</style>
   );
 }
