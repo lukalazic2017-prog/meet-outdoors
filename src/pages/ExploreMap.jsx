@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -1390,7 +1391,7 @@ export default function ExploreMap() {
                   setCategoryId("all")
                 }
               >
-                Sve
+                <Localized text="Sve" />
               </button>
 
               {categories
@@ -1815,13 +1816,13 @@ export default function ExploreMap() {
 
               <div className="moHostCapabilities">
                 {selectedHost.capabilities?.adventures && (
-                  <span><Icon name="compass" size={12} />Avanture</span>
+                  <span><Icon name="compass" size={12} /><Localized text="Avanture" /></span>
                 )}
                 {selectedHost.capabilities?.accommodation && (
-                  <span><Icon name="mapPin" size={12} />Smeštaj</span>
+                  <span><Icon name="mapPin" size={12} /><Localized text="Smeštaj" /></span>
                 )}
                 {selectedHost.capabilities?.services && (
-                  <span><Icon name="sparkle" size={12} />Usluge</span>
+                  <span><Icon name="sparkle" size={12} /><Localized text="Usluge" /></span>
                 )}
                 {selectedHost.capabilities?.rental && (
                   <span><Icon name="layers" size={12} />Iznajmljivanje</span>
