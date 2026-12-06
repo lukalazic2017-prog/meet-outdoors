@@ -731,12 +731,6 @@ export default function EditProfile() {
       };
 
       if (isHost) {
-        updatePayload.phone =
-          form.phone.trim();
-        updatePayload.instagram_url =
-          form.instagram_url.trim();
-        updatePayload.website_url =
-          form.website_url.trim();
         updatePayload.promo_video_url =
           uploadedVideoUrl ||
           form.promo_video_url.trim();
@@ -762,6 +756,19 @@ export default function EditProfile() {
       }
 
       if (isHost) {
+        const { error: contactError } = await supabase.rpc(
+          "update_my_private_contacts",
+          {
+            p_phone: form.phone.trim(),
+            p_instagram_url: form.instagram_url.trim(),
+            p_website_url: form.website_url.trim(),
+          }
+        );
+
+        if (contactError) {
+          throw contactError;
+        }
+
         const capabilityMap = {
           adventures: "adventure",
           accommodation: "accommodation",
