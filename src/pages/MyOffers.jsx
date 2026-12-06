@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -91,7 +92,7 @@ body .mo-root{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!
       <Link className="mo-back" to="/dashboard"><Icon name="left" size={16} /> Nazad na kontrolnu tablu</Link>
       <header className="mo-hero">
         <div className="mo-eyebrow"><Icon name="layers" size={15} /> MEETOUTDOORS / HOST CENTAR</div>
-        <h1>Moje ponude<span style={{ color: "#a9d2b3" }}>.</span></h1>
+        <h1><Localized text="Moje ponude" /><span style={{ color: "#a9d2b3" }}>.</span></h1>
         <p>Sve tvoje ponude na jednom mestu. Prati odgovore korisnika, upravljaj aktivnim ponudama i brzo se vrati na potražnje.</p>
         <div className="mo-hero-actions"><Link to="/marketplace" className="mo-hero-link"><Icon name="send" size={16} /> Pronađi nove potražnje</Link><Link to="/dashboard" className="mo-hero-link secondary">Host dashboard <Icon name="arrow" size={15} /></Link></div>
       </header>
