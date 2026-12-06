@@ -322,7 +322,7 @@ export default function PackageDetails() {
       const { data: hostData, error: hostError } = await supabase
         .from("profiles")
         .select(
-          "username, full_name, avatar_url, phone, instagram_url, website_url"
+          "username, full_name, avatar_url"
         )
         .eq("id", data.host_id)
         .single();
@@ -1233,43 +1233,7 @@ export default function PackageDetails() {
                     <Icon name="arrow" size={16} />
                   </Link>
 
-                  <div className="packageHostLinks">
-                    {host.phone && (
-                      <a href={`tel:${host.phone}`}>
-                        <Icon name="phone" size={17} />
-                        {host.phone}
-                      </a>
-                    )}
-
-                    {host.instagram_url && (
-                      <a
-                        href={externalUrl(
-                          host.instagram_url
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Icon
-                          name="instagram"
-                          size={17}
-                        />
-                        Instagram
-                      </a>
-                    )}
-
-                    {host.website_url && (
-                      <a
-                        href={externalUrl(
-                          host.website_url
-                        )}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <Icon name="globe" size={17} />
-                        Website
-                      </a>
-                    )}
-                  </div>
+                  <div className="packageHostLinks"><p>Kontakt domaćina dostupan je nakon odobrenja rezervacije.</p></div>
                 </section>
               )}
 
