@@ -1672,6 +1672,8 @@ function AddPlaceStyles() {
           scroll-behavior:auto!important
         }
       }
-    `}</style>
+    
+body .capturePage{font-family:Manrope,Arial,sans-serif!important}body .capturePage .captureIntro h1{font-family:Georgia,serif!important;line-height:1.05!important;letter-spacing:-.04em!important;font-size:clamp(40px,7vw,84px)!important}body .capturePage .captureIntro h1 em{color:#bce8df!important}body .capturePage .captureIntro p{font-size:14px!important;color:#e4f1ee!important}body .capturePage .captureDetails{background:#153d3c!important;color:white!important}body .capturePage .captureSectionHead h2{font-family:Georgia,serif!important;font-size:25px!important}body .capturePage .captureFields :is(input,textarea,select){font-size:16px!important;min-height:44px!important}body .capturePage .captureFields label>span{font-size:13px!important}body .capturePage .capturePublishBar>button{background:#d9f3eb!important;color:#153d3c!important;font-size:14px!important;min-height:48px!important}body .capturePage :is(.captureBack,.captureGpsPill) strong{font-size:12px!important}body .capturePage :is(.captureBack,.captureGpsPill) small{font-size:10px!important;color:#d4e8e3!important} @media(max-width:760px){body .capturePage .captureIntro h1{font-size:40px!important}body .capturePage .captureIntro p{font-size:13px!important}body .capturePage .captureFields{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }
