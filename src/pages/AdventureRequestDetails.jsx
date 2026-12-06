@@ -234,7 +234,7 @@ export default function AdventureRequestDetails() {
 
           .from("profiles")
 
-          .select("id,full_name,username,avatar_url,city,country,bio,is_verified,phone,instagram_url,website_url")
+          .select("id,full_name,username,avatar_url,city,country,bio,is_verified")
 
           .in("id", hostIds);
 
@@ -300,7 +300,13 @@ export default function AdventureRequestDetails() {
 
         });
 
-      setOffers(rows);
+      const offersWithContacts = await Promise.all(rows.map(async (offer) => {
+        if (offer.status !== "accepted") return offer;
+        const { data, error } = await supabase.rpc("get_accepted_offer_host_contacts", { p_response_id: offer.id });
+        if (error) console.warn("Accepted offer contacts:", error);
+        return { ...offer, privateContact: error ? null : (Array.isArray(data) ? data[0] : data) };
+      }));
+      setOffers(offersWithContacts);
 
       setHosts(hostMap);
 
@@ -987,8 +993,6 @@ export default function AdventureRequestDetails() {
                           <div className="moHostFacts">
                             {host.is_verified && <span>✓ Verifikovan domaćin</span>}
                             {host.city && <span>⌖ {host.city}{host.country ? `, ${host.country}` : ""}</span>}
-                            {host.website_url && <a href={host.website_url} target="_blank" rel="noopener noreferrer">Veb-sajt ↗</a>}
-                            {host.instagram_url && <a href={host.instagram_url} target="_blank" rel="noopener noreferrer">Instagram ↗</a>}
                           </div>
                         </div>
                         <button className="moOfferPreviewBtn" type="button" onClick={() => setPreviewOfferId(offer.id)}>Pregled cele ponude ↗</button>
@@ -1130,7 +1134,10 @@ export default function AdventureRequestDetails() {
 
                             <div className="contactActions">
 
-                              {host.phone && <a href={`tel:${host.phone}`}><Icon name="phone" size={15}/> Pozovi</a>}
+                              {offer.privateContact?.phone && <a href={`tel:${offer.privateContact.phone}`}><Icon name="phone" size={15}/> Pozovi</a>}
+                              {offer.privateContact?.instagram_url && /^https?:\/\//i.test(offer.privateContact.instagram_url) && <a href={offer.privateContact.instagram_url} target="_blank" rel="noopener noreferrer">Instagram</a>}
+                              {offer.privateContact?.website_url && /^https?:\/\//i.test(offer.privateContact.website_url) && <a href={offer.privateContact.website_url} target="_blank" rel="noopener noreferrer">Veb-sajt</a>}
+                              {!offer.privateContact && <span>Kontakt trenutno nije dostupan.</span>}
 
                               {host.username && <Link to={`/h/${host.username}`}>Profil <Icon name="arrowRight" size={15}/></Link>}
 
