@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -770,7 +771,7 @@ export default function Events() {
               <p>{error}</p>
 
               <button type="button" onClick={loadEvents}>
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
