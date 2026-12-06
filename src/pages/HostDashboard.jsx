@@ -613,6 +613,29 @@ function EmptyInventory({
 
 
 
+function HostInvoiceList() {
+  const [invoices, setInvoices] = ReactFinance.useState([]);
+  const [error, setError] = ReactFinance.useState("");
+  const [loading, setLoading] = ReactFinance.useState(true);
+  const {profile} = useAuth();
+  ReactFinance.useEffect(() => {
+    let active = true;
+    if (!profile?.id) return;
+    setLoading(true);
+    supabase.from("host_invoices").select("id,billing_month,invoice_number,currency,total_commission,status,due_date,paid_at").eq("host_id",profile.id).neq("status","draft").order("billing_month",{ascending:false}).then(({data,error}) => {
+      if (!active) return;
+      setInvoices(data || []);
+      setError(error?.message || "");
+      setLoading(false);
+    });
+    return () => {active = false;};
+  },[profile?.id]);
+  return <section className="hdSection" style={{maxWidth:1260,margin:"14px auto",padding:20}}>
+    <h2>Moje fakture</h2>
+    {loading ? <p>Učitavanje…</p> : error ? <p role="alert">{error}</p> : !invoices.length ? <p>Nemate izdatih faktura.</p> : <div style={{overflowX:"auto"}}><table style={{width:"100%",textAlign:"left",borderSpacing:"12px"}}><thead><tr><th>Broj fakture</th><th>Mesec</th><th>Provizija</th><th>Status</th><th>Rok uplate</th></tr></thead><tbody>{invoices.map(i => <tr key={i.id}><td>{i.invoice_number || "—"}</td><td>{i.billing_month?.slice(0,7)}</td><td>{Number(i.total_commission).toLocaleString("sr-RS")} {i.currency}</td><td>{({issued:"Izdata",paid:"Plaćena",overdue:"Dospela",partially_paid:"Delimično plaćena",cancelled:"Otkazana"})[i.status] || i.status}</td><td>{i.due_date || "—"}</td></tr>)}</tbody></table></div>}
+  </section>;
+}
+
 function HostFinanceSummary() {
   const [rows, setRows] = ReactFinance.useState([]);
   const [error, setError] = ReactFinance.useState("");
@@ -1380,6 +1403,7 @@ export default function HostDashboard() {
 
 
         <HostFinanceSummary />
+        <HostInvoiceList />
         <section className="hdMainGrid">
 
           <div className="hdMainColumn">
