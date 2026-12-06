@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -608,7 +609,7 @@ export default function AddPlace() {
           </p>
 
           <Link to="/login">
-            Prijavi se
+            <Localized text="Prijavi se" />
             <Icon name="arrowRight" size={16} />
           </Link>
         </main>
