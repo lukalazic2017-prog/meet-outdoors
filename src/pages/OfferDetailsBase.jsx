@@ -1,3 +1,4 @@
+import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -1029,6 +1030,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
               </div>
 
+              {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} />}
               {!isOwner && (
                 <>
                   <div className="contactActions"><p>Direktan kontakt je zaključan. Slanje zahteva za ovu kategoriju biće dostupno uskoro.</p></div>
