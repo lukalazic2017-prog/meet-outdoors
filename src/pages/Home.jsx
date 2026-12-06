@@ -202,6 +202,7 @@ function Icon({
 ========================================================= */
 
 const homeMessages = {
+"Prioritet":["Priority","Priorität"],"Tvoja aktivnost":["Your activity","Deine Aktivität"],"Sve je pregledano.":["You're all caught up.","Alles gelesen."],"Nove rezervacije i važne promene vidiš odmah, bez osvežavanja stranice.":["See new bookings and important changes instantly.","Neue Buchungen und wichtige Änderungen siehst du sofort."],"Status rezervacija i važne promene stižu ovde u realnom vremenu.":["Booking updates appear here in real time.","Buchungsänderungen erscheinen hier in Echtzeit."],"Sva obaveštenja":["All notifications","Alle Benachrichtigungen"],"Rezervacija":["Booking","Buchung"],"Obaveštenje":["Notification","Benachrichtigung"],"Novo obaveštenje":["New notification","Neue Benachrichtigung"],"Imaš novu aktivnost na MeetOutdoors nalogu.":["There is new activity on your account.","Es gibt neue Aktivitäten in deinem Konto."],"Nema novih obaveštenja.":["No new notifications.","Keine neuen Benachrichtigungen."],"Kada se nešto važno dogodi, pojaviće se ovde odmah.":["Important updates will appear here immediately.","Wichtige Änderungen erscheinen sofort hier."],"Aktivne avanture":["Active adventures","Aktive Abenteuer"],"Aktivni smeštaji":["Active stays","Aktive Unterkünfte"],"Nove rezervacije":["New bookings","Neue Buchungen"],"Nepročitano":["Unread","Ungelesen"],"Objavljeno i aktivno":["Published and active","Veröffentlicht und aktiv"],"Smeštaji na tvom profilu":["Stays on your profile","Unterkünfte in deinem Profil"],"Traže tvoju pažnju":["Need your attention","Benötigen deine Aufmerksamkeit"],"Nova obaveštenja":["New notifications","Neue Benachrichtigungen"],"Host studio uživo":["Live host studio","Gastgeber-Studio live"],"Rezervacije, obaveštenja i tvoje objave su na jednom mestu. Ono što traži odgovor ide prvo.":["Bookings, notifications and listings in one place. Prioritize what needs a reply.","Buchungen, Benachrichtigungen und Angebote an einem Ort. Antworten haben Vorrang."],"Nova avantura":["New adventure","Neues Abenteuer"],"Dashboard":["Dashboard","Übersicht"],"Današnji fokus":["Today's focus","Heute im Fokus"],"Sve je pod kontrolom.":["Everything is under control.","Alles unter Kontrolle."],"Odgovori gostima dok je interesovanje sveže. Nove aktivnosti stižu ovde u realnom vremenu.":["Reply to guests promptly. New activity appears here in real time.","Antworte Gästen zeitnah. Neue Aktivitäten erscheinen hier in Echtzeit."],"Nema hitnih zahteva. Možeš da se fokusiraš na nove avanture i smeštaj.":["No urgent requests. Focus on new adventures and stays.","Keine dringenden Anfragen. Konzentriere dich auf neue Abenteuer und Unterkünfte."],"Otvori rezervacije":["Open bookings","Buchungen öffnen"],"Otvori obaveštenja":["Open notifications","Benachrichtigungen öffnen"],"Pregled uživo":["Live overview","Live-Übersicht"],"Tvoj host studio":["Your host studio","Dein Gastgeber-Studio"],"Realtime":["Live","Live"],"Pogledaj kompletan pregled":["View full overview","Vollständige Übersicht"],"Tvoj sadržaj":["Your content","Deine Inhalte"],"Objavljuj bez gubljenja vremena.":["Publish without wasting time.","Veröffentliche ohne Zeitverlust."],"Host studio":["Host studio","Gastgeber-Studio"],"Jednodnevno ili višednevno":["Single or multi-day","Ein- oder mehrtägig"],"Kreiraj novu avanturu.":["Create a new adventure.","Erstelle ein neues Abenteuer."],"Dodaj termin ili ostavi „po dogovoru“, lokaciju, kapacitet, cenu i fotografije.":["Add a fixed or flexible date, location, capacity, price and photos.","Füge einen festen oder flexiblen Termin, Ort, Kapazität, Preis und Fotos hinzu."],"Pokreni kreiranje":["Start creating","Jetzt erstellen"],"Upravljaj smeštajem.":["Manage accommodation.","Verwalte Unterkünfte."],"Predstavi vikendicu, kamp ili drugi outdoor smeštaj i primaj upite.":["Showcase your cabin, camp or other outdoor stay and receive inquiries.","Präsentiere dein Ferienhaus, Camp oder andere Unterkunft und erhalte Anfragen."],"Otvori smeštaj":["Open accommodation","Unterkünfte öffnen"],"Tvoj profil uživo":["Your live profile","Dein Live-Profil"],"Šta je trenutno aktivno?":["What's active now?","Was ist gerade aktiv?"],"Pogledaj javni profil":["View public profile","Öffentliches Profil ansehen"],"Proveri kako gost vidi tvoju ponudu":["See your listing as a guest","Sieh dein Angebot aus Gastsicht"],"Rezervacije i promene naloga":["Bookings and account updates","Buchungen und Kontoänderungen"],"Host profil":["Host profile","Gastgeberprofil"],"Aktivan":["Active","Aktiv"],"Neka profil prodaje iskustvo umesto tebe.":["Let your profile sell the experience for you.","Lass dein Profil für deine Erlebnisse werben."],"Fotografije, opis i jasna ponuda povećavaju poverenje pre nego što gost pošalje rezervaciju.":["Photos, descriptions and clear offers build trust before guests book.","Fotos, Beschreibungen und klare Angebote schaffen Vertrauen vor der Buchung."],"Tvoja zajednica raste":["Your community is growing","Deine Gemeinschaft wächst"],"Ne organizuješ samo događaje.":["You're not just organizing events.","Du organisierst nicht nur Veranstaltungen."],"Stvaraš uspomene.":["You're creating memories.","Du schaffst Erinnerungen."],"Svaka nova avantura ili smeštaj je prilika da neko otkrije novo mesto, upozna nove ljude i ponese priču koju će dugo pamtiti.":["Every adventure or stay is a chance to discover a new place, meet people and create lasting memories.","Jedes Abenteuer und jede Unterkunft bietet die Chance, neue Orte und Menschen kennenzulernen und Erinnerungen zu schaffen."],"Kreiraj avanturu":["Create adventure","Abenteuer erstellen"],"Upravljaj smeštajem":["Manage accommodation","Unterkünfte verwalten"],
   "Svet je lepši": [
     "The world is more beautiful",
     "Die Welt ist schöner"
@@ -748,7 +749,7 @@ function isBookingNotification(notification) {
   return value.includes("booking") || value.includes("rezerv");
 }
 
-function relativeTime(value) {
+function relativeTime(value, language = "sr") {
   if (!value) return "";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "";
@@ -779,22 +780,22 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
         <div>
           <span className="dashboardKicker">
             <span />
-            {hostMode ? "Prioritet" : "Tvoja aktivnost"}
+            {hostMode ? tr("Prioritet") : tr("Tvoja aktivnost")}
           </span>
           <h2>
             {unreadCount > 0
               ? `${unreadCount} ${unreadCount === 1 ? "novo obaveštenje" : "nova obaveštenja"}`
-              : "Sve je pregledano."}
+              : tr("Sve je pregledano.")}
           </h2>
           <p>
             {hostMode
-              ? "Nove rezervacije i važne promene vidiš odmah, bez osvežavanja stranice."
-              : "Status rezervacija i važne promene stižu ovde u realnom vremenu."}
+              ? tr("Nove rezervacije i važne promene vidiš odmah, bez osvežavanja stranice.")
+              : tr("Status rezervacija i važne promene stižu ovde u realnom vremenu.")}
           </p>
         </div>
 
         <Link to="/notifications" className="homeNotificationsAll">
-          Sva obaveštenja
+          {tr("Sva obaveštenja")}
           <Icon name="arrowRight" size={17} />
         </Link>
       </div>
@@ -816,11 +817,11 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
 
                 <div className="homeNotificationCopy">
                   <div>
-                    <small>{isBookingNotification(notification) ? "Rezervacija" : "Obaveštenje"}</small>
-                    <span>{relativeTime(notification.created_at)}</span>
+                    <small>{isBookingNotification(notification) ? tr("Rezervacija") : tr("Obaveštenje")}</small>
+                    <span>{relativeTime(notification.created_at, language)}</span>
                   </div>
-                  <strong>{notification.title || "Novo obaveštenje"}</strong>
-                  <p>{notification.message || "Imaš novu aktivnost na MeetOutdoors nalogu."}</p>
+                  <strong>{notification.title || tr("Novo obaveštenje")}</strong>
+                  <p>{notification.message || tr("Imaš novu aktivnost na MeetOutdoors nalogu.")}</p>
                 </div>
 
                 {unread && <span className="homeUnreadDot" />}
@@ -832,8 +833,8 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
         <div className="homeNotificationsEmpty">
           <span><Icon name="bell" size={22} /></span>
           <div>
-            <strong>Nema novih obaveštenja.</strong>
-            <p>Kada se nešto važno dogodi, pojaviće se ovde odmah.</p>
+            <strong>{tr("Nema novih obaveštenja.")}</strong>
+            <p>{tr("Kada se nešto važno dogodi, pojaviće se ovde odmah.")}</p>
           </div>
         </div>
       )}
@@ -1323,13 +1324,13 @@ function AdventureSearch({ compact = false, firstName = "" }) {
       <div className="categoryRow">
         {categories.map((item) => (
           <button
-            key={tr(item.label)}
+            key={item.value}
             type="button"
             className={category === item.value ? "active" : ""}
             onClick={() => setCategory(item.value)}
           >
             <Icon name={item.icon} size={16} />
-            {item.label}
+            {tr(item.label)}
           </button>
         ))}
       </div>
@@ -2024,27 +2025,27 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
 
   const liveStats = [
     {
-      label: "Aktivne avanture",
+      label: tr("Aktivne avanture"),
       value: hostOwnStats.events,
-      description: "Objavljeno i aktivno",
+      description: tr("Objavljeno i aktivno"),
       icon: "calendar",
     },
     {
-      label: "Aktivni smeštaji",
+      label: tr("Aktivni smeštaji"),
       value: hostOwnStats.stays,
-      description: "Smeštaji na tvom profilu",
+      description: tr("Smeštaji na tvom profilu"),
       icon: "home",
     },
     {
-      label: "Nove rezervacije",
+      label: tr("Nove rezervacije"),
       value: bookingAlerts,
-      description: "Traže tvoju pažnju",
+      description: tr("Traže tvoju pažnju"),
       icon: "booking",
     },
     {
-      label: "Nepročitano",
+      label: tr("Nepročitano"),
       value: unreadCount,
-      description: "Nova obaveštenja",
+      description: tr("Nova obaveštenja"),
       icon: "bell",
     },
   ];
@@ -2055,21 +2056,20 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
         <div>
           <span className="dashboardKicker">
             <span />
-            Host studio uživo
+            {tr("Host studio uživo")}
           </span>
 
           <h1>Dobrodošao nazad, {firstName}.</h1>
 
           <p>
-            Rezervacije, obaveštenja i tvoje objave su na jednom mestu.
-            Ono što traži odgovor ide prvo.
+            {tr("Rezervacije, obaveštenja i tvoje objave su na jednom mestu. Ono što traži odgovor ide prvo.")}
           </p>
         </div>
 
         <div className="hostTopActions hostTopActionsTriple">
           <Link to="/create-event" className="hostPrimaryAction">
             <Icon name="plus" size={18} />
-            Nova avantura
+            {tr("Nova avantura")}
           </Link>
 
           <Link to="/stays" className="hostSecondaryAction">
@@ -2079,7 +2079,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
 
           <Link to="/dashboard" className="hostSecondaryAction">
             <Icon name="dashboard" size={18} />
-            Dashboard
+            {tr("Dashboard")}
           </Link>
         </div>
       </section>
@@ -2090,22 +2090,22 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
           <div className="hostOverviewOverlay" />
 
           <div className="hostOverviewCopy">
-            <span>Današnji fokus</span>
+            <span>{tr("Današnji fokus")}</span>
             <h2>
               {bookingAlerts > 0
                 ? `${bookingAlerts} ${bookingAlerts === 1 ? "nova rezervacija čeka" : "nove rezervacije čekaju"} odgovor.`
                 : unreadCount > 0
                   ? `${unreadCount} ${unreadCount === 1 ? "novo obaveštenje čeka" : "nova obaveštenja čekaju"}.`
-                  : "Sve je pod kontrolom."}
+                  : tr("Sve je pod kontrolom.")}
             </h2>
             <p>
               {bookingAlerts > 0
-                ? "Odgovori gostima dok je interesovanje sveže. Nove aktivnosti stižu ovde u realnom vremenu."
-                : "Nema hitnih zahteva. Možeš da se fokusiraš na nove avanture i smeštaj."}
+                ? tr("Odgovori gostima dok je interesovanje sveže. Nove aktivnosti stižu ovde u realnom vremenu.")
+                : tr("Nema hitnih zahteva. Možeš da se fokusiraš na nove avanture i smeštaj.")}
             </p>
 
             <Link to={bookingAlerts > 0 ? "/host-bookings" : "/notifications"} className="lightButton">
-              {bookingAlerts > 0 ? "Otvori rezervacije" : "Otvori obaveštenja"}
+              {bookingAlerts > 0 ? tr("Otvori rezervacije") : tr("Otvori obaveštenja")}
               <Icon name="arrowRight" />
             </Link>
           </div>
@@ -2114,13 +2114,13 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
         <div className="hostTodayCard">
           <div className="hostTodayTop">
             <div>
-              <span>Pregled uživo</span>
-              <strong>Tvoj host studio</strong>
+              <span>{tr("Pregled uživo")}</span>
+              <strong>{tr("Tvoj host studio")}</strong>
             </div>
 
             <div className="onlineBadge">
               <span />
-              Realtime
+              {tr("Realtime")}
             </div>
           </div>
 
@@ -2129,7 +2129,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
               <Icon name="booking" />
               <div>
                 <strong>{bookingAlerts}</strong>
-                <span>Nove rezervacije</span>
+                <span>{tr("Nove rezervacije")}</span>
               </div>
             </article>
 
@@ -2137,7 +2137,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
               <Icon name="calendar" />
               <div>
                 <strong>{hostOwnStats.events}</strong>
-                <span>Aktivne avanture</span>
+                <span>{tr("Aktivne avanture")}</span>
               </div>
             </article>
 
@@ -2145,13 +2145,13 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
               <Icon name="home" />
               <div>
                 <strong>{hostOwnStats.stays}</strong>
-                <span>Aktivni smeštaji</span>
+                <span>{tr("Aktivni smeštaji")}</span>
               </div>
             </article>
           </div>
 
           <Link to="/dashboard">
-            Pogledaj kompletan pregled
+            {tr("Pogledaj kompletan pregled")}
             <Icon name="arrowRight" />
           </Link>
         </div>
@@ -2185,12 +2185,12 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
         <div className="hostMainColumn">
           <div className="hostSectionHeader">
             <div>
-              <span>Tvoj sadržaj</span>
-              <h2>Objavljuj bez gubljenja vremena.</h2>
+              <span>{tr("Tvoj sadržaj")}</span>
+              <h2>{tr("Objavljuj bez gubljenja vremena.")}</h2>
             </div>
 
             <Link to="/dashboard">
-              Host studio
+              {tr("Host studio")}
               <Icon name="arrowRight" size={17} />
             </Link>
           </div>
@@ -2198,32 +2198,32 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
           <div className="hostCreationGrid">
             <Link to="/create-event" className="hostCreationCard eventCreation">
               <span><Icon name="calendar" size={24} /></span>
-              <small>Jednodnevno ili višednevno</small>
-              <h3>Kreiraj novu avanturu.</h3>
-              <p>Dodaj termin ili ostavi „po dogovoru“, lokaciju, kapacitet, cenu i fotografije.</p>
-              <strong>Pokreni kreiranje <Icon name="arrowRight" size={18} /></strong>
+              <small>{tr("Jednodnevno ili višednevno")}</small>
+              <h3>{tr("Kreiraj novu avanturu.")}</h3>
+              <p>{tr("Dodaj termin ili ostavi „po dogovoru“, lokaciju, kapacitet, cenu i fotografije.")}</p>
+              <strong>{tr("Pokreni kreiranje")} <Icon name="arrowRight" size={18} /></strong>
             </Link>
 
             <Link to="/stays" className="hostCreationCard packageCreation">
               <span><Icon name="home" size={24} /></span>
               <small>{tr("Smeštaj u prirodi")}</small>
-              <h3>Upravljaj smeštajem.</h3>
-              <p>Predstavi vikendicu, kamp ili drugi outdoor smeštaj i primaj upite.</p>
-              <strong>Otvori smeštaj <Icon name="arrowRight" size={18} /></strong>
+              <h3>{tr("Upravljaj smeštajem.")}</h3>
+              <p>{tr("Predstavi vikendicu, kamp ili drugi outdoor smeštaj i primaj upite.")}</p>
+              <strong>{tr("Otvori smeštaj")} <Icon name="arrowRight" size={18} /></strong>
             </Link>
           </div>
         </div>
 
         <aside className="hostSideColumn">
           <div className="quickCreateCard liveSummaryCard">
-            <span className="hostCardKicker">Tvoj profil uživo</span>
-            <h3>Šta je trenutno aktivno?</h3>
+            <span className="hostCardKicker">{tr("Tvoj profil uživo")}</span>
+            <h3>{tr("Šta je trenutno aktivno?")}</h3>
 
             <Link to={`/h/${profile.username}`}>
               <span><Icon name="eye" /></span>
               <div>
-                <strong>Pogledaj javni profil</strong>
-                <small>Proveri kako gost vidi tvoju ponudu</small>
+                <strong>{tr("Pogledaj javni profil")}</strong>
+                <small>{tr("Proveri kako gost vidi tvoju ponudu")}</small>
               </div>
               <Icon name="arrowRight" />
             </Link>
@@ -2232,7 +2232,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
               <span><Icon name="bell" /></span>
               <div>
                 <strong>{unreadCount} nepročitanih</strong>
-                <small>Rezervacije i promene naloga</small>
+                <small>{tr("Rezervacije i promene naloga")}</small>
               </div>
               <Icon name="arrowRight" />
             </Link>
@@ -2240,14 +2240,14 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
 
           <div className="profileProgressCard">
             <div className="progressTop">
-              <span>Host profil</span>
-              <strong>Aktivan</strong>
+              <span>{tr("Host profil")}</span>
+              <strong>{tr("Aktivan")}</strong>
             </div>
 
             <div className="progressBar"><span /></div>
-            <h3>Neka profil prodaje iskustvo umesto tebe.</h3>
+            <h3>{tr("Neka profil prodaje iskustvo umesto tebe.")}</h3>
             <p>
-              Fotografije, opis i jasna ponuda povećavaju poverenje pre nego što gost pošalje rezervaciju.
+              {tr("Fotografije, opis i jasna ponuda povećavaju poverenje pre nego što gost pošalje rezervaciju.")}
             </p>
 
             <Link to="/edit-profile">
@@ -2263,23 +2263,22 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
         <div className="hostMotivationOverlay" />
 
         <div className="hostMotivationContent">
-          <span>Tvoja zajednica raste</span>
+          <span>{tr("Tvoja zajednica raste")}</span>
           <h2>
-            Ne organizuješ samo događaje.
-            <em>Stvaraš uspomene.</em>
+            {tr("Ne organizuješ samo događaje.")}
+            <em>{tr("Stvaraš uspomene.")}</em>
           </h2>
           <p>
-            Svaka nova avantura ili smeštaj je prilika da neko otkrije novo mesto,
-            upozna nove ljude i ponese priču koju će dugo pamtiti.
+            {tr("Svaka nova avantura ili smeštaj je prilika da neko otkrije novo mesto, upozna nove ljude i ponese priču koju će dugo pamtiti.")}
           </p>
 
           <div className="hostMotivationActions">
             <Link to="/create-event" className="lightButton">
-              Kreiraj avanturu
+              {tr("Kreiraj avanturu")}
               <Icon name="arrowRight" />
             </Link>
             <Link to="/stays" className="glassButton">
-              Upravljaj smeštajem
+              {tr("Upravljaj smeštajem")}
               <Icon name="arrowRight" />
             </Link>
           </div>
