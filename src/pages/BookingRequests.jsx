@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -625,7 +626,7 @@ export default function BookingRequests() {
                 name="refresh"
                 size={16}
               />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -647,7 +648,7 @@ export default function BookingRequests() {
                 type="button"
                 onClick={loadBookings}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -788,7 +789,7 @@ export default function BookingRequests() {
 
                           <div>
                             <span>
-                              Broj gostiju
+                              <Localized text="Broj gostiju" />
                             </span>
 
                             <strong>
