@@ -212,6 +212,8 @@ function LoadingState() {
   );
 }
 
+function bookingCategoryLabel(category) { return ({adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"})[category] || "Rezervacija"; }
+
 export default function BookingRequests() {
   const {
     profile,
@@ -251,6 +253,12 @@ export default function BookingRequests() {
           package_id,
           user_id,
           guests,
+          quantity,
+          booking_category,
+          total_amount,
+          currency,
+          scheduled_start_at,
+          scheduled_end_at,
           note,
           status,
           created_at,
@@ -259,6 +267,11 @@ export default function BookingRequests() {
           rejected_at,
           packages:package_id (
             id,
+              event_id,
+              accommodation_id,
+              accommodation_unit_id,
+              offer_id,
+              offer_variant_id,
             title,
             cover_url,
             location,
@@ -780,7 +793,7 @@ export default function BookingRequests() {
 
                             <strong>
                               {booking.guests ||
-                                1}
+                                1} {booking.booking_category !== "adventure" && booking.booking_category && <small style={{display:"block"}}>{bookingCategoryLabel(booking.booking_category)} · Količina: {booking.quantity ?? 1}</small>}
                             </strong>
                           </div>
                         </article>
@@ -793,12 +806,11 @@ export default function BookingRequests() {
 
                           <div>
                             <span>
-                              Cena paketa
+                              Ukupna ugovorena cena
                             </span>
 
                             <strong>
-                              €{pack?.price ||
-                                0}
+                              {booking.total_amount == null ? "Nije navedena" : Number(booking.total_amount).toLocaleString("sr-RS") + " " + (booking.currency || "EUR")}
                             </strong>
                           </div>
                         </article>
