@@ -423,6 +423,7 @@ export default function HostBookings() {
   const [updatingId, setUpdatingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
+  const [categoryFilter,setCategoryFilter]=useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
   const [confirmState, setConfirmState] = useState({
     action: null,
@@ -649,9 +650,9 @@ export default function HostBookings() {
           result.completed += 1;
         } else if (status === "cancelled") {
           result.cancelled += 1;
-        } else {
+        } else if (status === "pending") {
           result.pending += 1;
-        }
+        } else if (status in result) { result[status] += 1; }
 
         return result;
       },
@@ -661,46 +662,13 @@ export default function HostBookings() {
         rejected: 0,
         completed: 0,
         cancelled: 0,
+        confirmed:0, expired:0, not_completed:0,
       }
     );
   }, [bookings]);
 
-  const approvedValue = useMemo(
-    () =>
-      bookings.reduce((sum, booking) => {
-        if (
-          String(booking.status || "").toLowerCase() !==
-          "approved"
-        ) {
-          return sum;
-        }
-
-        return sum + getBookingValue(booking);
-      }, 0),
-    [bookings]
-  );
-
-  const pendingValue = useMemo(
-    () =>
-      bookings.reduce((sum, booking) => {
-        const status = String(
-          booking.status || "pending"
-        ).toLowerCase();
-
-        if (
-          status === "approved" ||
-          status === "rejected" ||
-          status === "completed" ||
-          status === "cancelled"
-        ) {
-          return sum;
-        }
-
-        return sum + getBookingValue(booking);
-      }, 0),
-    [bookings]
-  );
-
+  const totalsByStatus=useMemo(()=>{const totals={approved:{},pending:{}};for(const b of bookings){const group=["approved","confirmed"].includes(b.status)?"approved":b.status==="pending"?"pending":null;if(!group||b.total_amount==null)continue;const c=b.currency||"EUR";totals[group][c]=(totals[group][c]||0)+Number(b.total_amount);}return totals;},[bookings]);
+  const displayTotals=group=>Object.entries(totalsByStatus[group]).map(([c,v])=>formatCurrency(v,c)).join(" · ")||"—";
   const approvedGuests = useMemo(
     () =>
       bookings.reduce((sum, booking) => {
@@ -724,12 +692,8 @@ export default function HostBookings() {
         booking.status || "pending"
       ).toLowerCase();
 
-      const normalizedStatus =
-        ["approved", "rejected", "completed", "cancelled"].includes(
-          status
-        )
-          ? status
-          : "pending";
+      const normalizedStatus = status;
+      if(categoryFilter!=="all" && booking.booking_category!==categoryFilter) return false;
 
       if (
         statusFilter !== "all" &&
@@ -796,6 +760,7 @@ export default function HostBookings() {
     searchTerm,
     sortOrder,
     statusFilter,
+    categoryFilter,
   ]);
 
   const tabs = useMemo(
@@ -826,6 +791,8 @@ export default function HostBookings() {
         count: counts.rejected,
       },
       {
+        value:"confirmed",label:"Potvrđene",count:counts.confirmed,
+      },{value:"expired",label:"Istekle",count:counts.expired},{value:"not_completed",label:"Nerealizovane",count:counts.not_completed},{
         value: "cancelled",
         label: "Otkazane",
         count: counts.cancelled,
@@ -921,7 +888,7 @@ export default function HostBookings() {
                   </strong>
                   <small>
                     Potencijalna vrednost:{" "}
-                    {formatCurrency(pendingValue, "EUR")}
+                    {displayTotals("pending")}
                   </small>
                 </div>
 
@@ -978,7 +945,7 @@ export default function HostBookings() {
               </span>
               <div>
                 <strong>
-                  {formatCurrency(approvedValue, "EUR")}
+                  {displayTotals("approved")}
                 </strong>
                 <small>vrednost odobrenih</small>
               </div>
@@ -1052,6 +1019,7 @@ export default function HostBookings() {
               )}
             </label>
 
+            <div className="hostBookingsSort"><select aria-label="Kategorija rezervacije" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">Sve kategorije</option><option value="adventure">Avanture</option><option value="accommodation">Smeštaj</option><option value="service">Usluge</option><option value="rental">Oprema</option></select></div>
             <div className="hostBookingsSort">
               <Icon name="filter" size={16} />
 
@@ -1077,7 +1045,7 @@ export default function HostBookings() {
               <div>
                 <small>Odobrena vrednost</small>
                 <strong>
-                  {formatCurrency(approvedValue, "EUR")}
+                  {displayTotals("approved")}
                 </strong>
               </div>
             </div>
@@ -1123,7 +1091,7 @@ export default function HostBookings() {
                   type="button"
                   onClick={() => {
                     setStatusFilter("all");
-                    setSearchTerm("");
+                    setSearchTerm("");setCategoryFilter("all");
                   }}
                 >
                   Prikaži sve rezervacije
