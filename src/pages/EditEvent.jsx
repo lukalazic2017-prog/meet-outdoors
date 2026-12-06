@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -847,7 +848,7 @@ export default function EditEvent() {
                   name="refresh"
                   size={16}
                 />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/dashboard">
@@ -960,7 +961,7 @@ export default function EditEvent() {
                     <Icon name="check" size={19} />
                   </span>
                   <div>
-                    <small>Aktivnosti</small>
+                    <small><Localized text="Aktivnosti" /></small>
                     <h2>Izaberi jednu ili više.</h2>
                   </div>
                 </div>
@@ -1020,7 +1021,7 @@ export default function EditEvent() {
                     }}
                     placeholder="Npr. Kupanje na vodopadu"
                   />
-                  <button type="button" onClick={addCustomIncludedItem}>Dodaj</button>
+                  <button type="button" onClick={addCustomIncludedItem}><Localized text="Dodaj" /></button>
                 </div>
 
                 {includedItems.length > 0 && (
@@ -1075,7 +1076,7 @@ export default function EditEvent() {
                   </label>
 
                   <label className="editEventField full">
-                    <span>Opis</span>
+                    <span><Localized text="Opis" /></span>
 
                     <textarea
                       value={
@@ -1116,7 +1117,7 @@ export default function EditEvent() {
                 <div className="editEventFields">
                   <label className="editEventField">
                     <span>
-                      Lokacija
+                      <Localized text="Lokacija" />
                     </span>
 
                     <input
@@ -1134,7 +1135,7 @@ export default function EditEvent() {
                   </label>
 
                   <label className="editEventField">
-                    <span>Država</span>
+                    <span><Localized text="Država" /></span>
 
                     <input
                       value={
@@ -1485,7 +1486,7 @@ export default function EditEvent() {
 
                   <div className="editEventPreviewFacts">
                     <article>
-                      <span>Cena</span>
+                      <span><Localized text="Cena" /></span>
                       <strong>
                         {form.price || 0} {form.currency}
                       </strong>
