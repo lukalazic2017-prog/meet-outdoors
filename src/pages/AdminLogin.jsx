@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -286,7 +287,7 @@ export default function AdminLogin() {
 
           <form className="adminLoginForm" onSubmit={handleSubmit}>
             <label className="adminLoginField">
-              <span>Email</span>
+              <span><Localized text="Email" /></span>
               <input
                 type="email"
                 autoComplete="username"
@@ -298,7 +299,7 @@ export default function AdminLogin() {
             </label>
 
             <label className="adminLoginField">
-              <span>Lozinka</span>
+              <span><Localized text="Lozinka" /></span>
               <input
                 type="password"
                 autoComplete="current-password"
