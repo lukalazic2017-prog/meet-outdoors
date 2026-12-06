@@ -1,3 +1,4 @@
+import * as ReactFinance from "react";
 import React, {
 
   useCallback,
@@ -611,6 +612,27 @@ function EmptyInventory({
 }
 
 
+
+function HostFinanceSummary() {
+  const [rows, setRows] = ReactFinance.useState([]);
+  const [error, setError] = ReactFinance.useState("");
+  const [busy, setBusy] = ReactFinance.useState(true);
+  ReactFinance.useEffect(() => {
+    let active = true;
+    supabase.rpc("get_my_host_finances").then(({data,error}) => {
+      if (!active) return;
+      setError(error?.message || "");
+      setRows(data || []);
+      setBusy(false);
+    });
+    return () => { active = false; };
+  }, []);
+  const fields = [["total_booking_amount","Promet"],["total_commission","Provizija"],["unbilled_commission","Nefakturisano"],["total_paid","Uplaćeno"],["outstanding_amount","Preostalo za uplatu"],["overdue_amount","Dospelo"],["completed_bookings","Realizovane rezervacije"],["remaining_free_bookings","Preostale besplatne rezervacije"]];
+  return <section className="hdSection" style={{maxWidth:1260,margin:"14px auto",padding:20}}>
+    <h2>Finansije</h2>
+    {busy ? <p>Učitavanje finansija…</p> : error ? <p role="alert">{error}</p> : !rows.length ? <p>Još nema finansijskih podataka.</p> : rows.map(row => <div key={row.currency}><h3>{row.currency}</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12}}>{fields.map(([key,label]) => <div key={key} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12}}><small>{label}</small><div><strong>{Number(row[key] || 0).toLocaleString("sr-RS")}{key.includes("bookings") ? "" : " " + row.currency}</strong></div></div>)}</div></div>)}
+  </section>;
+}
 
 export default function HostDashboard() {
 
@@ -1357,6 +1379,7 @@ export default function HostDashboard() {
 
 
 
+        <HostFinanceSummary />
         <section className="hdMainGrid">
 
           <div className="hdMainColumn">
