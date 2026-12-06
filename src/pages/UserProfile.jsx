@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -627,7 +628,7 @@ export default function UserProfile() {
                   name="refresh"
                   size={16}
                 />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/">
@@ -635,7 +636,7 @@ export default function UserProfile() {
                   name="arrowLeft"
                   size={16}
                 />
-                Početna
+                <Localized text="Početna" />
               </Link>
             </div>
           </div>
