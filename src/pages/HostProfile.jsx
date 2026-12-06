@@ -296,40 +296,6 @@ function ContactItem({
 function DirectContactModal({ open, profile, onClose }) {
   if (!open || !profile) return null;
 
-  const phoneHref = profile.phone
-    ? `tel:${String(profile.phone).replace(/\s/g, "")}`
-    : "";
-
-  const contacts = [
-    phoneHref
-      ? {
-          key: "phone",
-          icon: "phone",
-          label: "Pozovi",
-          value: profile.phone,
-          href: phoneHref,
-        }
-      : null,
-    profile.instagram_url
-      ? {
-          key: "instagram",
-          icon: "instagram",
-          label: "Instagram",
-          value: "Otvori Instagram",
-          href: normalizeExternalUrl(profile.instagram_url),
-        }
-      : null,
-    profile.website_url
-      ? {
-          key: "website",
-          icon: "globe",
-          label: "Web-sajt",
-          value: "Poseti sajt",
-          href: normalizeExternalUrl(profile.website_url),
-        }
-      : null,
-  ].filter(Boolean);
-
   return (
     <div
       className="directContactBackdrop"
@@ -349,7 +315,7 @@ function DirectContactModal({ open, profile, onClose }) {
             <small>DIREKTAN KONTAKT</small>
             <h3>Kontaktiraj domaćina</h3>
             <p>
-              Dogovor nastavljate direktno sa domaćinom, van MeetOutdoors-a.
+              Kontakt podaci su zaštićeni do odobrenja zahteva.
             </p>
           </div>
 
@@ -363,31 +329,7 @@ function DirectContactModal({ open, profile, onClose }) {
           </button>
         </div>
 
-        {contacts.length > 0 ? (
-          <div className="directContactOptions">
-            {contacts.map((item) => (
-              <a
-                key={item.key}
-                href={item.href}
-                target={item.href.startsWith("tel:") ? undefined : "_blank"}
-                rel={item.href.startsWith("tel:") ? undefined : "noreferrer"}
-              >
-                <span>
-                  <Icon name={item.icon} size={19} />
-                </span>
-                <div>
-                  <small>{item.label}</small>
-                  <strong>{item.value}</strong>
-                </div>
-                <Icon name="external" size={15} />
-              </a>
-            ))}
-          </div>
-        ) : (
-          <div className="directContactEmpty">
-            Domaćin još nije dodao javne kontakt podatke.
-          </div>
-        )}
+        <div className="directContactEmpty">Izaberi avanturu, smeštaj ili ponudu ovog domaćina i pošalji zahtev. Kontakt se otključava nakon odobrenja.</div>
       </section>
     </div>
   );
@@ -3130,14 +3072,7 @@ export default function HostProfile() {
               activities.length > 0
                 ? activities
                 : undefined,
-            sameAs: [
-              profile.instagram_url
-                ? normalizeExternalUrl(profile.instagram_url)
-                : null,
-              profile.website_url
-                ? normalizeExternalUrl(profile.website_url)
-                : null,
-            ].filter(Boolean),
+
           },
         }}
       />
@@ -3794,48 +3729,7 @@ export default function HostProfile() {
                   </div>
 
                   <div className="contactList">
-                    <ContactItem
-                      icon="phone"
-                      title="Telefon"
-                      value={profile.phone}
-                      href={
-                        profile.phone
-                          ? `tel:${profile.phone.replace(
-                              /\s/g,
-                              ""
-                            )}`
-                          : ""
-                      }
-                      mutedText="Telefon nije dodat"
-                    />
-
-                    <ContactItem
-                      icon="instagram"
-                      title="Instagram"
-                      value={
-                        profile.instagram_url
-                          ? "Otvori Instagram profil"
-                          : ""
-                      }
-                      href={
-                        profile.instagram_url
-                      }
-                      mutedText="Instagram nije dodat"
-                    />
-
-                    <ContactItem
-                      icon="globe"
-                      title="Web-sajt"
-                      value={
-                        profile.website_url
-                          ? "Poseti web-sajt"
-                          : ""
-                      }
-                      href={
-                        profile.website_url
-                      }
-                      mutedText="Web-sajt nije dodat"
-                    />
+                    <p>Telefon, Instagram i veb-sajt dostupni su nakon odobrenja zahteva.</p>
 
                     <ContactItem
                       icon="video"
