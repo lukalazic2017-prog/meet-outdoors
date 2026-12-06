@@ -1964,6 +1964,8 @@ export default function Home() {
 function HomeStyles() {
   return (
     <style>{`
+      @import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Manrope:wght@400;500;600;700;800&display=swap");
+
       * {
         box-sizing: border-box;
       }
@@ -5930,6 +5932,21 @@ function HomeStyles() {
       .premiumGuest .eventCardClean:hover .eventCardCleanMedia img{transform:scale(1.055)}
       @media(max-width:760px){.premiumGuest .guestHero{min-height:max(580px,85svh)}.premiumGuest .premiumHeroIndex,.premiumGuest .premiumHeroSignature{display:none}.premiumGuest .guestCopy h1{font-size:clamp(43px,10vw,72px)}.premiumGuest .guestSearchWrap{margin-top:-42px}.premiumGuest .searchCard{padding:18px}.premiumGuest .premiumManifesto{grid-template-columns:1fr;margin:36px auto;padding:30px 24px;gap:20px}.premiumGuest .premiumManifesto p{font-size:14px}}
       @media(prefers-reduced-motion:reduce){.premiumGuest .guestHeroBackground{animation:none;transform:none}}
+
+      .premiumGuest {font-family:"Manrope",Inter,Arial,sans-serif}
+      .premiumGuest .guestCopy h1 {
+        font-family:"Bodoni Moda",Georgia,serif;
+        font-optical-sizing:auto;
+        font-weight:500;
+        font-size:clamp(60px,8vw,118px);
+        letter-spacing:-.045em;
+        line-height:1.03;
+      }
+      .premiumGuest .guestCopy h1 em {font-weight:500;font-style:italic;letter-spacing:-.055em}
+      .premiumGuest .guestCopy>p {font-family:"Manrope",Arial,sans-serif;font-weight:500;letter-spacing:.005em}
+      .premiumGuest .guestActions a {font-family:"Manrope",Arial,sans-serif;font-weight:700}
+      .premiumGuest .sectionHeading h2,.premiumGuest .premiumManifesto h2,.premiumGuest .guestFinalContent h2 {font-family:"Bodoni Moda",Georgia,serif;font-weight:500}
+      @media(max-width:760px){.premiumGuest .guestCopy h1{font-size:clamp(40px,9.5vw,70px);line-height:1.06;letter-spacing:-.035em}}
     `}</style>
   );
 }
