@@ -693,8 +693,8 @@ export default function MyBookings() {
                       </section>
                       {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
                         <span>Kontakt domaćina</span>
-                        {booking.hostContact?.phone ? <p><a href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>{booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
-                        <p>Plaćanje direktno domaćinu.</p>
+                        {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
+                        {booking.hostContact?.email && <p><a className="bookingPackageLink" href={"mailto:"+booking.hostContact.email}>Pošalji email</a></p>}<p>Plaćanje direktno domaćinu.</p>
                       </section> : booking.status === "pending" && <section className="bookingNote"><span>Kontakt zaključan</span><p>Kontakt domaćina biće dostupan nakon odobrenja rezervacije.</p></section>}
                       {booking.note && (
                         <div className="bookingNote">
