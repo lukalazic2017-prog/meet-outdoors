@@ -350,6 +350,53 @@ function AdminReviews() {
   </section>;
 }
 
+function AdminDisputes() {
+  const [rows,setRows]=useState([]);
+  const [details,setDetails]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [resolution,setResolution]=useState("");
+  const [notes,setNotes]=useState("");
+  const [filter,setFilter]=useState("active");
+  async function rpc(name,args){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data;}
+  async function load(){setRows(await rpc("admin_get_booking_disputes") || []);}
+  async function run(fn){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(e.message || "Operacija nije uspela.");}finally{setBusy(false);}}
+  useEffect(()=>{run(load);},[]);
+  const btn={padding:"10px 14px",background:"#153d3c",color:"white",border:0,borderRadius:8};
+  const status=s=>({open:"Otvoren",under_review:"U obradi",resolved:"Rešen",completed:"Realizovano",not_completed:"Nije realizovano"})[s] || s || "—";
+  const date=v=>v?new Date(v).toLocaleString("sr-RS"):"—";
+  return <section style={{padding:"16px 0",color:"#153d3c"}}>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+      <label>Prikaz <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="active">Aktivni sporovi</option><option value="resolved">Rešeni</option><option value="all">Svi</option></select></label>
+      <button style={btn} disabled={busy} onClick={()=>run(load)}>Osveži</button>
+    </div>
+    {error && <p role="alert" style={{color:"#a12424"}}>{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {busy && <p>Učitavanje…</p>}
+    {rows.filter(i=>filter==="all" || (filter==="resolved"?i.dispute_status==="resolved":i.dispute_status!=="resolved")).map(i=><article key={i.dispute_id} style={{background:"white",border:"1px solid #dce5e1",borderRadius:14,padding:16,marginTop:12}}>
+      <h3>{i.host_name || i.host_username} / {i.user_name || i.user_username}</h3>
+      <p>{status(i.dispute_status)} · {i.dispute_type} · {i.total_amount} {i.currency}</p>
+      <p>Termin: {date(i.scheduled_start_at)} – {date(i.scheduled_end_at)}</p>
+      <p>Domaćin: {status(i.host_outcome)} · Korisnik: {status(i.user_outcome)} · QR: {date(i.qr_checked_in_at)}</p>
+      <button style={btn} disabled={busy} onClick={()=>{setDetails(null);setNotes("");setResolution("");run(async()=>setDetails(await rpc("admin_get_booking_dispute_details",{p_dispute_id:i.dispute_id})));}}>Detalji spora i kontakti</button>
+      {i.dispute_status!=="resolved" && i.dispute_status!=="under_review" && <button style={btn} disabled={busy} onClick={()=>run(async()=>{await rpc("admin_start_booking_dispute_review",{p_dispute_id:i.dispute_id});await load();setNotice("Spor je preuzet u obradu.");})}>Preuzmi u obradu</button>}
+      {details?.dispute?.id===i.dispute_id && <div style={{marginTop:12,padding:12,background:"#eff7f4",borderRadius:10}}>
+        <button type="button" onClick={()=>setDetails(null)}>Zatvori detalje</button>
+        {[["Domaćin",details.host],["Korisnik",details.user]].map(([label,p])=><div key={label}><h4>{label}: {p?.full_name || p?.username}</h4><p>Telefon: {p?.phone || "—"} {p?.booking_phone || ""}</p>{p?.email && <p>Email: {p.email}</p>}<p>Izjava: {status(p?.outcome)} · {p?.reason || "Bez obrazloženja"}</p><p>Potvrđeno: {date(p?.confirmed_at)}</p></div>)}
+        <p>QR verifikovan: {details.checkin?.verified?"Da":"Ne"}</p>
+        {i.dispute_status==="resolved" && <p>Odluka: {status(details.dispute.resolution)} · {details.dispute.admin_notes}</p>}
+        {i.dispute_status==="under_review" && <form style={{display:"grid",gap:10}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete konačnu odluku o sporu?"))return;run(async()=>{await rpc("admin_resolve_booking_dispute",{p_dispute_id:i.dispute_id,p_resolution:resolution,p_admin_notes:notes.trim()});setDetails(null);await load();setNotice("Spor je rešen.");});}}>
+          <label>Odluka <select required value={resolution} onChange={e=>setResolution(e.target.value)}><option value="">Izaberite odluku</option><option value="completed">Realizovano</option><option value="not_completed">Nije realizovano</option></select></label>
+          <label>Obrazloženje (20–5000 karaktera)<textarea style={{display:"block",width:"100%",boxSizing:"border-box"}} required minLength={20} maxLength={5000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+          <button style={btn} disabled={busy || !resolution || notes.trim().length<20}>Reši spor</button>
+        </form>}
+      </div>}
+    </article>)}
+    {!busy && !rows.filter(i=>filter==="all" || (filter==="resolved"?i.dispute_status==="resolved":i.dispute_status!=="resolved")).length && <p>Nema sporova za izabrani prikaz.</p>}
+  </section>;
+}
+
 function AdminFinances() {
   const [rows,setRows]=useState([]);
   const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
@@ -1648,6 +1695,7 @@ export default function AdminExplore() {
   }
 
   const tabs = [
+    {id:"disputes",label:"Sporovi",icon:"alert",eyebrow:"REZERVACIJE",title:"Upravljanje sporovima"},
     {id:"finances",label:"Finansije",icon:"grid",eyebrow:"FINANSIJE",title:"Fakture i uplate"},
     {id:"reviews",label:"Recenzije",icon:"log",eyebrow:"MODERACIJA RECENZIJA",title:"Verifikovane recenzije"},
     {
@@ -2544,6 +2592,7 @@ export default function AdminExplore() {
 
             {activeTab === "reviews" && <AdminReviews />}
             {activeTab === "finances" && <AdminFinances />}
+            {activeTab === "disputes" && <AdminDisputes />}
 
             {activeTab === "allplaces" && (
               <div className="adminEntityGrid wide">
