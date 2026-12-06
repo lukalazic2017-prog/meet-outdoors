@@ -404,6 +404,15 @@ function BookingOutcome({bookingId,onSaved}) {
   </section>;
 }
 
+function bookingOfferPath(pack, category) {
+  if (!pack) return null;
+  if (category === "accommodation" && pack.accommodation_id) return `/accommodation/${pack.accommodation_id}`;
+  if (category === "service" && pack.offer_id) return `/service/${pack.offer_id}`;
+  if (category === "rental" && pack.offer_id) return `/rental/${pack.offer_id}`;
+  return pack.event_id ? `/event/${pack.event_id}` : null;
+}
+function bookingCategoryLabel(category) { return ({adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"})[category] || "Rezervacija"; }
+
 export default function HostBookings() {
   const { profile, isHost, loading } = useAuth();
 
@@ -469,6 +478,8 @@ export default function HostBookings() {
             package_id,
             user_id,
             guests,
+            quantity,
+            booking_category,
             note,
             first_name,
             last_name,
@@ -485,6 +496,10 @@ export default function HostBookings() {
             completed_at,
             packages:package_id (
               id,
+              accommodation_id,
+              accommodation_unit_id,
+              offer_id,
+              offer_variant_id,
               event_id,
               title,
               cover_url,
@@ -1203,7 +1218,7 @@ export default function HostBookings() {
 
                         <span>
                           <Icon name="users" size={14} />
-                          {booking.guests || 1}{" "}
+                          {booking.guests || 1} {booking.booking_category !== "adventure" && booking.booking_category && <small style={{display:"block"}}>{bookingCategoryLabel(booking.booking_category)} · Količina: {booking.quantity ?? 1}</small>}{" "}
                           {Number(booking.guests || 1) === 1
                             ? "gost"
                             : "gostiju"}
@@ -1379,12 +1394,12 @@ export default function HostBookings() {
                             </Link>
                           )}
 
-                          {pack?.event_id && (
+                          {bookingOfferPath(pack, booking.booking_category) && (
                             <Link
-                              to={`/event/${pack.event_id}`}
+                              to={bookingOfferPath(pack, booking.booking_category)}
                             >
                               <Icon name="package" size={15} />
-                              Otvori avanturu
+                              Otvori ponudu
                             </Link>
                           )}
                         </div>
