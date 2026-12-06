@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -1573,7 +1574,7 @@ export default function EditProfile() {
                   onClick={handleCancel}
                   disabled={saving}
                 >
-                  Otkaži
+                  <Localized text="Otkaži" />
                 </button>
 
                 <button
@@ -1717,7 +1718,7 @@ export default function EditProfile() {
                 onClick={() => setDeleteModalOpen(false)}
                 disabled={deletingAccount}
               >
-                Odustani
+                <Localized text="Odustani" />
               </button>
 
               <button
