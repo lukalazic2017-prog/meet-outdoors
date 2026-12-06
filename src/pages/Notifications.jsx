@@ -157,6 +157,8 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  if (notification.type === "new_package_review") return {icon:"star",label:"Nova recenzija",tone:"gold",actionLabel:"Moje recenzije",priority:"action"};
+
   const text = [
     notification.type,
     notification.title,
@@ -348,11 +350,14 @@ function notificationMeta(notification) {
 function NotificationCard({
   notification,
   onOpen,
+  profile,
 }) {
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type === "adventure_demand" &&
+  notification.type === "new_package_review" && profile?.role === "host" && profile?.username
+    ? `/h/${encodeURIComponent(profile.username)}?section=reviews#host-reviews`
+    : notification.type === "adventure_demand" &&
   notification.adventure_intent_id
     ? `/host/demand/${notification.adventure_intent_id}`
 
@@ -946,7 +951,7 @@ export default function Notifications() {
           : notifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema obaveštenja</h2><p>Kada stigne nova aktivnost, videćeš je ovde.</p></div>
           : filteredNotifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema rezultata</h2><button onClick={()=>setFilter("all")} type="button">Prikaži sve</button></div>
           : <section className="ntList" aria-label="Lista obaveštenja">
-            {visibleNotifications.map(notification=><NotificationCard key={notification.id} notification={notification} onOpen={markAsRead}/>)}
+            {visibleNotifications.map(notification=><NotificationCard key={notification.id} notification={notification} onOpen={markAsRead} profile={profile}/>)}
             {hasMore && <button className="ntMore" type="button" onClick={()=>setVisibleCount(n=>n+8)}>Prikaži još <Icon name="arrowRight" size={16}/></button>}
           </section>}
         </div>
