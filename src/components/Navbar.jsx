@@ -4077,7 +4077,9 @@ function NavbarStyles() {
       }
       @media(max-width:360px){.moNav .moBrand{font-size:15px}.moNav .moBrandMark{display:none}.moNav{padding-inline:8px}}
       @media(prefers-reduced-motion:reduce){.moNav *,.moMenu,.moMenuPanel{transition:none!important;animation:none!important}}
-    `}</style>
+    
+@media(max-width:760px){body .moNav{grid-template-columns:44px minmax(0,1fr) auto!important;gap:4px!important}body .moNav .moBrand{min-width:0!important;max-width:100%!important}body .moNav .moBrandWord{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body .moNav :is(.moBell,.moAvatar,.moMobileMenu){width:44px!important;height:44px!important;flex-shrink:0!important}body .moNav .moActions{min-width:0!important;gap:4px!important}body .moMenu .moMenuPanel{overscroll-behavior:contain;overflow-y:auto!important;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}body .moMenu .moMenuLinks a{min-height:44px!important}}@media(max-width:360px){body .moNav .moBrandMark{display:none!important}body .moNav .moBrandWord{font-size:14px!important}}
+`}</style>
 
   );
 
