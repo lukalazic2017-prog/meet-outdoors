@@ -1233,7 +1233,7 @@ export default function HostDashboard() {
           <div className="hdMarketTop">
             <div>
               <span className="hdMarketEyebrow"><Icon name="sparkles" size={15} /> MARKETPLACE CENTAR</span>
-              <h2>Od potražnje do dogovora.</h2>
+              <h2>Tvoj Marketplace pregled.</h2>
               <p>Prati svoje ponude, odgovore korisnika i nove prilike — bez napuštanja dashboard-a.</p>
             </div>
             <div className="hdMarketLinks">
@@ -2384,7 +2384,31 @@ function DashboardStyles() {
 
       }
 
-    `}</style>
+    
+body .hdPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}
+body .hdPage .hdHero{background:linear-gradient(115deg,#123b3b,#176367)!important;border-radius:24px!important;padding:40px!important;gap:28px!important}
+body .hdPage .hdHero h1{font-family:Georgia,serif!important;font-size:clamp(36px,5vw,64px)!important;line-height:1.08!important;color:white!important;overflow-wrap:anywhere}
+body .hdPage .hdHeroCopy p,body .hdPage .hdKicker{color:#d4eeea!important}
+body .hdPage .hdHeroActions .primary{background:#e4f5ef!important;color:#153d3c!important;border-color:transparent!important}
+body .hdPage .hdHeroActions .secondary{background:transparent!important;color:white!important;border:1px solid #ffffff60!important}
+body .hdPage .hdHeroCard{background:white!important;color:#153d3c!important;border-radius:20px!important;border:1px solid #dce5e1!important}
+body .hdPage .hdHeroProfile :is(strong,small,span),body .hdPage .hdProfileProgress :is(strong,span){color:#153d3c!important}
+body .hdPage .hdProgressTrack{background:#e2efeb!important}
+body .hdPage .hdProgressTrack>span{background:#087e82!important}
+body .hdPage :is(.hdMarketPanel,.hdSection,.hdSideCard,.hdMetric,.hdInventoryCard){background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 8px 24px #153d3c08!important}
+body .hdPage :is(.hdMarketTop,.hdSectionHead,.hdSideHead) h2{font-family:Georgia,serif!important;font-size:clamp(24px,3vw,36px)!important;color:#153d3c!important;letter-spacing:-.025em!important}
+body .hdPage .hdMarketEyebrow{color:#087e82!important}
+body .hdPage .hdMarketStats>div{background:#eff7f4!important;border:1px solid #dce5e1!important;border-radius:16px!important;padding:18px!important}
+body .hdPage .hdMarketStats strong,body .hdPage .hdMetric strong{color:#087e82!important;font-size:clamp(25px,3vw,38px)!important}
+body .hdPage .hdMarketStats :is(small,span){color:#365c58!important}
+body .hdPage .hdMetricIcon{background:#eaf5f2!important;color:#087e82!important}
+body .hdPage .hdInventoryImage{height:210px!important}
+body .hdPage .hdInventoryBody{padding:16px!important}
+body .hdPage .hdInventoryBody h3{font-size:18px!important;color:#153d3c!important}
+body .hdPage .hdMainGrid{gap:20px!important}
+body .hdPage .hdMarketLinks a{background:#153d3c!important;color:white!important;border-radius:12px!important}
+@media(max-width:760px){body .hdPage .hdHero{padding:22px!important;grid-template-columns:minmax(0,1fr)!important;border-radius:18px!important}body .hdPage .hdMainGrid{grid-template-columns:minmax(0,1fr)!important}body .hdPage .hdMarketStats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}body .hdPage .hdMarketStats>div{padding:12px!important;min-width:0!important}body .hdPage .hdHeroActions a{white-space:normal!important;min-height:44px!important}body .hdPage .hdInventoryGrid{grid-template-columns:minmax(0,1fr)!important}body .hdPage .hdInventoryImage{height:200px!important}}
+`}</style>
 
   );
 
