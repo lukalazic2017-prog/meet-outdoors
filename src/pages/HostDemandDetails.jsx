@@ -3810,6 +3810,8 @@ function Styles() {
 
 /* Premium mobile */
 @media(max-width:700px){body{overflow-x:hidden} .signalSteps{display:none!important} .detailItem{min-width:0!important} .detailItem strong{overflow-wrap:anywhere} textarea{max-width:100%}}
+
+body .demandPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important}body .demandPage .hero{background:linear-gradient(120deg,#153d3c,#176367)!important;border-radius:22px!important}body .demandPage .hero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;color:white!important}body .demandPage .premiumRequester,body .demandPage .panel,body .demandPage .offerPanel{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;color:#153d3c!important}body .demandPage .panelHeader h2,body .demandPage .formIntro h2{font-family:Georgia,serif!important;font-size:26px!important;color:#153d3c!important}body .demandPage .detailItem strong{font-size:16px!important}body .demandPage .submitButton{background:#153d3c!important;color:white!important;min-height:48px!important}body .demandPage .field :is(input,textarea,select){font-size:16px!important;border-color:#dce5e1!important} @media(max-width:700px){body .demandPage .mainGrid{grid-template-columns:minmax(0,1fr)!important}body .demandPage .offerSticky{position:static!important}}
 `}</style>
 
   );
