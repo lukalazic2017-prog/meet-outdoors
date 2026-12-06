@@ -195,7 +195,7 @@ function HostCard({ host }) {
         className="hostMedia"
         aria-label={`Pogledaj profil ${displayName}`}
       >
-        <img
+        <img loading="lazy" decoding="async"
           src={host.cover_url || FALLBACK_COVER}
           alt=""
           className="hostCoverImage"
@@ -219,7 +219,7 @@ function HostCard({ host }) {
       <div className="hostCardBody">
         <div className="hostIdentity">
           <Link to={`/h/${host.username}`} className="hostAvatarWrap">
-            <img
+            <img loading="lazy" decoding="async"
               src={host.avatar_url || FALLBACK_AVATAR}
               alt={displayName}
               className="hostAvatar"
