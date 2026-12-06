@@ -3116,6 +3116,8 @@ function EditEventStyles() {
         }
       }
 
-      `}</style>
+      
+body .editEventPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;color:#153d3c!important}body .editEventPage .editEventPanel{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 6px 22px #153d3c08!important}body .editEventPage .editEventHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .editEventPage .editEventField :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){font-size:16px!important;min-width:0!important}body .editEventPage .editEventField label{font-size:14px!important}body .editEventPage .editEventSubmitBar button{background:#087e82!important;color:white!important;min-height:48px!important;border-radius:12px!important}body .editEventPage .editEventHero{background:linear-gradient(120deg,#153d3c,#176367)!important;border-radius:22px!important}body .editEventPage .editEventHeroCopy h1{color:white!important}body .editEventPage .editEventPanelHeader h2{font-family:Georgia,serif!important;color:#153d3c!important}@media(max-width:760px){body .editEventPage .editEventPanel{border-radius:16px!important;padding:16px!important}body .editEventPage .editEventHeroCopy h1{font-size:32px!important}body .editEventPage .editEventFields{grid-template-columns:minmax(0,1fr)!important}body .editEventPage .editEventLayout{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }
