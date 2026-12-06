@@ -350,6 +350,66 @@ function AdminReviews() {
   </section>;
 }
 
+function AdminFinances() {
+  const [rows,setRows]=useState([]);
+  const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [selected,setSelected]=useState(null);
+  const [number,setNumber]=useState("");
+  const [amount,setAmount]=useState("");
+  const [reference,setReference]=useState("");
+  const [notes,setNotes]=useState("");
+  async function load(){
+    const {data,error}=await supabase.rpc("admin_get_host_invoices");
+    if(error) throw error;
+    setRows(data || []);
+  }
+  async function run(action,message){
+    setBusy(true);setError("");setNotice("");
+    try {await action();setNotice(message);await load();}
+    catch(e){setError(e.message || "Operacija nije uspela.");}
+    finally{setBusy(false);}
+  }
+  useEffect(()=>{run(async()=>{},"");},[]);
+  async function rpc(name,args){const {error}=await supabase.rpc(name,args);if(error)throw error;}
+  const money=(v,c)=>Number(v || 0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c;
+  const buttonStyle={padding:"10px 14px",borderRadius:8,border:"1px solid #b7ceca",background:"#153d3c",color:"white",cursor:"pointer"};
+  const inputStyle={padding:10,border:"1px solid #b7ceca",borderRadius:8,width:"100%",boxSizing:"border-box"};
+  return <section style={{padding:"16px 0",color:"#153d3c"}}>
+    <form style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}} onSubmit={e=>{e.preventDefault();if(window.confirm("Generisati fakture za "+month+"?"))run(()=>rpc("admin_generate_host_invoices",{p_month:month+"-01"}),"Fakture su generisane.");}}>
+      <label>Obračunski mesec<input style={inputStyle} type="month" required value={month} onChange={e=>setMonth(e.target.value)}/></label>
+      <button style={buttonStyle} disabled={busy}>Generiši fakture</button>
+      <button style={buttonStyle} type="button" disabled={busy} onClick={()=>run(async()=>{},"")}>Osveži</button>
+    </form>
+    {error && <p role="alert" style={{color:"#a12424"}}>{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {busy && <p>Učitavanje…</p>}
+    {!busy && !rows.length && <p>Nema faktura.</p>}
+    <div style={{display:"grid",gap:12,marginTop:16}}>
+      {rows.map(i=><article key={i.invoice_id} style={{border:"1px solid #dce5e1",borderRadius:14,padding:16,background:"white"}}>
+        <h3>{i.host_name || i.username} · {i.billing_month?.slice(0,7)}</h3>
+        <p>{i.invoice_number || "Nacrt"} · {i.status}</p>
+        <p>Promet: {money(i.total_booking_amount,i.currency)} · Provizija: {money(i.total_commission,i.currency)}</p>
+        <p>Uplaćeno: {money(i.paid_amount,i.currency)} · Preostalo: {money(i.remaining_amount,i.currency)}</p>
+        <p>Rok uplate: {i.due_date || "—"}</p>
+        {i.status==="draft" && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"issue"});setNumber("");}}>Izdaj fakturu</button>}
+        {i.status!=="draft" && i.status!=="cancelled" && Number(i.remaining_amount)>0 && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"payment"});setAmount(String(i.remaining_amount));setReference("");setNotes("");}}>Evidentiraj uplatu</button>}
+        {selected?.invoice_id===i.invoice_id && <form style={{display:"grid",gap:8,marginTop:12}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete ovu finansijsku operaciju?"))return;run(async()=>{if(selected.mode==="issue"){await rpc("admin_issue_host_invoice",{p_invoice_id:i.invoice_id,p_invoice_number:number.trim()});}else{await rpc("admin_record_invoice_payment",{p_invoice_id:i.invoice_id,p_amount:Number(amount),p_payment_reference:reference.trim(),p_notes:notes.trim() || null});}setSelected(null);},"Operacija uspešno sačuvana.");}}>
+          {selected.mode==="issue"?<label>Broj fakture<input style={inputStyle} required value={number} onChange={e=>setNumber(e.target.value)}/></label>:<>
+            <label>Iznos ({i.currency})<input style={inputStyle} type="number" min="0.01" max={i.remaining_amount} step="0.01" required value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+            <label>Poziv na broj / referenca uplate<input style={inputStyle} required value={reference} onChange={e=>setReference(e.target.value)}/></label>
+            <label>Napomena<input style={inputStyle} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+          </>}
+          <button style={buttonStyle} disabled={busy || (selected.mode==="issue"?!number.trim():!reference.trim() || !(Number(amount)>0) || Number(amount)>Number(i.remaining_amount))}>Potvrdi</button>
+          <button type="button" disabled={busy} onClick={()=>setSelected(null)}>Odustani</button>
+        </form>}
+      </article>)}
+    </div>
+  </section>;
+}
+
 export default function AdminExplore() {
   const { user, profile, loading: authLoading } = useAuth();
 
@@ -1588,6 +1648,7 @@ export default function AdminExplore() {
   }
 
   const tabs = [
+    {id:"finances",label:"Finansije",icon:"grid",eyebrow:"FINANSIJE",title:"Fakture i uplate"},
     {id:"reviews",label:"Recenzije",icon:"log",eyebrow:"MODERACIJA RECENZIJA",title:"Verifikovane recenzije"},
     {
       id: "overview",
@@ -2482,6 +2543,7 @@ export default function AdminExplore() {
             )}
 
             {activeTab === "reviews" && <AdminReviews />}
+            {activeTab === "finances" && <AdminFinances />}
 
             {activeTab === "allplaces" && (
               <div className="adminEntityGrid wide">
