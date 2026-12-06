@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -463,7 +464,7 @@ export default function MyBookings() {
               to="/login"
               className="bookingsStatePrimary"
             >
-              Prijavi se
+              <Localized text="Prijavi se" />
               <Icon name="arrowRight" size={16} />
             </Link>
           </div>
@@ -481,7 +482,7 @@ export default function MyBookings() {
           <div className="bookingsHeroCopy">
             <span className="bookingsEyebrow">
               <span />
-              Moje rezervacije
+              <Localized text="Moje rezervacije" />
             </span>
 
             <h1>
@@ -538,7 +539,7 @@ export default function MyBookings() {
               onClick={loadBookings}
             >
               <Icon name="refresh" size={16} />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -557,7 +558,7 @@ export default function MyBookings() {
                 type="button"
                 onClick={loadBookings}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -644,7 +645,7 @@ export default function MyBookings() {
                           />
 
                           <div>
-                            <span>Lokacija</span>
+                            <span><Localized text="Lokacija" /></span>
 
                             <strong>
                               {[
@@ -665,7 +666,7 @@ export default function MyBookings() {
                           />
 
                           <div>
-                            <span>Broj gostiju</span>
+                            <span><Localized text="Broj gostiju" /></span>
                             <strong>
                               {booking.guests || 1} {booking.booking_category !== "adventure" && booking.booking_category && <small style={{display:"block"}}>{bookingCategoryLabel(booking.booking_category)} · Količina: {booking.quantity ?? 1}</small>}
                             </strong>
@@ -692,13 +693,13 @@ export default function MyBookings() {
                         <p>{booking.scheduled_start_at ? new Date(booking.scheduled_start_at).toLocaleString("sr-RS") : "Nije definisan"}{booking.scheduled_end_at && " – " + new Date(booking.scheduled_end_at).toLocaleString("sr-RS")}</p>
                       </section>
                       {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
-                        <span>Kontakt domaćina</span>
+                        <span><Localized text="Kontakt domaćina" /></span>
                         {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
-                        {booking.hostContact?.email && <p><a className="bookingPackageLink" href={"mailto:"+booking.hostContact.email}>Pošalji email</a></p>}<p>Plaćanje direktno domaćinu.</p>
-                      </section> : booking.status === "pending" && <section className="bookingNote"><span>Kontakt zaključan</span><p>Kontakt domaćina biće dostupan nakon odobrenja rezervacije.</p></section>}
+                        {booking.hostContact?.email && <p><a className="bookingPackageLink" href={"mailto:"+booking.hostContact.email}>Pošalji email</a></p>}<p><Localized text="Plaćanje direktno domaćinu." /></p>
+                      </section> : booking.status === "pending" && <section className="bookingNote"><span><Localized text="Kontakt zaključan" /></span><p><Localized text="Kontakt domaćina biće dostupan nakon odobrenja rezervacije." /></p></section>}
                       {booking.note && (
                         <div className="bookingNote">
-                          <span>Napomena</span>
+                          <span><Localized text="Napomena" /></span>
                           <p>{booking.note}</p>
                         </div>
                       )}
@@ -767,7 +768,7 @@ export default function MyBookings() {
                             to={bookingOfferPath(pack, booking.booking_category)}
                             className="bookingPackageLink"
                           >
-                            Pogledaj ponudu
+                            <Localized text="Pogledaj ponudu" />
                             <Icon
                               name="arrowRight"
                               size={16}
