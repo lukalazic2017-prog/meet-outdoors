@@ -628,6 +628,8 @@ export default function EditProfile() {
     setError("");
 
     try {
+      if (!form.full_name.trim()) throw new Error("Ime i prezime je obavezno.");
+      if (!/^\+?[0-9 ()-]{7,30}$/.test(form.phone.trim()) || form.phone.replace(/\D/g, "").length < 7) throw new Error("Unesi ispravan broj telefona.");
       const hostValidationError = validateHostProfile();
       if (hostValidationError) throw new Error(hostValidationError);
 
@@ -755,13 +757,13 @@ export default function EditProfile() {
         throw updateError;
       }
 
-      if (isHost) {
+      {
         const { error: contactError } = await supabase.rpc(
           "update_my_private_contacts",
           {
             p_phone: form.phone.trim(),
-            p_instagram_url: form.instagram_url.trim(),
-            p_website_url: form.website_url.trim(),
+            p_instagram_url: isHost ? form.instagram_url.trim() : null,
+            p_website_url: isHost ? form.website_url.trim() : null,
           }
         );
 
@@ -769,6 +771,9 @@ export default function EditProfile() {
           throw contactError;
         }
 
+      }
+
+      if (isHost) {
         const capabilityMap = {
           adventures: "adventure",
           accommodation: "accommodation",
@@ -1130,7 +1135,7 @@ export default function EditProfile() {
                         : "user"
                     }
                     autoComplete="name"
-                    required={isHost}
+                    required
                   />
 
                   <FormField
@@ -1144,6 +1149,21 @@ export default function EditProfile() {
                     autoComplete="username"
                     hint="Dozvoljena su mala slova, brojevi i donja crta."
                   />
+
+                  {!isHost && (
+                    <FormField
+                      label="Broj telefona"
+                      name="phone"
+                      value={form.phone}
+                      onChange={updateField}
+                      placeholder="+381 60 123 4567"
+                      icon="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      hint="Privatan podatak. Namenjen kontaktu sa domaćinom nakon odobrene rezervacije."
+                    />
+                  )}
 
                   <FormField
                     label="Grad"
