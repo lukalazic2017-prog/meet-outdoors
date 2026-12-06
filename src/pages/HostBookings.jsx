@@ -3071,6 +3071,8 @@ function HostBookingsStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .hostBookingsPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .hostBookingsPage .hostBookingsHero{border-radius:22px!important}body .hostBookingsPage .hostBookingsHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .hostBookingsPage .hostBookingsHero h1{overflow-wrap:anywhere}body .hostBookingsPage .hostBookingCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .hostBookingsPage .hostBookingBody{min-width:0!important}body .hostBookingsPage .hostBookingBody h2,body .hostBookingsPage .hostBookingBody h3{color:#153d3c!important;overflow-wrap:anywhere}body .hostBookingsPage .hostBookingActions .approve{background:#087e82!important;color:white!important;min-height:44px!important}@media(max-width:760px){body .hostBookingsPage{padding-inline:12px!important}body .hostBookingsPage .hostBookingsHero{border-radius:16px!important}body .hostBookingsPage .hostBookingsHero h1{font-size:32px!important}body .hostBookingsPage .hostBookingsList{grid-template-columns:minmax(0,1fr)!important}body .hostBookingsPage .hostBookingCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }
