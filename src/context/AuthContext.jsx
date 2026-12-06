@@ -42,9 +42,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileComplete, setProfileComplete] = useState(false);
 
   async function loadAuth() {
     setLoading(true);
+    setProfileComplete(false);
 
     const {
       data: { session },
@@ -90,6 +92,9 @@ export function AuthProvider({ children }) {
       }
     }
 
+    const { data: complete, error: completionError } = await supabase.rpc("is_my_profile_complete");
+    if (completionError) console.error("Profile completion check failed:", completionError);
+    setProfileComplete(!completionError && complete === true);
     setLoading(false);
   }
 
@@ -111,6 +116,7 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    setProfileComplete(false);
   }
 
   const accountStatus =
@@ -124,8 +130,7 @@ export function AuthProvider({ children }) {
 
   const missingHostFields = getMissingHostFields(profile);
   const needsHostProfileCompletion = profile?.role === "host" && missingHostFields.length > 0;
-  const needsUserProfileCompletion = profile?.role === "user" && (!String(profile.phone || "").trim() || !String(profile.full_name || "").trim() || !String(profile.username || "").trim());
-  const needsProfileCompletion = !!profile && !profile.is_admin && (needsHostProfileCompletion || needsUserProfileCompletion);
+  const needsProfileCompletion = !!profile && !profile.is_admin && !profileComplete;
 
   const hasAccess =
     !!user &&
