@@ -399,6 +399,10 @@ function AdminDisputes() {
 
 function AdminFinances() {
   const [rows,setRows]=useState([]);
+  const [filter,setFilter]=useState("all"),[currencyFilter,setCurrencyFilter]=useState("all"),[search,setSearch]=useState("");
+  const labels={draft:"Nacrt",issued:"Izdata",paid:"Plaćena",overdue:"Dospela",partially_paid:"Delimično plaćena",cancelled:"Otkazana"};
+  const visible=rows.filter(i=>(filter==="all"||i.status===filter)&&(currencyFilter==="all"||i.currency===currencyFilter)&&[i.host_name,i.username,i.invoice_number,i.billing_month].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase())));
+  const totals={};for(const i of visible){if(["draft","cancelled"].includes(i.status))continue;const t=totals[i.currency]||(totals[i.currency]={commission:0,paid:0,remaining:0});t.commission+=Number(i.total_commission||0);t.paid+=Number(i.paid_amount||0);t.remaining+=Number(i.remaining_amount||0);}
   const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -424,7 +428,7 @@ function AdminFinances() {
   const money=(v,c)=>Number(v || 0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c;
   const buttonStyle={padding:"10px 14px",borderRadius:8,border:"1px solid #b7ceca",background:"#153d3c",color:"white",cursor:"pointer"};
   const inputStyle={padding:10,border:"1px solid #b7ceca",borderRadius:8,width:"100%",boxSizing:"border-box"};
-  return <section style={{padding:"16px 0",color:"#153d3c"}}>
+  return <section style={{padding:"16px 0",color:"#153d3c"}}><div style={{background:"#153d3c",color:"white",padding:22,borderRadius:18,marginBottom:16}}><small>FINANSIJSKA ADMINISTRACIJA</small><h2 style={{margin:"8px 0"}}>Fakture i naplata provizije</h2><p>Generisanje obračuna, izdavanje faktura i evidencija uplata.</p></div>
     <form style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}} onSubmit={e=>{e.preventDefault();if(window.confirm("Generisati fakture za "+month+"?"))run(()=>rpc("admin_generate_host_invoices",{p_month:month+"-01"}),"Fakture su generisane.");}}>
       <label>Obračunski mesec<input style={inputStyle} type="month" required value={month} onChange={e=>setMonth(e.target.value)}/></label>
       <button style={buttonStyle} disabled={busy}>Generiši fakture</button>
@@ -433,11 +437,11 @@ function AdminFinances() {
     {error && <p role="alert" style={{color:"#a12424"}}>{error}</p>}
     {notice && <p role="status">{notice}</p>}
     {busy && <p>Učitavanje…</p>}
-    {!busy && !rows.length && <p>Nema faktura.</p>}
+    <div style={{display:"flex",flexWrap:"wrap",gap:10,marginTop:16}}><input aria-label="Pretraga faktura" placeholder="Domaćin, broj fakture, mesec…" value={search} onChange={e=>setSearch(e.target.value)} style={{...inputStyle,flex:"1 1 220px",width:"auto"}}/><select aria-label="Status fakture" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Svi statusi</option>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Valuta" value={currencyFilter} onChange={e=>setCurrencyFilter(e.target.value)}><option value="all">Sve valute</option><option>EUR</option><option>RSD</option></select></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12,marginTop:16}}>{Object.entries(totals).map(([c,t])=><article key={c} style={{background:"#f2f6f3",borderRadius:14,padding:16}}><strong>{c} · Izdati obračuni</strong><p>Provizija: {money(t.commission,c)}</p><p>Uplaćeno: {money(t.paid,c)}</p><h3>Preostalo: {money(t.remaining,c)}</h3></article>)}</div>{!busy && !visible.length && <p>Nema faktura za izabrani prikaz.</p>}
     <div style={{display:"grid",gap:12,marginTop:16}}>
-      {rows.map(i=><article key={i.invoice_id} style={{border:"1px solid #dce5e1",borderRadius:14,padding:16,background:"white"}}>
+      {visible.map(i=><article key={i.invoice_id} style={{border:"1px solid #dce5e1",borderRadius:14,padding:16,background:"white"}}>
         <h3>{i.host_name || i.username} · {i.billing_month?.slice(0,7)}</h3>
-        <p>{i.invoice_number || "Nacrt"} · {i.status}</p>
+        <p>{i.invoice_number || "Nacrt"} · <strong style={{background:i.status==="overdue"?"#f9e2d9":"#e2ebe5",padding:"5px 9px",borderRadius:20}}>{labels[i.status]||i.status}</strong></p>
         <p>Promet: {money(i.total_booking_amount,i.currency)} · Provizija: {money(i.total_commission,i.currency)}</p>
         <p>Uplaćeno: {money(i.paid_amount,i.currency)} · Preostalo: {money(i.remaining_amount,i.currency)}</p>
         <p>Rok uplate: {i.due_date || "—"}</p>
