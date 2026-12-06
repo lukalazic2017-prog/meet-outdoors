@@ -1034,7 +1034,7 @@ function HomeDiscoveryShowcase({ discovery }) {
         <SectionHeader
           kicker="Smeštaj u prirodi"
           title="Odmori tamo gde avantura počinje."
-          description="Aktivni smeštaji domaćina — kompaktno, pregledno i spremno za swipe."
+          description="Pronađi svoj kutak za odmor, daleko od gradske gužve."
           linkTo="/stays"
           linkLabel="Sav smeštaj"
         />
@@ -1107,7 +1107,7 @@ function HomeDiscoveryShowcase({ discovery }) {
 
 function GuestHome({ platformStats, discovery }) {
   return (
-    <main className="home">
+    <main className="home premiumGuest">
       <section className="guestHero">
         <div className="heroMedia guestHeroBackground" />
         <div className="heroOverlay" />
@@ -1126,13 +1126,12 @@ function GuestHome({ platformStats, discovery }) {
             </span>
 
             <h1>
-              Organizovane ture, lokalni vodiči
-              <em>i avanture u Srbiji</em>
+              Pronađi svoju sledeću
+              <em>avanturu.</em>
             </h1>
 
             <p>
-              Na MeetOutdoorsu možeš da pronađeš turu, pogledaš ko je organizuje
-              ili objaviš potražnju za svoj termin.
+              Organizovane ture, lokalni vodiči i smeštaj u prirodi. Otkrij Srbiju na svoj način.
             </p>
 
             <div className="guestActions">
@@ -1176,7 +1175,7 @@ function GuestHome({ platformStats, discovery }) {
       <section className="featuredSection pageContainer firstSection">
         <SectionHeader
           kicker="Najnovije avanture"
-          title="Nove avanture na MeetOutdoors."
+          title="Doživljaji koje vredi otkriti."
           description="Najnovije aktivne avanture koje su domaćini objavili na platformi."
           linkTo="/events"
           linkLabel="Pogledaj sve"
@@ -5835,6 +5834,40 @@ function HomeStyles() {
         }
       }
 
+
+      .premiumGuest {background:#f8f7f2;color:#233d32}
+      .premiumGuest .guestHero {min-height:620px;padding:130px 0 100px}
+      .premiumGuest .heroOverlay {background:linear-gradient(90deg,rgba(12,30,22,.83),rgba(12,30,22,.32) 75%),linear-gradient(0deg,rgba(12,30,22,.4),transparent 60%)}
+      .premiumGuest .guestCopy h1 {font-family:Georgia,serif;font-weight:400;font-size:clamp(48px,7vw,88px);line-height:1.02;letter-spacing:-.045em}
+      .premiumGuest .guestCopy h1 em {color:#e2e9cf;font-style:italic;font-weight:400}
+      .premiumGuest .guestCopy > p {font-size:17px;color:#fff;max-width:540px}
+      .premiumGuest .guestActions .lightButton {background:#f1f1df;color:#233d32;border-radius:10px}
+      .premiumGuest .guestActions .glassButton {border-radius:10px}
+      .premiumGuest .guestProof {gap:26px;margin-top:28px}
+      .premiumGuest .guestProof span {color:#e5e9df}
+      .premiumGuest .guestSearchWrap {margin-top:-58px}
+      .premiumGuest .searchCard {background:#fff;border-radius:18px;padding:24px;box-shadow:0 12px 45px #233d321c}
+      .premiumGuest .searchInput,.premiumGuest .primarySearchButton {border-radius:9px}
+      .premiumGuest .primarySearchButton,.premiumGuest .categoryRow button.active {background:#233d32}
+      .premiumGuest .categoryRow button {font-size:13px;min-height:44px}
+      .premiumGuest .sectionHeading h2 {font-family:Georgia,serif;font-weight:400;letter-spacing:-.035em;line-height:1.12}
+      .premiumGuest .sectionHeading p {font-size:14px;line-height:1.65}
+      .premiumGuest .eventCard.eventCardClean,.premiumGuest .homePackageCard,.premiumGuest .homeHostCard,.premiumGuest .homePlaceCard {border-radius:14px;box-shadow:none}
+      .premiumGuest .eventCardCleanMedia {height:235px;flex-basis:235px}
+      .premiumGuest .eventCardCleanBody h3 {font-weight:650;font-size:20px}
+      .premiumGuest .eventCardCleanLocation,.premiumGuest .eventCardCleanInfo > span {font-size:12px}
+      .premiumGuest .eventCardCleanPrice strong {font-size:15px}
+      .premiumGuest .roleCard {border-radius:16px}
+      .premiumGuest .guestFinalContent h2 {font-family:Georgia,serif;font-weight:400}
+      @media(max-width:760px){
+        .premiumGuest .guestHero {min-height:510px;padding:100px 0 65px}
+        .premiumGuest .guestCopy h1 {font-size:clamp(39px,10vw,60px)}
+        .premiumGuest .guestCopy > p {font-size:15px}
+        .premiumGuest .guestProof {gap:16px}
+        .premiumGuest .guestSearchWrap {margin-top:-30px}
+        .premiumGuest .searchCard {padding:18px}
+        .premiumGuest .eventCardCleanMedia {height:210px;flex-basis:210px}
+      }
     `}</style>
   );
 }
