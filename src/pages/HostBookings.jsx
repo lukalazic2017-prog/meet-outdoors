@@ -526,9 +526,9 @@ export default function HostBookings() {
         const rows = await Promise.all((data || []).map(async booking => {
           if (!["approved","confirmed","completed"].includes(booking.status)) return booking;
           const {data: contacts,error: contactError} = await supabase.rpc("get_booking_guest_contacts",{p_booking_id:booking.id});
-          if (contactError) return booking;
+          if (contactError) return {...booking,phone:null,email:null,contactError:true};
           const contact = Array.isArray(contacts) ? contacts[0] : contacts;
-          return {...booking,phone:contact?.phone,email:contact?.email};
+          return {...booking,phone:contact?.phone,email:contact?.email,contactError:false};
         }));
         setBookings(rows);
       } catch (error) {
@@ -1163,7 +1163,7 @@ export default function HostBookings() {
                   "Gost";
 
                 const bookingPhone =
-                  booking.phone || "";
+                  ["approved","confirmed","completed"].includes(booking.status) ? String(booking.phone || "").replace(/[^\d+]/g,"") : "";
 
                 const totalAmount =
                   getBookingValue(booking);
@@ -1309,22 +1309,23 @@ export default function HostBookings() {
                         <div>
                           <span>Kontakt</span>
                           <strong>
-                            {["approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta nakon odobrenja." : "Kontakt se otključava nakon odobrenja."}
+                            {["approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta je otključan." : "Kontakt se otključava nakon odobrenja."}
                           </strong>
                         </div>
 
                         <div className="hostBookingContactLinks">
+                          {["approved","confirmed","completed"].includes(currentStatus) && !bookingPhone && !booking.email && <span>{booking.contactError ? "Kontakt trenutno nije moguće učitati." : "Kontakt nije dostupan."}</span>}
                           {bookingPhone && (
                             <a href={`tel:${bookingPhone}`}>
                               <Icon name="phone" size={15} />
-                              {bookingPhone}
+                              Pozovi · {bookingPhone}
                             </a>
                           )}
 
-                          {booking.email && (
+                          {["approved","confirmed","completed"].includes(currentStatus) && booking.email && (
                             <a href={`mailto:${booking.email}`}>
                               <Icon name="mail" size={15} />
-                              {booking.email}
+                              Pošalji email · {booking.email}
                             </a>
                           )}
                         </div>
