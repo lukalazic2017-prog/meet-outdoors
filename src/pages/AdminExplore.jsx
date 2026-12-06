@@ -1714,9 +1714,7 @@ export default function AdminExplore() {
             </span>
 
             <h1>
-              Sve vidiš.
-              <br />
-              Ništa ne prolazi neprimećeno.
+              Kontrolni centar.
             </h1>
 
             <p>
@@ -4011,6 +4009,28 @@ function AdminStyles() {
       @media(prefers-reduced-motion:reduce){
         *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
       }
-    `}</style>
+    
+
+body .adminExplore{background:#f2f6f5!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}
+body .adminExplore .adminHero{background:linear-gradient(115deg,#102f32,#176367)!important;border-radius:20px!important;padding:28px!important}
+body .adminExplore .adminHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,52px)!important;color:white!important}
+body .adminExplore .adminHeroCopy p{color:#d5e9e7!important}
+body .adminExplore .adminHeroStats article{background:#ffffff12!important;border:1px solid #ffffff35!important;border-radius:14px!important}
+body .adminExplore .adminHeroStats strong{font-size:32px!important;color:white!important}
+body .adminExplore .adminWorkspace{gap:18px!important;align-items:start!important}
+body .adminExplore .adminSidebar{background:#153d3c!important;border:1px solid #153d3c!important;border-radius:18px!important;padding:16px!important}
+body .adminExplore .adminSidebarTitle :is(span,strong),body .adminExplore .adminSidebar nav button{color:#e2f1ee!important}
+body .adminExplore .adminSidebar nav button{background:transparent!important;border-color:transparent!important;border-radius:10px!important;min-height:44px!important;text-align:left}
+body .adminExplore .adminSidebar nav button.active{background:#e4f5ef!important;color:#153d3c!important}
+body .adminExplore .adminSidebar nav button:hover:not(.active){background:#ffffff15!important}
+body .adminExplore .adminMain{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;min-width:0!important}
+body .adminExplore .adminMainHeader h2{font-family:Georgia,serif!important;font-size:30px!important;color:#153d3c!important}
+body .adminExplore :is(.adminGlobalGrid,.adminPriorityGrid)>article,body .adminExplore :is(.adminAccountCard,.adminContentCard,.adminBookingCard,.adminReportCard,.adminDocumentCard,.adminPlaceCard,.adminCheckinCard){border:1px solid #dce5e1!important;border-radius:16px!important;box-shadow:0 5px 18px #153d3c08!important;min-width:0!important}
+body .adminExplore .adminSearch input{font-size:16px!important;border-color:#dce5e1!important}
+body .adminExplore .adminGlobalGrid strong{font-size:30px!important;color:#087e82!important}
+body .adminExplore .adminAccountIdentity{min-width:0!important;overflow-wrap:anywhere}
+@media(max-width:760px){body .adminExplore .adminHero{padding:18px!important}body .adminExplore .adminHeroStats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}body .adminExplore .adminWorkspace{grid-template-columns:minmax(0,1fr)!important}body .adminExplore .adminSidebar{position:static!important;max-width:100%!important}body .adminExplore .adminSidebar nav{display:flex!important;overflow-x:auto!important;gap:8px!important}body .adminExplore .adminSidebar nav button{flex:0 0 auto!important;white-space:nowrap!important}body .adminExplore .adminEntityGrid{grid-template-columns:minmax(0,1fr)!important}body .adminExplore .adminMain{padding:14px!important}}
+
+`}</style>
   );
 }
