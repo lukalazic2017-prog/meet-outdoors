@@ -4,7 +4,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 
@@ -202,13 +202,16 @@ export default function MyBookings() {
 
   const [bookings, setBookings] = useState([]);
   const [reviewable, setReviewable] = useState([]);
-  const [submitted, setSubmitted] = useState([]);
+  const [myReviews, setMyReviews] = useState([]);
+  const { hash } = useLocation();
   const [pageLoading, setPageLoading] = useState(true);
   const [message, setMessage] = useState("");
 
   const loadBookings = useCallback(async () => {
     if (!profile?.id) {
       setBookings([]);
+      setMyReviews([]);
+      setReviewable([]);
       setPageLoading(false);
       return;
     }
@@ -255,7 +258,9 @@ export default function MyBookings() {
       setBookings(data || []);
     }
 
-    const eligibility = await supabase.rpc("get_my_reviewable_bookings");
+    const [eligibility, reviews] = await Promise.all([supabase.rpc("get_my_reviewable_bookings"), supabase.rpc("get_my_package_reviews")]);
+    setMyReviews(reviews.error ? [] : (reviews.data || []));
+    if (reviews.error) setMessage("Nije moguće učitati recenzije: " + reviews.error.message);
     setReviewable(eligibility.error ? [] : (eligibility.data || []).map(r => r.booking_id));
     if (eligibility.error) setMessage("Nije moguće učitati rezervacije za ocenjivanje: " + eligibility.error.message);
     setPageLoading(false);
@@ -266,6 +271,11 @@ export default function MyBookings() {
 
     loadBookings();
   }, [loading, loadBookings]);
+
+  useEffect(() => {
+    if (pageLoading || !hash.startsWith("#booking-")) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({block:"start",behavior:"smooth"});
+  }, [hash,pageLoading]);
 
   const counts = useMemo(
     () =>
@@ -449,9 +459,11 @@ export default function MyBookings() {
                 const pack = booking.packages;
                 const host = pack?.profiles;
                 const meta = statusMeta(booking.status);
+                const ownReview = myReviews.find(r => r.booking_id === booking.id);
 
                 return (
                   <article
+                    id={`booking-${booking.id}`}
                     key={booking.id}
                     className="bookingCard"
                   >
@@ -555,7 +567,7 @@ export default function MyBookings() {
                         </div>
                       )}
 
-                      {submitted.includes(booking.id) ? <p role="status">Hvala! Recenzija je objavljena.</p> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setSubmitted(prev => [...prev,id]); setReviewable(prev => prev.filter(x => x !== id));}} />}
+                      {ownReview ? <section className="bookingReview"><h3>Tvoja recenzija</h3><p aria-label={ownReview.rating+" od 5"} style={{color:"#b47b19",fontSize:22}}>{"★".repeat(ownReview.rating)}{"☆".repeat(5-ownReview.rating)}</p><p>{ownReview.moderation_status === "hidden" ? "Recenziju je sakrio administrator." : "Objavljena recenzija"}</p><p>{ownReview.review}</p>{ownReview.host_reply && <div className="bookingReviewReply"><strong>Odgovor domaćina</strong><p>{ownReview.host_reply}</p></div>}</section> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setReviewable(prev => prev.filter(x => x !== id)); loadBookings();}} />}
                       <div className="bookingFooter">
                         {host ? (
                           <Link
@@ -1446,6 +1458,7 @@ function MyBookingsStyles() {
     
 body .bookingsPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .bookingsPage .bookingsHero{border-radius:22px!important}body .bookingsPage .bookingsHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .bookingsPage .bookingsHero h1{overflow-wrap:anywhere}body .bookingsPage .bookingCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .bookingsPage .bookingBody{min-width:0!important}body .bookingsPage .bookingBody h2,body .bookingsPage .bookingBody h3{color:#153d3c!important;overflow-wrap:anywhere}body .bookingsPage .bookingPackageLink{background:#087e82!important;color:white!important;min-height:44px!important}@media(max-width:760px){body .bookingsPage{padding-inline:12px!important}body .bookingsPage .bookingsHero{border-radius:16px!important}body .bookingsPage .bookingsHero h1{font-size:32px!important}body .bookingsPage .bookingsList{grid-template-columns:minmax(0,1fr)!important}body .bookingsPage .bookingCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
 .bookingReview{margin-top:20px;padding:18px;border:1px solid #dce5e1;border-radius:16px;background:#f8faf8}.bookingReview h3{margin:0;font-size:20px}.bookingReview p{font-size:13px}.bookingReview [role=group]{display:flex;gap:4px}.bookingReview [role=group] button{background:none;border:0;font-size:30px;min-width:44px;min-height:44px;cursor:pointer}.bookingReview textarea{display:block;width:100%;min-height:90px;padding:12px;margin:12px 0;border:1px solid #ccd9d4;border-radius:10px;font:inherit;resize:vertical}.bookingReview button:disabled{opacity:.55;cursor:not-allowed}
+.bookingCard{scroll-margin-top:110px}.bookingReview p{white-space:pre-wrap;overflow-wrap:anywhere}.bookingReviewReply{padding:12px;border-left:3px solid #087e82;background:#edf5f3;border-radius:8px}
 `}</style>
   );
 }
