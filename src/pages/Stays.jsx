@@ -105,7 +105,7 @@ function StayCard({ item, onInquiry }) {
   return (
     <article className="stayDiscoveryCard">
       <div className="stayDiscoveryMedia">
-        <img src={item.cover_url || FALLBACK} alt={item.title || "Smeštaj"} />
+        <img loading="lazy" decoding="async" src={item.cover_url || FALLBACK} alt={item.title || "Smeštaj"} />
         <div className="stayDiscoveryShade" />
 
         <span className="stayDiscoveryType">
@@ -140,7 +140,7 @@ function StayCard({ item, onInquiry }) {
             <Link to={`/h/${host.username}`} className="stayDiscoveryHost">
               <span className="stayHostAvatar">
                 {host.avatar_url ? (
-                  <img src={host.avatar_url} alt="" />
+                  <img loading="lazy" decoding="async" src={host.avatar_url} alt="" />
                 ) : (
                   (host.full_name || host.username || "H").slice(0, 1).toUpperCase()
                 )}
