@@ -1804,6 +1804,8 @@ function StaysStyles() {
         }
       }
 
-    `}</style>
+    
+body .staysPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important}body .staysPage .staysHeroCopy h1{font-family:Georgia,serif!important;line-height:1.08!important}body .staysPage .stayDiscoveryCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;overflow:hidden;min-width:0!important}body .staysPage .stayDiscoveryBody{min-width:0!important} @media(max-width:760px){body .staysPage .staysGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;width:100%!important;max-width:100%!important;margin-inline:auto!important;padding-inline:0!important}body .staysPage .staysGrid>.stayDiscoveryCard{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;flex:none!important}body .staysPage .stayDiscoveryMedia{width:100%!important;height:150px!important}body .staysPage .stayDiscoveryBody{padding:10px!important}body .staysPage .stayDiscoveryBody h2,body .staysPage .stayDiscoveryBody h3{font-size:16px!important;line-height:1.25!important;overflow-wrap:anywhere}body .staysPage .stayDiscoveryMeta{flex-wrap:wrap!important}body .staysPage .stayDiscoveryFooter{flex-wrap:wrap!important;gap:8px!important}body .staysPage .stayDiscoveryHost{min-width:0!important;overflow-wrap:anywhere}body .staysPage .stayInquiryForm :is(input,textarea,select){font-size:16px!important}}@media(max-width:340px){body .staysPage .staysGrid{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }
