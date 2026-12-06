@@ -2119,6 +2119,8 @@ function DetailsStyles() {
         }
       }
 
-    `}</style>
+    
+body .detailPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important}body .detailPage .detailHero{min-height:500px!important;border-radius:24px!important}body .detailPage .detailHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(38px,7vw,88px)!important;line-height:1.08!important;overflow-wrap:anywhere}body .detailPage .detailPanel{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important}body .detailPage .detailSectionHead h2{font-family:Georgia,serif!important;font-size:30px!important;color:#153d3c!important}body .detailPage .detailDescription{font-size:15px!important;line-height:1.75!important}body .detailPage .detailActionButtons button{min-height:48px!important}body .detailPage .detailActionButtons button strong{font-size:13px!important}body .detailPage .detailActionButtons button small{font-size:11px!important}body .detailPage .detailActionButtons .accent{background:#087e82!important;color:white!important}body .detailPage .detailKicker{color:#087e82!important}body .detailPage .detailGallery img{border-radius:14px!important} @media(max-width:760px){body .detailPage{padding:78px 12px 48px!important}body .detailPage .detailHero{min-height:340px!important;border-radius:18px!important}body .detailPage .detailHeroCopy{padding-top:64px!important}body .detailPage .detailHeroCopy h1{font-size:38px!important}body .detailPage .detailGrid{grid-template-columns:minmax(0,1fr)!important}body .detailPage .detailActionButtons{grid-template-columns:repeat(2,minmax(0,1fr))!important}body .detailPage .detailActionButtons button strong{font-size:12px!important}}
+`}</style>
   );
 }
