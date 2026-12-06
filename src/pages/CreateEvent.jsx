@@ -2744,6 +2744,8 @@ function CreateEventStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .createEventPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;color:#153d3c!important}body .createEventPage .eventFormSection{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 6px 22px #153d3c08!important}body .createEventPage .createEventHeader h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .createEventPage .createEventField :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){font-size:16px!important;min-width:0!important}body .createEventPage .createEventField label{font-size:14px!important}body .createEventPage .publishEventButton{background:#087e82!important;color:white!important;min-height:48px!important;border-radius:12px!important}body .createEventPage :is(.createEventInputWrapper,.createEventTextareaWrapper){background:#f8faf8!important;border-color:#dce5e1!important}body .createEventPage .eventFormHeading h2{font-family:Georgia,serif!important;color:#153d3c!important}body .createEventPage .eventCompletionTrack>span{background:#087e82!important}@media(max-width:760px){body .createEventPage .eventFormSection{border-radius:16px!important;padding:16px!important}body .createEventPage .createEventHeader h1{font-size:32px!important}body .createEventPage .eventFieldsGrid{grid-template-columns:minmax(0,1fr)!important}body .createEventPage .createEventShell{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }
