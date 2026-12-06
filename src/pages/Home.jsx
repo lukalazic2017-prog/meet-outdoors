@@ -1110,6 +1110,9 @@ function GuestHome({ platformStats, discovery }) {
     <main className="home premiumGuest">
       <section className="guestHero">
         <div className="heroMedia guestHeroBackground" />
+        <video className="premiumHeroVideo" autoPlay muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
+          <source src="/hero/meetoutdoors.mp4" type="video/mp4" />
+        </video>
         <div className="heroOverlay" />
 
         <div className="premiumHeroIndex" aria-hidden="true"><span>MEETOUTDOORS / SRBIJA</span><i /><span>01 — ISTRAŽI</span></div>
@@ -5953,6 +5956,9 @@ function HomeStyles() {
       .premiumGuest .sectionHeading h2,.premiumGuest .premiumManifesto h2,.premiumGuest .guestFinalContent h2 {font-weight:700}
       .premiumGuest .premiumManifesto h2 em,.premiumGuest .guestFinalContent h2 em {font-style:normal;font-weight:700}
       @media(max-width:760px){.premiumGuest .guestCopy h1{font-size:clamp(38px,9vw,66px);line-height:1.08;letter-spacing:-.04em}}
+
+      .premiumGuest .premiumHeroVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3;pointer-events:none}
+      @media(prefers-reduced-motion:reduce){.premiumGuest .premiumHeroVideo{display:none}}
     `}</style>
   );
 }
