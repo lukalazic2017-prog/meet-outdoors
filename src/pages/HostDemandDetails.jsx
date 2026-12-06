@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -812,7 +813,7 @@ export default function HostDemandDetails() {
 
             <Icon name="arrowLeft" size={17} />
 
-            Nazad
+            <Localized text="Nazad" />
 
           </button>
 
@@ -1454,7 +1455,7 @@ export default function HostDemandDetails() {
 
                         >
 
-                          Obaveštenja
+                          <Localized text="Obaveštenja" />
 
                           <Icon name="arrowRight" size={16} />
 
