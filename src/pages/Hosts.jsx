@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -695,9 +696,9 @@ export default function Hosts() {
                 }
               >
                 <option value="">Sve ponude</option>
-                <option value="adventure">Avanture</option>
-                <option value="accommodation">Smeštaj</option>
-                <option value="service">Usluge</option>
+                <option value="adventure"><Localized text="Avanture" /></option>
+                <option value="accommodation"><Localized text="Smeštaj" /></option>
+                <option value="service"><Localized text="Usluge" /></option>
                 <option value="rental">Iznajmljivanje</option>
               </select>
             </div>
@@ -723,7 +724,7 @@ export default function Hosts() {
               <p>{error}</p>
 
               <button type="button" onClick={loadHosts}>
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
