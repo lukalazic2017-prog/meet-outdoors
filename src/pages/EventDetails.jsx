@@ -11,6 +11,70 @@ import { useAuth } from "../context/AuthContext";
 import ShareSheet from "../components/ShareSheet";
 import SeoHead from "../seo/SeoHead";
 
+
+function EventBooking({eventId, profile}) {
+  const [details,setDetails]=useState(null);
+  const [start,setStart]=useState("");
+  const [guests,setGuests]=useState(1);
+  const [availability,setAvailability]=useState(null);
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [done,setDone]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    setDetails(null); setAvailability(null); setDone(false); setMessage("");
+    supabase.rpc("get_event_booking_details",{p_event_id:eventId}).then(({data,error})=>{
+      if(active){setDetails(data?.[0] || null); if(error)setMessage(error.message);}
+    });
+    return ()=>{active=false;};
+  },[eventId]);
+  useEffect(()=>{
+    let active=true;
+    setAvailability(null);
+    if(!details?.booking_enabled || (details.booking_mode==="on_request" && !start)) return;
+    const date=details.booking_mode==="on_request"?new Date(start):null;
+    if(date && !Number.isFinite(date.getTime())) return;
+    supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString() || null}).then(({data,error})=>{
+      if(active){setAvailability(data?.[0] || null);setMessage(error?error.message:!data?.length?"Termin nije dostupan.":"");}
+    });
+    return ()=>{active=false;};
+  },[eventId,details,start]);
+  async function submit(e){
+    e.preventDefault();
+    if(busy || done || !profile?.id || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity)return;
+    setBusy(true);setMessage("");
+    try{
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
+      const {data:contacts,error:contactError}=await supabase.rpc("get_my_private_contacts");
+      if(contactError)throw contactError;
+      const phone=(Array.isArray(contacts)?contacts[0]:contacts)?.phone;
+      const names=(profile.full_name || "").trim().split(/\s+/);
+      if(!phone || names.length<2)throw new Error("Dopuni ime, prezime i telefon na profilu.");
+      const {error}=await supabase.rpc("create_package_booking",{
+        target_package_id:details.package_id,booking_first_name:names[0],booking_last_name:names.slice(1).join(" "),booking_email:user.email,booking_phone:phone,booking_guests:guests,booking_note:null,booking_start_at:availability.scheduled_start_at
+      });
+      if(error)throw error;
+      setDone(true);
+    }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
+  }
+  return <section id="event-booking" className="eventPanel" style={{scrollMarginTop:110}}>
+    <span className="eventPanelKicker">REZERVACIJA</span>
+    <h2>Rezerviši avanturu</h2>
+    {details && <h3>{Number(details.price).toLocaleString("sr-RS")} {details.currency} / osoba</h3>}
+    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings">Moje rezervacije</Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
+      {details.booking_mode==="on_request"?<label>Željeni datum i vreme<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+      {availability && <p>Slobodno mesta: {availability.available_capacity} · Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</p>}
+      <label>Broj učesnika<input style={{display:"block",width:"100%",padding:10}} type="number" min="1" max={availability?.available_capacity || details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
+      <small>Minimalan broj za realizaciju grupe: {details.min_participants}</small>
+      <strong>Ukupno: {(Number(details.price)*guests).toLocaleString("sr-RS")} {details.currency}</strong>
+      <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
+      {profile?.id?<button className="eventJoinButton" disabled={busy || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity}>{busy?"Slanje…":"Pošalji zahtev"}</button>:<Link to="/login">Prijavi se za rezervaciju</Link>}
+    </form>}
+    {message && <p role="alert">{message}</p>}
+  </section>;
+}
+
 const FALLBACK_COVER =
   "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&auto=format&fit=crop";
 
@@ -302,7 +366,7 @@ export default function EventDetails() {
         supabase
           .from("profiles")
           .select(
-            "id, username, full_name, avatar_url, role, phone, instagram_url, website_url"
+            "id, username, full_name, avatar_url, role"
           )
           .eq("id", data.host_id)
           .single(),
@@ -685,7 +749,7 @@ export default function EventDetails() {
             "@type": "Offer",
             url: `https://www.meetoutdoors.app/event/${event.id}`,
             price: Number(event.price || 0),
-            priceCurrency: "EUR",
+            priceCurrency: event.currency || "EUR",
             availability: "https://schema.org/InStock",
           },
           url: `https://www.meetoutdoors.app/event/${event.id}`,
@@ -733,7 +797,7 @@ export default function EventDetails() {
                 DIREKTAN KONTAKT
               </span>
               <h2 id="eventContactModalTitle">
-                Kontaktiraj domaćina.
+                Rezerviši avanturu.
               </h2>
               <p className="eventFinishModalIntro">
                 MeetOutdoors prikazuje ponudu i povezuje te direktno sa domaćinom.
@@ -951,7 +1015,7 @@ export default function EventDetails() {
             <div className="eventHeroJoinLine">
               <span className="eventHeroLiveDot" />
               <strong>
-                Kontaktiraj domaćina za dostupnost
+                Rezerviši avanturu za dostupnost
               </strong>
             </div>
           </div>
@@ -994,7 +1058,7 @@ export default function EventDetails() {
               <span className="eventDecisionIcon"><Icon name="sparkle" size={18} /></span>
               <div>
                 <small>Cena</small>
-                <strong>€{event.price || 0}</strong>
+                <strong>{event.price || 0} {event.currency || "EUR"}</strong>
               </div>
             </article>
           </section>
@@ -1006,12 +1070,11 @@ export default function EventDetails() {
               </span>
 
               <strong>
-                Zanima te ova avantura? Javi se domaćinu direktno.
+                Zanima te ova avantura? Pošalji zahtev za rezervaciju.
               </strong>
 
               <small>
-                MeetOutdoors služi za pronalazak ponude i direktan kontakt.
-                Dalji dogovor i komunikacija odvijaju se van platforme.
+                Kontakt podaci se otključavaju nakon odobrenja rezervacije.
               </small>
             </div>
 
@@ -1034,11 +1097,11 @@ export default function EventDetails() {
                 <button
                   type="button"
                   className="eventJoinButton"
-                  onClick={() => setContactOpen(true)}
+                  onClick={() => document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}
                   disabled={!host}
                 >
                   <Icon name="phone" size={18} />
-                  Kontaktiraj domaćina
+                  Rezerviši avanturu
                 </button>
               )}
 
@@ -1231,6 +1294,7 @@ export default function EventDetails() {
             </div>
 
             <aside className="eventSidebar">
+              {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile}/>}
               {host && (
                 <section className="eventPanel eventHostCard">
                   <span className="eventPanelKicker">
@@ -1278,11 +1342,11 @@ export default function EventDetails() {
                     <button
                       type="button"
                       className="eventJoinButton"
-                      onClick={() => setContactOpen(true)}
-                      disabled={!hasDirectContact && !hostProfileHref}
+                      onClick={() => document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}
+                      
                     >
                       <Icon name="phone" size={17} />
-                      Kontaktiraj domaćina
+                      Rezerviši avanturu
                     </button>
                   )}
                 </section>
@@ -1335,7 +1399,7 @@ export default function EventDetails() {
 
                     <div>
                       <span>Cena</span>
-                      <strong>€{event.price || 0}</strong>
+                      <strong>{event.price || 0} {event.currency || "EUR"}</strong>
                     </div>
                   </article>
                 </div>
