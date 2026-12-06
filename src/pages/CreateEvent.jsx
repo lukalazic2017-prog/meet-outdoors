@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -702,7 +703,7 @@ export default function CreateEvent() {
                   </span>
 
                   <div>
-                    <small>Cena</small>
+                    <small><Localized text="Cena" /></small>
                     <strong>{Number(price || 0).toLocaleString("sr-RS")} {currency}</strong>
                   </div>
                 </article>
@@ -947,7 +948,7 @@ export default function CreateEvent() {
                     placeholder="Dodaj svoju stavku, npr. Kupanje na vodopadu"
                   />
                   <button type="button" onClick={addCustomIncludedItem}>
-                    Dodaj
+                    <Localized text="Dodaj" />
                   </button>
                 </div>
 
@@ -976,7 +977,7 @@ export default function CreateEvent() {
                   </span>
 
                   <div>
-                    <small>Lokacija</small>
+                    <small><Localized text="Lokacija" /></small>
                     <h2>Gde se avantura održava?</h2>
                     <p>
                       Dodaj mesto okupljanja ili naziv područja
@@ -1237,7 +1238,7 @@ export default function CreateEvent() {
                   onClick={handleCancel}
                   disabled={saving}
                 >
-                  Otkaži
+                  <Localized text="Otkaži" />
                 </button>
 
                 <button
