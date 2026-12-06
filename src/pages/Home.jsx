@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -934,7 +935,7 @@ function EventCards({ events = [] }) {
                 </div>
 
                 <div className="eventCardCleanPrice">
-                  <small>Cena</small>
+                  <small><Localized text="Cena" /></small>
                   <strong>{formatHomePrice(event.price)}</strong>
                 </div>
 
@@ -1361,7 +1362,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
         <div className="userTopActions">
           <Link to="/my-bookings">
             <Icon name="booking" size={18} />
-            Moje rezervacije
+            <Localized text="Moje rezervacije" />
           </Link>
 
           <Link to="/my-events">
@@ -1447,7 +1448,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
             </div>
 
             <Link to="/events">
-              Sve
+              <Localized text="Sve" />
               <Icon name="arrowRight" size={16} />
             </Link>
           </div>
@@ -1588,7 +1589,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
 
           <Link to="/stays" className="hostSecondaryAction">
             <Icon name="home" size={18} />
-            Smeštaj
+            <Localized text="Smeštaj" />
           </Link>
 
           <Link to="/dashboard" className="hostSecondaryAction">
@@ -1765,7 +1766,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
             </p>
 
             <Link to="/edit-profile">
-              Uredi profil
+              <Localized text="Uredi profil" />
               <Icon name="arrowRight" size={17} />
             </Link>
           </div>
@@ -1836,7 +1837,7 @@ function HomeContactForm() {
         <div className="homeContactIntro">
           <span className="dashboardKicker">
             <span />
-            Kontakt
+            <Localized text="Kontakt" />
           </span>
 
           <h2>Tu smo ako ti zatreba pomoć.</h2>
@@ -1849,7 +1850,7 @@ function HomeContactForm() {
           <div className="homeContactDirect">
             <a href="mailto:infomeetoutdoors@gmail.com">
               <strong>infomeetoutdoors@gmail.com</strong>
-              <span>Email</span>
+              <span><Localized text="Email" /></span>
             </a>
 
             <a
@@ -1866,7 +1867,7 @@ function HomeContactForm() {
         <form className="homeContactForm" onSubmit={handleContactSubmit}>
           <div className="homeContactFields">
             <label>
-              <span>Ime</span>
+              <span><Localized text="Ime" /></span>
               <input
                 type="text"
                 value={contactName}
@@ -1877,7 +1878,7 @@ function HomeContactForm() {
             </label>
 
             <label>
-              <span>Email</span>
+              <span><Localized text="Email" /></span>
               <input
                 type="email"
                 value={contactEmail}
