@@ -3546,6 +3546,26 @@ function EventsStyles() {
         .eventsPage .eventsPagination button,.eventsPage .eventsPagination span,.eventsPage .eventsCta p,.eventsPage .eventsCta>a{font-size:12px!important}
       }
       @media(prefers-reduced-motion:reduce){.eventsPage .eventCard,.eventsPage .eventImage,.eventsPage .eventsHero::before{transition:none}}
+
+      /* Reset legacy carousel sizing on mobile; balanced two-column catalog. */
+      @media(max-width:760px){
+        .eventsPage .eventsContent{width:100%!important;max-width:100%!important;padding-inline:4px!important;margin-inline:auto!important}
+        .eventsPage .eventsGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;padding:0!important;margin:0 auto!important;width:100%!important;max-width:100%!important;justify-items:stretch!important;align-items:stretch!important}
+        .eventsPage .eventsGrid>.eventCard{display:flex!important;flex-direction:column!important;flex:none!important;width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;border-radius:15px!important;text-align:left!important}
+        .eventsPage .eventImageWrapper{width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:1.12;flex:none!important}
+        .eventsPage .eventImage{width:100%!important;height:100%!important;object-fit:cover!important}
+        .eventsPage .eventCardBody{display:flex!important;flex:1!important;flex-direction:column!important;min-width:0!important;padding:12px!important}
+        .eventsPage .eventCardBody h2{font-size:16px!important;line-height:1.22!important;min-height:2.44em}
+        .eventsPage .eventMeta span{font-size:10px!important;white-space:normal!important;overflow-wrap:anywhere}
+        .eventsPage .eventMeta span svg{flex-shrink:0}
+        .eventsPage .eventMeta span:nth-child(n+3){display:none!important}
+        .eventsPage .eventTypeBadge{font-size:9px!important;max-width:calc(100% - 14px);padding:6px 8px!important}
+        .eventsPage .eventCardFooter{margin-top:auto!important;padding-top:12px!important;gap:4px!important}
+        .eventsPage .eventCardFooter>div small{font-size:9px!important}
+        .eventsPage .eventCardFooter>div strong{font-size:17px!important}
+        .eventsPage .eventArrow{font-size:0!important;gap:0!important;flex-shrink:0}
+      }
+      @media(max-width:340px){.eventsPage .eventsGrid{grid-template-columns:1fr!important}}
     `}</style>
   );
 }
