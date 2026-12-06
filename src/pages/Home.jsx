@@ -474,6 +474,7 @@ function useHomeLiveData(profile) {
             `)
             .eq("role", "host")
             .in("id", hostIds)
+            .neq("username", "meetoutdoors")
             .eq("account_status", "active")
             .order("created_at", { ascending: false })
             .limit(6),
