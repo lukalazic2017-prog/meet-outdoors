@@ -360,10 +360,10 @@ function AdminDisputes() {
   const [resolution,setResolution]=useState("");
   const [notes,setNotes]=useState("");
   const [filter,setFilter]=useState("active");
-  async function rpc(name,args){const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data;}
-  async function load(){setRows(await rpc("admin_get_booking_disputes") || []);}
-  async function run(fn){setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(e.message || "Operacija nije uspela.");}finally{setBusy(false);}}
-  useEffect(()=>{run(load);},[]);
+  const rpc = useCallback(async (name,args)=>{const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data;},[]);
+  const load = useCallback(async ()=>{setRows(await rpc("admin_get_booking_disputes") || []);},[rpc]);
+  const run = useCallback(async (fn)=>{setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(e.message || "Operacija nije uspela.");}finally{setBusy(false);}},[]);
+  useEffect(()=>{run(load);},[run,load]);
   const btn={padding:"10px 14px",background:"#153d3c",color:"white",border:0,borderRadius:8};
   const status=s=>({open:"Otvoren",under_review:"U obradi",resolved:"Rešen",completed:"Realizovano",not_completed:"Nije realizovano"})[s] || s || "—";
   const date=v=>v?new Date(v).toLocaleString("sr-RS"):"—";
@@ -413,18 +413,18 @@ function AdminFinances() {
   const [amount,setAmount]=useState("");
   const [reference,setReference]=useState("");
   const [notes,setNotes]=useState("");
-  async function load(){
+  const load = useCallback(async ()=>{
     const {data,error}=await supabase.rpc("admin_get_host_invoices");
     if(error) throw error;
     setRows(data || []);
-  }
-  async function run(action,message){
+  },[]);
+  const run = useCallback(async (action,message)=>{
     setBusy(true);setError("");setNotice("");
     try {await action();setNotice(message);await load();}
     catch(e){setError(e.message || "Operacija nije uspela.");}
     finally{setBusy(false);}
-  }
-  useEffect(()=>{run(async()=>{},"");},[]);
+  },[load]);
+  useEffect(()=>{run(async()=>{},"");},[run]);
   async function rpc(name,args){const {error}=await supabase.rpc(name,args);if(error)throw error;}
   const money=(v,c)=>Number(v || 0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c;
   const buttonStyle={padding:"10px 14px",borderRadius:8,border:"1px solid #b7ceca",background:"#153d3c",color:"white",cursor:"pointer"};
