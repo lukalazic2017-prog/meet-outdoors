@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -83,6 +84,10 @@ function getPasswordStrength(password) {
 }
 
 export default function ResetPassword() {
+ const {language}=useLanguage();
+ const translations={"Unesi email adresu.":["Enter your email address.","Gib deine E-Mail-Adresse ein."],"Greška prilikom slanja linka.":["Could not send the link.","Der Link konnte nicht gesendet werden."],"Proveri email":["Check your email","Prüfe deine E-Mails"],"Pošalji ponovo":["Send again","Erneut senden"],"Nazad na prijavu":["Back to login","Zurück zur Anmeldung"],"Oporavak naloga":["Account recovery","Kontowiederherstellung"],"Zaboravio si lozinku?":["Forgot your password?","Passwort vergessen?"],"Email adresa":["Email address","E-Mail-Adresse"],"Pošalji link za reset":["Send reset link","Link zum Zurücksetzen senden"],"Nova lozinka mora imati najmanje 8 karaktera.":["The new password must have at least 8 characters.","Das neue Passwort muss mindestens 8 Zeichen haben."],"Lozinke se ne poklapaju.":["Passwords do not match.","Die Passwörter stimmen nicht überein."],"Nova lozinka mora biti drugačija od prethodne.":["The new password must differ from the previous one.","Das neue Passwort muss sich vom bisherigen unterscheiden."],"Link za promenu lozinke je istekao ili više nije važeći.":["The password reset link has expired or is invalid.","Der Link zum Zurücksetzen ist abgelaufen oder ungültig."],"Promena lozinke nije uspela. Pokušaj ponovo.":["Password change failed. Try again.","Passwortänderung fehlgeschlagen. Versuche es erneut."],"Lozinka promenjena":["Password changed","Passwort geändert"],"Idi na prijavu":["Go to login","Zur Anmeldung"],"Nevažeći link":["Invalid link","Ungültiger Link"],"Ovaj link više ne važi.":["This link is no longer valid.","Dieser Link ist nicht mehr gültig."],"Pošalji novi link":["Send a new link","Neuen Link senden"],"Nova lozinka":["New password","Neues Passwort"],"Zaštiti svoj nalog.":["Protect your account.","Schütze dein Konto."],"Ponovi novu lozinku":["Repeat new password","Neues Passwort wiederholen"],"Sačuvaj novu lozinku":["Save new password","Neues Passwort speichern"],"Čuvanje...":["Saving...","Wird gespeichert..."],"Sakrij lozinku":["Hide password","Passwort ausblenden"],"Prikaži lozinku":["Show password","Passwort anzeigen"],"Postavi novu lozinku koju ne koristiš na drugim servisima.":["Choose a new password you do not use on other services.","Wähle ein neues Passwort, das du bei keinem anderen Dienst verwendest."],"Nova lozinka je sačuvana. Sada se prijavi sa novim podacima.":["Your new password is saved. Log in with your new credentials.","Dein neues Passwort wurde gespeichert. Melde dich mit den neuen Daten an."]};
+ const tr=v=>language==="sr"?v:translations[v]?.[language==="de"?1:0]??v;
+
   const navigate = useNavigate();
 
   const [password, setPassword] = useState("");
@@ -102,11 +107,6 @@ export default function ResetPassword() {
 
     // Ordinary signed-in sessions must never authorize this recovery screen.
     const query = new URLSearchParams(window.location.search);
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const recoveryLink =
-      query.has("code") ||
-      query.get("type") === "recovery" ||
-      hash.get("type") === "recovery";
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event) => {
@@ -134,7 +134,7 @@ export default function ResetPassword() {
         }
 
         if (!mounted) return;
-        if ((recoveryLink || recoveryEventReceived) && data?.session?.user) {
+        if (recoveryEventReceived && data?.session?.user) {
           setValidRecovery(true);
           // Remove one-time tokens from the address bar after verification.
           window.history.replaceState({}, "", window.location.pathname);
@@ -161,14 +161,15 @@ export default function ResetPassword() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    if (!validRecovery || checkingSession) return;
 
     if (password.length < 8) {
-      setError("Nova lozinka mora imati najmanje 8 karaktera.");
+      setError(tr("Nova lozinka mora imati najmanje 8 karaktera."));
       return;
     }
 
     if (password !== confirmPassword) {
-      setError("Lozinke se ne poklapaju.");
+      setError(tr("Lozinke se ne poklapaju."));
       return;
     }
 
@@ -193,16 +194,16 @@ export default function ResetPassword() {
         message.includes("same password") ||
         message.includes("different from the old")
       ) {
-        setError("Nova lozinka mora biti drugačija od prethodne.");
+        setError(tr("Nova lozinka mora biti drugačija od prethodne."));
       } else if (
         message.includes("expired") ||
         message.includes("invalid") ||
         message.includes("session")
       ) {
         setValidRecovery(false);
-        setError("Link za promenu lozinke je istekao ili više nije važeći.");
+        setError(tr("Link za promenu lozinke je istekao ili više nije važeći."));
       } else {
-        setError("Promena lozinke nije uspela. Pokušaj ponovo.");
+        setError(tr("Promena lozinke nije uspela. Pokušaj ponovo."));
       }
     } finally {
       setLoading(false);
@@ -234,10 +235,10 @@ export default function ResetPassword() {
               <Icon name="check" size={26} />
             </span>
 
-            <span className="resetKicker">Lozinka promenjena</span>
+            <span className="resetKicker">{tr("Lozinka promenjena")}</span>
             <h1>Sve je spremno.</h1>
             <p>
-              Nova lozinka je sačuvana. Sada se prijavi sa novim podacima.
+              {tr("Nova lozinka je sačuvana. Sada se prijavi sa novim podacima.")}
             </p>
 
             <button
@@ -245,7 +246,7 @@ export default function ResetPassword() {
               className="primaryButton"
               onClick={() => navigate("/login", { replace: true })}
             >
-              Idi na prijavu
+              {tr("Idi na prijavu")}
               <Icon name="arrowRight" size={18} />
             </button>
           </section>
@@ -264,20 +265,20 @@ export default function ResetPassword() {
               <Icon name="alert" size={25} />
             </span>
 
-            <span className="resetKicker">Nevažeći link</span>
-            <h1>Ovaj link više ne važi.</h1>
+            <span className="resetKicker">{tr("Nevažeći link")}</span>
+            <h1>{tr("Ovaj link više ne važi.")}</h1>
             <p>
               Link je možda istekao, već je iskorišćen ili nije pravilno
               otvoren. Zatraži novi link za promenu lozinke.
             </p>
 
             <Link to="/forgot-password" className="primaryButton">
-              Pošalji novi link
+              {tr("Pošalji novi link")}
               <Icon name="arrowRight" size={18} />
             </Link>
 
             <Link to="/login" className="textLink">
-              Nazad na prijavu
+              {tr("Nazad na prijavu")}
             </Link>
           </section>
         </main>
@@ -293,22 +294,22 @@ export default function ResetPassword() {
         <section className="resetCard">
           <Link to="/login" className="backLink">
             <Icon name="arrowLeft" size={17} />
-            Nazad na prijavu
+            {tr("Nazad na prijavu")}
           </Link>
 
           <span className="resetIcon">
             <Icon name="lock" size={24} />
           </span>
 
-          <span className="resetKicker">Nova lozinka</span>
-          <h1>Zaštiti svoj nalog.</h1>
+          <span className="resetKicker">{tr("Nova lozinka")}</span>
+          <h1>{tr("Zaštiti svoj nalog.")}</h1>
           <p className="resetLead">
-            Postavi novu lozinku koju ne koristiš na drugim servisima.
+            {tr("Postavi novu lozinku koju ne koristiš na drugim servisima.")}
           </p>
 
           <form className="resetForm" onSubmit={handleSubmit}>
             <label>
-              <span>Nova lozinka</span>
+              <span>{tr("Nova lozinka")}</span>
 
               <div className="inputWrap">
                 <Icon name="lock" size={18} />
@@ -356,7 +357,7 @@ export default function ResetPassword() {
             )}
 
             <label>
-              <span>Ponovi novu lozinku</span>
+              <span>{tr("Ponovi novu lozinku")}</span>
 
               <div className="inputWrap">
                 <Icon name="lock" size={18} />
@@ -368,7 +369,7 @@ export default function ResetPassword() {
                     setConfirmPassword(event.target.value);
                     if (error) setError("");
                   }}
-                  placeholder="Ponovi novu lozinku"
+                  placeholder={tr("Ponovi novu lozinku")}
                   autoComplete="new-password"
                   minLength={8}
                   disabled={loading}
@@ -392,11 +393,11 @@ export default function ResetPassword() {
               {loading ? (
                 <>
                   <span className="buttonLoader" />
-                  Čuvanje...
+                  {tr("Čuvanje...")}
                 </>
               ) : (
                 <>
-                  Sačuvaj novu lozinku
+                  {tr("Sačuvaj novu lozinku")}
                   <Icon name="arrowRight" size={18} />
                 </>
               )}
@@ -525,6 +526,26 @@ function ResetPasswordStyles() {
         .resetPage{padding:18px 12px}
         .resetCard{padding:25px 20px;border-radius:22px}
         .backLink{margin-bottom:28px}
+      }
+
+      .resetPage{position:relative;isolation:isolate;min-height:100svh;background:#f6f4ed;grid-template-columns:52% 48%;padding:32px 0;color:#233d32}
+      .resetPage::before{content:"";position:absolute;inset:0 48% 0 0;background:linear-gradient(0deg,#10291dc9,transparent 80%),url('/auth/login-bg.jpg') center/cover;z-index:-1}
+      .resetPage::after{content:"MeetOutdoors";position:absolute;top:32px;left:36px;color:white;font-size:24px;font-weight:750;letter-spacing:-1px}
+      .resetPage .resetCard{grid-column:2;width:min(440px,100%);padding:32px 30px;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+      .resetPage .resetCard h1{font-size:36px;line-height:1.15;letter-spacing:-1.5px;font-weight:650}
+      .resetPage .primaryButton{background:#233d32;border-radius:9px;font-size:14px;min-height:48px}
+      .resetPage .inputWrap{border-radius:9px;min-height:48px}
+      .resetPage .inputWrap input{font-size:16px;min-height:46px}
+      .resetPage .resetCard label>span{font-size:13px}
+      @media(max-width:760px){
+        .resetPage{display:flex;justify-content:center;align-items:center;padding:90px 20px 28px;background:#142b22}
+        .resetPage::before{inset:0;background:linear-gradient(180deg,#10291d55,#10291d99),url('/auth/login-bg.jpg') center/cover}
+        .resetPage::after{top:20px;left:22px;font-size:20px}
+        .resetPage .resetCard{padding:24px;background:rgba(19,39,31,.68);border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(18px);color:white}
+        .resetPage .resetCard h1{font-size:30px;color:white}
+        .resetPage .resetCard>p,.resetPage .resetCard label>span,.resetPage .backLink,.resetPage .textLink,.resetPage .resetCard>p strong,.resetPage .strengthRow small{color:#e3eadc}
+        .resetPage .resetCard [class$="Kicker"]{color:#dce5cc}
+        .resetPage .primaryButton{background:#e1e8d4;color:#233d32}
       }
     `}</style>
   );

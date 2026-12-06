@@ -1,10 +1,12 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
   useMemo,
   useState,
 } from "react";
-import { Link } from "react-router-dom";
+import { QRCodeSVG } from "qrcode.react";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 
@@ -132,6 +134,8 @@ function statusMeta(status) {
     };
   }
 
+  if (normalized === "completed") return {label:"Realizovano",tone:"success",icon:"check"};
+  if (normalized === "not_completed" || normalized === "expired") return {label:normalized === "expired" ? "Isteklo" : "Nerealizovano",tone:"danger",icon:"x"};
   if (normalized === "rejected" || normalized === "cancelled") {
     return {
       label: normalized === "cancelled" ? "Otkazano" : "Odbijeno",
@@ -145,6 +149,93 @@ function statusMeta(status) {
     tone: "pending",
     icon: "clock",
   };
+}
+
+function BookingOutcome({bookingId,onSaved}) {
+  const [choice,setChoice]=useState("");
+  const [reason,setReason]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function submit(){
+    if(busy||!choice||(choice==="not_completed"&&reason.trim().length<10))return;
+    setBusy(true);setError("");
+    try{
+      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?reason.trim():null});
+      if(rpcError)throw rpcError;
+      await onSaved();
+    }catch(e){setError(e.message||"Potvrda nije sačuvana.");}
+    finally{setBusy(false);}
+  }
+  return <section className="bookingNote">
+    <h3>Da li je avantura realizovana?</h3>
+    <p>Potvrda je konačna. Ako se odgovori razlikuju, rezervaciju pregleda administrator.</p>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+      <button type="button" disabled={busy} aria-pressed={choice==="completed"} onClick={()=>setChoice("completed")}>Da, realizovana</button>
+      <button type="button" disabled={busy} aria-pressed={choice==="not_completed"} onClick={()=>setChoice("not_completed")}>Ne, nije realizovana</button>
+    </div>
+    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={2000} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
+    {choice&&<><p>Izabrano: {choice==="completed"?"Realizovana":"Nije realizovana"}</p><button type="button" disabled={busy||(choice==="not_completed"&&reason.trim().length<10)} onClick={submit}>{busy?"Čuvanje…":"Potvrdi odgovor"}</button></>}
+    {error&&<p role="alert">{error}</p>}
+  </section>;
+}
+
+function BookingCheckinQR({bookingId}) {
+  const [token,setToken]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  async function reveal(){
+    setBusy(true);setMessage("");setToken("");
+    try {
+      const {data,error}=await supabase.rpc("get_my_booking_checkin_token",{p_booking_id:bookingId});
+      if(error)throw error;
+      const row=Array.isArray(data)?data[0]:data;
+      const value=typeof row==="string"?row:row?.token;
+      if(!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)){setMessage("QR kod nije dostupan ili je već iskorišćen.");return;}
+      setToken(value);
+    }catch(error){setMessage(error.message || "QR kod nije moguće učitati.");}
+    finally{setBusy(false);}
+  }
+  return <section className="bookingNote">
+    <span>Potvrda dolaska</span>
+    <p>Pokaži QR kod domaćinu prilikom dolaska. Nemoj ga deliti sa drugim osobama.</p>
+    {token ? <div style={{display:"grid",justifyItems:"center",gap:12}}>
+      <div style={{background:"#fff",padding:16,borderRadius:12,maxWidth:"100%"}}><QRCodeSVG value={token} size={200} level="M" style={{maxWidth:"100%",height:"auto"}} /></div>
+      <button type="button" className="bookingPackageLink" onClick={()=>setToken("")}>Sakrij QR kod</button>
+    </div>:<button type="button" className="bookingPackageLink" disabled={busy} onClick={reveal}>{busy?"Učitavanje…":"Prikaži QR kod"}</button>}
+    {message && <p role="status">{message}</p>}
+  </section>;
+}
+
+function BookingReview({ bookingId, onSubmitted }) {
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    if (!rating || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.rpc("submit_verified_package_review", {
+        p_booking_id: bookingId, p_rating: rating, p_review: review.trim() || null
+      });
+      if (error) throw error;
+      onSubmitted(bookingId);
+    } catch (err) {
+      setError(err.message || "Recenzija nije poslata.");
+    } finally { setBusy(false); }
+  }
+  return <form className="bookingReview" onSubmit={submit}>
+    <h3>Oceni iskustvo</h3>
+    <p>Podeli svoje iskustvo sa drugim avanturistima.</p>
+    <div role="group" aria-label="Ocena">
+      {[1,2,3,4,5].map(n => <button key={n} type="button" aria-label={n + " od 5"} aria-pressed={rating === n} disabled={busy} onClick={() => setRating(n)} style={{color:n <= rating ? "#b47b19" : "#687b76"}}>{n <= rating ? "★" : "☆"}</button>)}
+    </div>
+    <textarea aria-label="Recenzija" placeholder="Tvoje iskustvo (opciono)" maxLength={3000} value={review} disabled={busy} onChange={e => setReview(e.target.value)} />
+    {error && <p role="alert">{error}</p>}
+    <button className="bookingPackageLink" type="submit" disabled={!rating || busy}>{busy ? "Slanje..." : "Objavi recenziju"}</button>
+  </form>;
 }
 
 function LoadingState() {
@@ -163,16 +254,60 @@ function LoadingState() {
   );
 }
 
+function bookingOfferPath(pack, category) {
+  if (!pack) return null;
+  if (category === "accommodation" && pack.accommodation_id) return `/accommodation/${pack.accommodation_id}`;
+  if (category === "service" && pack.offer_id) return `/service/${pack.offer_id}`;
+  if (category === "rental" && pack.offer_id) return `/rental/${pack.offer_id}`;
+  return pack.event_id ? `/event/${pack.event_id}` : null;
+}
+function bookingCategoryLabel(category) { return ({adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"})[category] || "Rezervacija"; }
+
 export default function MyBookings() {
   const { profile, loading } = useAuth();
 
   const [bookings, setBookings] = useState([]);
+  const [reviewable, setReviewable] = useState([]);
+  const [myReviews, setMyReviews] = useState([]);
+  const { hash } = useLocation();
   const [pageLoading, setPageLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [cancelId,setCancelId] = useState(null);
+  const [cancelBusy,setCancelBusy] = useState(false);
+  const [cancelError,setCancelError] = useState("");
+  const [cancelNotice,setCancelNotice] = useState("");
+
+  const [bookingDisputes,setBookingDisputes]=useState([]);
+  const [disputeError,setDisputeError]=useState("");
+  useEffect(()=>{
+    if(!profile?.id){setBookingDisputes([]);return;}
+    let active=true;
+    async function refresh(){
+      const {data,error}=await supabase.rpc("get_my_booking_disputes");
+      if(!active)return;
+      if(error){setDisputeError("Status sporova trenutno nije dostupan.");return;}
+      setDisputeError("");setBookingDisputes(data||[]);
+    }
+    void refresh();
+    const timer=setInterval(refresh,30000);
+    return()=>{active=false;clearInterval(timer);};
+  },[profile?.id,bookings]);
+  const [pendingOutcomes,setPendingOutcomes]=useState([]);
+  const [outcomeError,setOutcomeError]=useState("");
+  const refreshOutcomes=useCallback(async()=>{
+    if(!profile?.id)return;
+    const {data,error}=await supabase.rpc("get_my_pending_booking_outcomes");
+    if(error){setOutcomeError("Potvrde realizacije trenutno nisu dostupne.");setPendingOutcomes([]);return;}
+    setOutcomeError("");setPendingOutcomes((data||[]).map(row=>row.booking_id));
+  },[profile?.id]);
+  useEffect(()=>{void refreshOutcomes();},[refreshOutcomes,bookings]);
+  const outcomeSaved=async()=>{await refreshOutcomes();await loadBookings();};
 
   const loadBookings = useCallback(async () => {
     if (!profile?.id) {
       setBookings([]);
+      setMyReviews([]);
+      setReviewable([]);
       setPageLoading(false);
       return;
     }
@@ -185,12 +320,23 @@ export default function MyBookings() {
       .select(`
         id,
         package_id,
+        scheduled_start_at,
+        scheduled_end_at,
+        total_amount,
+        currency,
         guests,
+        quantity,
+        booking_category,
         note,
         status,
         created_at,
         packages:package_id (
           id,
+              accommodation_id,
+              accommodation_unit_id,
+              offer_id,
+              offer_variant_id,
+          event_id,
           title,
           cover_url,
           location,
@@ -216,9 +362,19 @@ export default function MyBookings() {
       );
       setBookings([]);
     } else {
-      setBookings(data || []);
+      const rows = await Promise.all((data || []).map(async booking => {
+        if (!["approved","confirmed","completed"].includes(booking.status)) return booking;
+        const {data: contacts,error: contactError} = await supabase.rpc("get_booking_private_contacts",{p_booking_id:booking.id});
+        return {...booking,hostContact:contactError ? null : (Array.isArray(contacts)?contacts[0]:contacts),contactError:!!contactError};
+      }));
+      setBookings(rows);
     }
 
+    const [eligibility, reviews] = await Promise.all([supabase.rpc("get_my_reviewable_bookings"), supabase.rpc("get_my_package_reviews")]);
+    setMyReviews(reviews.error ? [] : (reviews.data || []));
+    if (reviews.error) setMessage("Nije moguće učitati recenzije: " + reviews.error.message);
+    setReviewable(eligibility.error ? [] : (eligibility.data || []).map(r => r.booking_id));
+    if (eligibility.error) setMessage("Nije moguće učitati rezervacije za ocenjivanje: " + eligibility.error.message);
     setPageLoading(false);
   }, [profile?.id]);
 
@@ -227,6 +383,27 @@ export default function MyBookings() {
 
     loadBookings();
   }, [loading, loadBookings]);
+
+  useEffect(() => {
+    if (pageLoading || !hash.startsWith("#booking-")) return;
+    document.getElementById(hash.slice(1))?.scrollIntoView({block:"start",behavior:"smooth"});
+  }, [hash,pageLoading]);
+
+  async function cancelBooking(booking) {
+    if(cancelBusy || !profile?.id || cancelId !== booking.id) return;
+    setCancelBusy(true); setCancelError(""); setCancelNotice("");
+    try {
+      const {data,error} = await supabase.from("bookings").update({status:"cancelled"})
+        .eq("id",booking.id).eq("user_id",profile.id).eq("status",booking.status).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) throw new Error("Status rezervacije se promenio. Osveži stranicu.");
+      setCancelId(null);
+      setBookings(prev=>prev.map(row=>row.id===booking.id?{...row,status:"cancelled",hostContact:null}:row));
+      setCancelNotice(booking.id);
+      await loadBookings();
+    } catch(error) {setCancelError(error.message || "Otkazivanje nije uspelo.");}
+    finally {setCancelBusy(false);}
+  }
 
   const counts = useMemo(
     () =>
@@ -243,7 +420,7 @@ export default function MyBookings() {
             result.confirmed += 1;
           } else if (
             status === "rejected" ||
-            status === "cancelled"
+            ["cancelled","completed","not_completed","expired"].includes(status)
           ) {
             result.closed += 1;
           } else {
@@ -287,7 +464,7 @@ export default function MyBookings() {
               to="/login"
               className="bookingsStatePrimary"
             >
-              Prijavi se
+              <Localized text="Prijavi se" />
               <Icon name="arrowRight" size={16} />
             </Link>
           </div>
@@ -305,7 +482,7 @@ export default function MyBookings() {
           <div className="bookingsHeroCopy">
             <span className="bookingsEyebrow">
               <span />
-              Moje rezervacije
+              <Localized text="Moje rezervacije" />
             </span>
 
             <h1>
@@ -362,7 +539,7 @@ export default function MyBookings() {
               onClick={loadBookings}
             >
               <Icon name="refresh" size={16} />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -381,7 +558,7 @@ export default function MyBookings() {
                 type="button"
                 onClick={loadBookings}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -410,9 +587,11 @@ export default function MyBookings() {
                 const pack = booking.packages;
                 const host = pack?.profiles;
                 const meta = statusMeta(booking.status);
+                const ownReview = myReviews.find(r => r.booking_id === booking.id);
 
                 return (
                   <article
+                    id={`booking-${booking.id}`}
                     key={booking.id}
                     className="bookingCard"
                   >
@@ -442,7 +621,7 @@ export default function MyBookings() {
                       <div className="bookingTop">
                         <div>
                           <span className="bookingKicker">
-                            Paket rezervacija
+                            Rezervacija avanture
                           </span>
 
                           <h2>
@@ -466,7 +645,7 @@ export default function MyBookings() {
                           />
 
                           <div>
-                            <span>Lokacija</span>
+                            <span><Localized text="Lokacija" /></span>
 
                             <strong>
                               {[
@@ -487,9 +666,9 @@ export default function MyBookings() {
                           />
 
                           <div>
-                            <span>Broj gostiju</span>
+                            <span><Localized text="Broj gostiju" /></span>
                             <strong>
-                              {booking.guests || 1}
+                              {booking.guests || 1} {booking.booking_category !== "adventure" && booking.booking_category && <small style={{display:"block"}}>{bookingCategoryLabel(booking.booking_category)} · Količina: {booking.quantity ?? 1}</small>}
                             </strong>
                           </div>
                         </article>
@@ -501,21 +680,53 @@ export default function MyBookings() {
                           />
 
                           <div>
-                            <span>Cena paketa</span>
+                            <span>Ukupna ugovorena cena</span>
                             <strong>
-                              €{pack?.price || 0}
+                              {booking.total_amount == null ? "Nije navedena" : Number(booking.total_amount).toLocaleString("sr-RS") + " " + (booking.currency || "EUR")}
                             </strong>
                           </div>
                         </article>
                       </div>
 
+                      <section className="bookingNote">
+                        <span>Rezervisani termin</span>
+                        <p>{booking.scheduled_start_at ? new Date(booking.scheduled_start_at).toLocaleString("sr-RS") : "Nije definisan"}{booking.scheduled_end_at && " – " + new Date(booking.scheduled_end_at).toLocaleString("sr-RS")}</p>
+                      </section>
+                      {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
+                        <span><Localized text="Kontakt domaćina" /></span>
+                        {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
+                        {booking.hostContact?.email && <p><a className="bookingPackageLink" href={"mailto:"+booking.hostContact.email}>Pošalji email</a></p>}<p><Localized text="Plaćanje direktno domaćinu." /></p>
+                      </section> : booking.status === "pending" && <section className="bookingNote"><span><Localized text="Kontakt zaključan" /></span><p><Localized text="Kontakt domaćina biće dostupan nakon odobrenja rezervacije." /></p></section>}
                       {booking.note && (
                         <div className="bookingNote">
-                          <span>Napomena</span>
+                          <span><Localized text="Napomena" /></span>
                           <p>{booking.note}</p>
                         </div>
                       )}
 
+                      {ownReview ? <section className="bookingReview"><h3>Tvoja recenzija</h3><p aria-label={ownReview.rating+" od 5"} style={{color:"#b47b19",fontSize:22}}>{"★".repeat(ownReview.rating)}{"☆".repeat(5-ownReview.rating)}</p><p>{ownReview.moderation_status === "hidden" ? "Recenziju je sakrio administrator." : "Objavljena recenzija"}</p><p>{ownReview.review}</p>{ownReview.host_reply && <div className="bookingReviewReply"><strong>Odgovor domaćina</strong><p>{ownReview.host_reply}</p></div>}</section> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setReviewable(prev => prev.filter(x => x !== id)); loadBookings();}} />}
+                      {["approved","confirmed"].includes(booking.status) && <BookingCheckinQR key={booking.id} bookingId={booking.id}/>}
+                      {cancelNotice === booking.id && <p role="status">Rezervacija je otkazana.</p>}
+                      {(booking.status === "pending" || (["approved","confirmed"].includes(booking.status) && booking.scheduled_start_at && new Date(booking.scheduled_start_at)>new Date())) && <section className="bookingNote">
+                        {cancelId === booking.id ? <div role="group" aria-label="Potvrda otkazivanja">
+                          <strong>Da li želiš da otkažeš rezervaciju?</strong>
+                          <p>Otkazivanje je trajno. Za novi termin potrebno je poslati novi zahtev. Ako si već platio domaćinu, povraćaj novca dogovaraš direktno sa njim.</p>
+                          {cancelError && <p role="alert">{cancelError}</p>}
+                          <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                            <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>cancelBooking(booking)}>{cancelBusy?"Otkazivanje…":"Da, otkaži rezervaciju"}</button>
+                            <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(null);setCancelError("");}}>Zadrži rezervaciju</button>
+                          </div>
+                        </div> : <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(booking.id);setCancelError("");}}>Otkaži rezervaciju</button>}
+                      </section>}
+                      {outcomeError&&<p role="alert">{outcomeError}</p>}
+                      {disputeError&&<p role="alert">{disputeError}</p>}
+                      {bookingDisputes.filter(d=>d.booking_id===booking.id).map(d=><section key={d.dispute_id} style={{border:"1px solid #d8c5a0",borderRadius:14,padding:16,margin:"12px 0"}}>
+                        <strong>{d.status==="resolved"?"Spor je rešen":"Rezervacija pod proverom"}</strong>
+                        <p>{d.dispute_type==="conflicting_outcomes"?"Odgovori o realizaciji se razlikuju.":d.dispute_type==="missing_confirmation"?"Nedostaje potvrda realizacije.":"Rezervacija zahteva dodatnu proveru."}</p>
+                        <p>{d.status==="open"?"Čeka administratorsku proveru":d.status==="under_review"?"Administrator pregleda slučaj":d.status==="resolved"?(d.resolution==="completed"?"Konačna odluka: avantura je realizovana.":d.resolution==="not_completed"?"Konačna odluka: avantura nije realizovana.":"Konačna odluka je evidentirana."):"Status: "+d.status}</p>
+                        {d.status!=="resolved"&&<p>Konačan obračun provizije čeka rešavanje spora.</p>}
+                      </section>)}
+                      {pendingOutcomes.includes(booking.id)&&!bookingDisputes.some(d=>d.booking_id===booking.id&&["open","under_review"].includes(d.status))&&<BookingOutcome key={booking.id} bookingId={booking.id} onSaved={outcomeSaved}/>}
                       <div className="bookingFooter">
                         {host ? (
                           <Link
@@ -552,12 +763,12 @@ export default function MyBookings() {
                           </div>
                         )}
 
-                        {pack && (
+                        {bookingOfferPath(pack, booking.booking_category) && (
                           <Link
-                            to={`/package/${pack.id}`}
+                            to={bookingOfferPath(pack, booking.booking_category)}
                             className="bookingPackageLink"
                           >
-                            Pogledaj paket
+                            <Localized text="Pogledaj ponudu" />
                             <Icon
                               name="arrowRight"
                               size={16}
@@ -1403,6 +1614,10 @@ function MyBookingsStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .bookingsPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .bookingsPage .bookingsHero{border-radius:22px!important}body .bookingsPage .bookingsHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .bookingsPage .bookingsHero h1{overflow-wrap:anywhere}body .bookingsPage .bookingCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .bookingsPage .bookingBody{min-width:0!important}body .bookingsPage .bookingBody h2,body .bookingsPage .bookingBody h3{color:#153d3c!important;overflow-wrap:anywhere}body .bookingsPage .bookingPackageLink{background:#087e82!important;color:white!important;min-height:44px!important}@media(max-width:760px){body .bookingsPage{padding-inline:12px!important}body .bookingsPage .bookingsHero{border-radius:16px!important}body .bookingsPage .bookingsHero h1{font-size:32px!important}body .bookingsPage .bookingsList{grid-template-columns:minmax(0,1fr)!important}body .bookingsPage .bookingCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
+.bookingReview{margin-top:20px;padding:18px;border:1px solid #dce5e1;border-radius:16px;background:#f8faf8}.bookingReview h3{margin:0;font-size:20px}.bookingReview p{font-size:13px}.bookingReview [role=group]{display:flex;gap:4px}.bookingReview [role=group] button{background:none;border:0;font-size:30px;min-width:44px;min-height:44px;cursor:pointer}.bookingReview textarea{display:block;width:100%;min-height:90px;padding:12px;margin:12px 0;border:1px solid #ccd9d4;border-radius:10px;font:inherit;resize:vertical}.bookingReview button:disabled{opacity:.55;cursor:not-allowed}
+.bookingCard{scroll-margin-top:110px}.bookingReview p{white-space:pre-wrap;overflow-wrap:anywhere}.bookingReviewReply{padding:12px;border-left:3px solid #087e82;background:#edf5f3;border-radius:8px}
+`}</style>
   );
 }

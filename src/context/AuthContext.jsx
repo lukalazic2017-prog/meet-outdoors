@@ -42,9 +42,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [profileComplete, setProfileComplete] = useState(false);
 
   async function loadAuth() {
     setLoading(true);
+    setProfileComplete(false);
 
     const {
       data: { session },
@@ -60,9 +62,7 @@ export function AuthProvider({ children }) {
     }
 
     const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", currentUser.id)
+      .rpc("get_my_profile")
       .single();
 
     if (error) {
@@ -80,10 +80,8 @@ export function AuthProvider({ children }) {
 
         if (!restoreError) {
           const { data: refreshedProfile } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", currentUser.id)
-            .single();
+            .rpc("get_my_profile")
+      .single();
 
           setProfile(refreshedProfile || data);
         } else {
@@ -94,6 +92,9 @@ export function AuthProvider({ children }) {
       }
     }
 
+    const { data: complete, error: completionError } = await supabase.rpc("is_my_profile_complete");
+    if (completionError) console.error("Profile completion check failed:", completionError);
+    setProfileComplete(!completionError && complete === true);
     setLoading(false);
   }
 
@@ -103,7 +104,7 @@ export function AuthProvider({ children }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(() => {
-      loadAuth();
+      setTimeout(() => loadAuth(), 0);
     });
 
     return () => {
@@ -115,6 +116,7 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut();
     setUser(null);
     setProfile(null);
+    setProfileComplete(false);
   }
 
   const accountStatus =
@@ -126,15 +128,15 @@ export function AuthProvider({ children }) {
   const isSuspended =
     accountStatus === "suspended";
 
+  const missingHostFields = getMissingHostFields(profile);
+  const needsHostProfileCompletion = profile?.role === "host" && missingHostFields.length > 0;
+  const needsProfileCompletion = !!profile && !profile.is_admin && !profileComplete;
+
   const hasAccess =
     !!user &&
     !!profile &&
-    accountStatus === "active";
+    accountStatus === "active" && !profile.onboarding_required && !needsProfileCompletion;
 
-  // Novi podaci samo za proveru kompletiranosti; ostala pravila ostaju ista.
-  const missingHostFields = getMissingHostFields(profile);
-  const needsHostProfileCompletion =
-    profile?.role === "host" && missingHostFields.length > 0;
 
   return (
     <AuthContext.Provider
@@ -158,6 +160,7 @@ export function AuthProvider({ children }) {
         hasAccess,
         missingHostFields,
         needsHostProfileCompletion,
+        needsProfileCompletion,
         logout,
         reloadAuth: loadAuth,
       }}

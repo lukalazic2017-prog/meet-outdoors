@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -424,6 +425,7 @@ export default function EditProfile() {
   const {
     profile,
     loading: authLoading,
+    needsProfileCompletion,
     reloadAuth,
   } = useAuth();
 
@@ -628,6 +630,8 @@ export default function EditProfile() {
     setError("");
 
     try {
+      if (!form.full_name.trim()) throw new Error("Ime i prezime je obavezno.");
+      if (!/^\+?[0-9 ()-]{7,30}$/.test(form.phone.trim()) || form.phone.replace(/\D/g, "").length < 7) throw new Error("Unesi ispravan broj telefona.");
       const hostValidationError = validateHostProfile();
       if (hostValidationError) throw new Error(hostValidationError);
 
@@ -731,12 +735,6 @@ export default function EditProfile() {
       };
 
       if (isHost) {
-        updatePayload.phone =
-          form.phone.trim();
-        updatePayload.instagram_url =
-          form.instagram_url.trim();
-        updatePayload.website_url =
-          form.website_url.trim();
         updatePayload.promo_video_url =
           uploadedVideoUrl ||
           form.promo_video_url.trim();
@@ -759,6 +757,22 @@ export default function EditProfile() {
 
       if (updateError) {
         throw updateError;
+      }
+
+      {
+        const { error: contactError } = await supabase.rpc(
+          "update_my_private_contacts",
+          {
+            p_phone: form.phone.trim(),
+            p_instagram_url: isHost ? form.instagram_url.trim() : null,
+            p_website_url: isHost ? form.website_url.trim() : null,
+          }
+        );
+
+        if (contactError) {
+          throw contactError;
+        }
+
       }
 
       if (isHost) {
@@ -1045,7 +1059,7 @@ export default function EditProfile() {
                 <p>
                   Ažuriraj osnovne podatke,
                   fotografije, aktivnosti i
-                  javne kontakt informacije.
+                  kontakt informacije.
                 </p>
               </div>
 
@@ -1064,6 +1078,14 @@ export default function EditProfile() {
                   : "Korisnički nalog"}
               </span>
             </div>
+
+            {isHost && needsProfileCompletion && (
+              <div role="status" style={{ marginBottom: 20, padding: "20px 22px", border: "1px solid #e4d7b9", borderRadius: 16, background: "#fffaf0", color: "#604b28", lineHeight: 1.65 }}>
+                <strong style={{ display: "block", fontSize: 17, marginBottom: 8 }}>Vaš profil još nije kompletiran</strong>
+                <p style={{ margin: "0 0 8px" }}>Želimo da našim korisnicima preporučujemo pouzdane i kvalitetno predstavljene domaćine. Dok ne popunite sve obavezne podatke, vaš profil neće biti preporučen na početnoj stranici MeetOutdoors platforme.</p>
+                <p style={{ margin: 0 }}>Nakon kompletiranja profila, automatski stičete mogućnost prikazivanja među preporučenim domaćinima.</p>
+              </div>
+            )}
 
             {isHost && (
               <p role="note" style={{ marginBottom: 20, color: "#46624a", fontWeight: 650, fontSize: 13, lineHeight: 1.6 }}>
@@ -1123,7 +1145,7 @@ export default function EditProfile() {
                         : "user"
                     }
                     autoComplete="name"
-                    required={isHost}
+                    required
                   />
 
                   <FormField
@@ -1137,6 +1159,21 @@ export default function EditProfile() {
                     autoComplete="username"
                     hint="Dozvoljena su mala slova, brojevi i donja crta."
                   />
+
+                  {!isHost && (
+                    <FormField
+                      label="Broj telefona"
+                      name="phone"
+                      value={form.phone}
+                      onChange={updateField}
+                      placeholder="+381 60 123 4567"
+                      icon="phone"
+                      type="tel"
+                      autoComplete="tel"
+                      required
+                      hint="Privatan podatak. Namenjen kontaktu sa domaćinom nakon odobrene rezervacije."
+                    />
+                  )}
 
                   <FormField
                     label="Grad"
@@ -1537,7 +1574,7 @@ export default function EditProfile() {
                   onClick={handleCancel}
                   disabled={saving}
                 >
-                  Otkaži
+                  <Localized text="Otkaži" />
                 </button>
 
                 <button
@@ -1681,7 +1718,7 @@ export default function EditProfile() {
                 onClick={() => setDeleteModalOpen(false)}
                 disabled={deletingAccount}
               >
-                Odustani
+                <Localized text="Odustani" />
               </button>
 
               <button
@@ -3164,6 +3201,8 @@ function EditProfileStyles() {
         .deleteModalActions{grid-template-columns:1fr}
       }
 
-    `}</style>
+    
+body .editProfilePage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;color:#153d3c!important}body .editProfilePage .formSection{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 6px 22px #153d3c08!important}body .editProfilePage .editProfileHeader h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .editProfilePage .editField :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){font-size:16px!important;min-width:0!important}body .editProfilePage .editField label{font-size:14px!important}body .editProfilePage .saveButton{background:#087e82!important;color:white!important;min-height:48px!important;border-radius:12px!important}body .editProfilePage :is(.editInputWrapper,.editTextareaWrapper){background:#f8faf8!important;border-color:#dce5e1!important}body .editProfilePage .formSectionHeading h2{font-family:Georgia,serif!important;color:#153d3c!important}body .editProfilePage .profilePreview{border-radius:20px!important;overflow:hidden}@media(max-width:760px){body .editProfilePage .formSection{border-radius:16px!important;padding:16px!important}body .editProfilePage .editProfileHeader h1{font-size:32px!important}body .editProfilePage .editFieldsGrid{grid-template-columns:minmax(0,1fr)!important}body .editProfilePage .editProfileShell{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }

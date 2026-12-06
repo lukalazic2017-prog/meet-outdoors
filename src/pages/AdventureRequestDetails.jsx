@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -234,7 +235,7 @@ export default function AdventureRequestDetails() {
 
           .from("profiles")
 
-          .select("id,full_name,username,avatar_url,city,country,bio,is_verified,phone,instagram_url,website_url")
+          .select("id,full_name,username,avatar_url,city,country,bio,is_verified")
 
           .in("id", hostIds);
 
@@ -300,7 +301,13 @@ export default function AdventureRequestDetails() {
 
         });
 
-      setOffers(rows);
+      const offersWithContacts = await Promise.all(rows.map(async (offer) => {
+        if (offer.status !== "accepted") return offer;
+        const { data, error } = await supabase.rpc("get_accepted_offer_host_contacts", { p_response_id: offer.id });
+        if (error) console.warn("Accepted offer contacts:", error);
+        return { ...offer, privateContact: error ? null : (Array.isArray(data) ? data[0] : data) };
+      }));
+      setOffers(offersWithContacts);
 
       setHosts(hostMap);
 
@@ -696,7 +703,7 @@ export default function AdventureRequestDetails() {
 
             <button className="backBtn" onClick={() => navigate(-1)} type="button">
 
-              <Icon name="arrowLeft" size={17}/> Nazad
+              <Icon name="arrowLeft" size={17}/> <Localized text="Nazad" />
 
             </button>
 
@@ -736,7 +743,7 @@ export default function AdventureRequestDetails() {
 
           <button className="backBtn" onClick={() => navigate(-1)} type="button">
 
-            <Icon name="arrowLeft" size={17}/> Nazad
+            <Icon name="arrowLeft" size={17}/> <Localized text="Nazad" />
 
           </button>
 
@@ -802,9 +809,9 @@ export default function AdventureRequestDetails() {
 
                 <button type="button" onClick={() => setEditMode((v) => !v)}>{editMode ? "Odustani" : "Uredi"}</button>
 
-                <button type="button" disabled={savingRequest} onClick={() => manageRequest("close")}>Zatvori</button>
+                <button type="button" disabled={savingRequest} onClick={() => manageRequest("close")}><Localized text="Zatvori" /></button>
 
-                <button type="button" className="danger" disabled={savingRequest} onClick={() => manageRequest("delete")}>Obriši</button>
+                <button type="button" className="danger" disabled={savingRequest} onClick={() => manageRequest("delete")}><Localized text="Obriši" /></button>
 
               </div>
 
@@ -816,11 +823,11 @@ export default function AdventureRequestDetails() {
 
             <form className="moEditRequest" onSubmit={(e) => { e.preventDefault(); manageRequest("edit"); }}>
 
-              <label>Vrsta zahteva<select value={editForm.intent_type} onChange={(e) => setEditForm({ ...editForm, intent_type: e.target.value })}><option value="adventure">Avantura</option><option value="accommodation">Smeštaj</option><option value="mixed">Kombinovano</option></select></label>
+              <label>Vrsta zahteva<select value={editForm.intent_type} onChange={(e) => setEditForm({ ...editForm, intent_type: e.target.value })}><option value="adventure">Avantura</option><option value="accommodation"><Localized text="Smeštaj" /></option><option value="mixed">Kombinovano</option></select></label>
 
               <label>Aktivnost / naslov<input required value={editForm.activity} onChange={(e) => setEditForm({ ...editForm, activity: e.target.value })}/></label>
 
-              <label>Lokacija<input value={editForm.location_text} onChange={(e) => setEditForm({ ...editForm, location_text: e.target.value })}/></label>
+              <label><Localized text="Lokacija" /><input value={editForm.location_text} onChange={(e) => setEditForm({ ...editForm, location_text: e.target.value })}/></label>
 
               <label>Broj osoba<input type="number" min="1" required value={editForm.people_count} onChange={(e) => setEditForm({ ...editForm, people_count: e.target.value })}/></label>
 
@@ -846,7 +853,7 @@ export default function AdventureRequestDetails() {
 
           <section className="summaryPanel">
 
-            <div className="summaryItem"><span><Icon name="mapPin" size={18}/></span><div><small>Lokacija</small><strong>{request?.location_text || "Nije navedeno"}</strong></div></div>
+            <div className="summaryItem"><span><Icon name="mapPin" size={18}/></span><div><small><Localized text="Lokacija" /></small><strong>{request?.location_text || "Nije navedeno"}</strong></div></div>
 
             <div className="summaryItem"><span><Icon name="calendar" size={18}/></span><div><small>Termin</small><strong>{dates}</strong></div></div>
 
@@ -987,8 +994,6 @@ export default function AdventureRequestDetails() {
                           <div className="moHostFacts">
                             {host.is_verified && <span>✓ Verifikovan domaćin</span>}
                             {host.city && <span>⌖ {host.city}{host.country ? `, ${host.country}` : ""}</span>}
-                            {host.website_url && <a href={host.website_url} target="_blank" rel="noopener noreferrer">Veb-sajt ↗</a>}
-                            {host.instagram_url && <a href={host.instagram_url} target="_blank" rel="noopener noreferrer">Instagram ↗</a>}
                           </div>
                         </div>
                         <button className="moOfferPreviewBtn" type="button" onClick={() => setPreviewOfferId(offer.id)}>Pregled cele ponude ↗</button>
@@ -1130,7 +1135,10 @@ export default function AdventureRequestDetails() {
 
                             <div className="contactActions">
 
-                              {host.phone && <a href={`tel:${host.phone}`}><Icon name="phone" size={15}/> Pozovi</a>}
+                              {offer.privateContact?.phone && <a href={`tel:${offer.privateContact.phone}`}><Icon name="phone" size={15}/> Pozovi</a>}
+                              {offer.privateContact?.instagram_url && /^https?:\/\//i.test(offer.privateContact.instagram_url) && <a href={offer.privateContact.instagram_url} target="_blank" rel="noopener noreferrer">Instagram</a>}
+                              {offer.privateContact?.website_url && /^https?:\/\//i.test(offer.privateContact.website_url) && <a href={offer.privateContact.website_url} target="_blank" rel="noopener noreferrer">Veb-sajt</a>}
+                              {!offer.privateContact && <span>Kontakt trenutno nije dostupan.</span>}
 
                               {host.username && <Link to={`/h/${host.username}`}>Profil <Icon name="arrowRight" size={15}/></Link>}
 
@@ -1232,7 +1240,7 @@ export default function AdventureRequestDetails() {
 
               })}</div>
 
-              <div className="compareFoot"><span>Najniža cena ne znači nužno najbolju ponudu. Proveri šta je uključeno.</span><button type="button" onClick={() => setCompareOpen(false)}>Zatvori</button></div>
+              <div className="compareFoot"><span>Najniža cena ne znači nužno najbolju ponudu. Proveri šta je uključeno.</span><button type="button" onClick={() => setCompareOpen(false)}><Localized text="Zatvori" /></button></div>
 
             </section>
 
@@ -1451,7 +1459,7 @@ export default function AdventureRequestDetails() {
 
               >
 
-                Odustani
+                <Localized text="Odustani" />
 
               </button>
 
@@ -1706,6 +1714,8 @@ function Styles() {
       .offerActions{grid-template-columns:1fr 1fr}
       .moPreviewActions{flex-direction:column}
     }
+
+body .requestPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important}body .requestPage .hero{background:linear-gradient(120deg,#153d3c,#176367)!important;border-radius:22px!important}body .requestPage .hero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;color:white!important}body .requestPage :is(.summaryPanel,.offerCard,.sideCard,.compareDialog,.moPreviewDialog){background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;color:#153d3c!important}body .requestPage .sectionHead h2{font-family:Georgia,serif!important;font-size:32px!important;color:#153d3c!important}body .requestPage .hostAvatar{width:56px!important;height:56px!important;object-fit:cover}body .requestPage .priceBlock strong,body .requestPage .comparePrice{color:#087e82!important}body .requestPage :is(.acceptBtn,.compareAccept,.modalConfirm){background:#153d3c!important;color:white!important;min-height:44px!important}body .requestPage .messageBox{font-size:14px!important;line-height:1.65!important} @media(max-width:700px){body .requestPage .contentGrid{grid-template-columns:minmax(0,1fr)!important}body .requestPage .offerCard{min-width:0!important}body .requestPage .compareGrid{grid-template-columns:minmax(0,1fr)!important}}
 `}</style>;
 
 }

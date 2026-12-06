@@ -309,11 +309,7 @@ export default function Profile() {
         photosResult,
         savesResult,
       ] = await Promise.all([
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", user.id)
-          .single(),
+        supabase.rpc("get_my_profile").single(),
 
         supabase
           .from("place_checkins")

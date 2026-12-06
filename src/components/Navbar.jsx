@@ -8,6 +8,8 @@ import { supabase } from "../supabaseClient";
 
 
 
+import { useLanguage } from "../i18n";
+
 function Icon({ name, size = 20, strokeWidth = 2 }) {
 
   const icons = {
@@ -256,6 +258,12 @@ function Icon({ name, size = 20, strokeWidth = 2 }) {
 
 export default function Navbar() {
 
+  const { language, setLanguage, t } = useLanguage();
+  const labels = {
+    sr: ["Istraži","Moje potražnje","Mapa","Avanture","Usluge","Iznajmljivanje","Moj profil","Uredi profil","Kreiraj nalog"],
+    en: ["Explore","My requests","Map","Adventures","Services","Rentals","My profile","Edit profile","Create account"],
+    de: ["Entdecken","Meine Anfragen","Karte","Abenteuer","Dienstleistungen","Vermietung","Mein Profil","Profil bearbeiten","Konto erstellen"]
+  }[language];
   const navigate = useNavigate();
 
   const location = useLocation();
@@ -397,6 +405,13 @@ export default function Navbar() {
 
 
 
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
   async function handleLogout() {
 
     await logout();
@@ -451,23 +466,23 @@ export default function Navbar() {
 
   const links = [
 
-    { to: "/", label: "Istraži", icon: "compass" },
+    { to: "/", label: labels[0], icon: "compass" },
 
     { to: "/agent", label: "Agent", icon: "sparkle" },
-    ...(profile?.role === "host" ? [{ to: "/marketplace", label: "Potražnje", icon: "calendar" }] : []),
-    ...(profile?.role === "user" ? [{ to: "/my-requests", label: "Moje potražnje", icon: "calendar" }] : []),
+    ...(profile?.role === "host" ? [{ to: "/marketplace", label: t("marketplace"), icon: "calendar" }] : []),
+    ...(profile?.role === "user" ? [{ to: "/my-requests", label: labels[1], icon: "calendar" }] : []),
 
-    { to: "/explore", label: "Mapa", icon: "map" },
+    { to: "/explore", label: labels[2], icon: "map" },
 
-    { to: "/events", label: "Avanture", icon: "calendar" },
+    { to: "/events", label: labels[3], icon: "calendar" },
 
-    { to: "/stays", label: "Smeštaj", icon: "home" },
+    { to: "/stays", label: t("stays"), icon: "home" },
 
-    { to: "/hosts?offer=service", label: "Usluge", icon: "tool" },
+    { to: "/hosts?offer=service", label: labels[4], icon: "tool" },
 
-    { to: "/hosts?offer=rental", label: "Iznajmljivanje", icon: "package" },
+    { to: "/hosts?offer=rental", label: labels[5], icon: "package" },
 
-    { to: "/hosts", label: "Domaćini", icon: "users" },
+    { to: "/hosts", label: t("hosts"), icon: "users" },
 
   ];
 
@@ -542,7 +557,7 @@ export default function Navbar() {
 
           type="button"
 
-          className="moMobileMenu"
+          className="moMobileMenu" aria-controls="moNavigationMenu"
 
           onClick={() => setOpen((value) => !value)}
 
@@ -590,6 +605,7 @@ export default function Navbar() {
 
               to={link.to}
 
+              aria-current={isActive(link.to) ? "page" : undefined}
               className={isActive(link.to) ? "active" : ""}
 
             >
@@ -614,7 +630,7 @@ export default function Navbar() {
 
               className="moBell"
 
-              aria-label="Obaveštenja"
+              aria-label={t("notifications")}
 
             >
 
@@ -662,7 +678,7 @@ export default function Navbar() {
 
             <Link to="/login" className="moLogin">
 
-              Prijavi se
+              {t("login")}
 
             </Link>
 
@@ -674,10 +690,16 @@ export default function Navbar() {
 
 
 
-      <div className={`moMenu ${open ? "open" : ""}`} aria-hidden={!open}>
+      <div id="moNavigationMenu" className={`moMenu ${open ? "open" : ""}`} aria-hidden={!open} onClick={() => setOpen(false)}>
 
-        <div className="moMenuPanel">
+        <div className="moMenuPanel" onClick={(event) => event.stopPropagation()}>
 
+          <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px"}}>
+            {t("language")}
+            <select value={language} onChange={event => setLanguage(event.target.value)} style={{padding:8,borderRadius:8,border:"1px solid #dce5e1"}}>
+              <option value="sr">Srpski</option><option value="en">English</option><option value="de">Deutsch</option>
+            </select>
+          </label>
           <nav className="moMenuLinks" aria-label="Mobilna navigacija">
 
             {links.map((link) => (
@@ -689,7 +711,7 @@ export default function Navbar() {
                 to={link.to}
 
                 className={isActive(link.to) ? "active" : ""}
-
+                onClick={() => setOpen(false)}
               >
 
                 <span className="moMenuIcon">
@@ -756,7 +778,7 @@ export default function Navbar() {
 
                   <Icon name="user" size={17} />
 
-                  Moj profil
+                  {labels[6]}
 
                 </Link>
 
@@ -766,7 +788,7 @@ export default function Navbar() {
 
                   <Icon name="edit" size={17} />
 
-                  Uredi profil
+                  {labels[7]}
 
                 </Link>
 
@@ -775,7 +797,7 @@ export default function Navbar() {
                 {profile.role === "user" && (
                   <Link to="/my-requests">
                     <Icon name="calendar" size={17} />
-                    Moje potražnje
+                    {labels[1]}
                   </Link>
                 )}
 
@@ -797,7 +819,7 @@ export default function Navbar() {
 
                   <Icon name="logout" size={17} />
 
-                  Odjavi se
+                  {t("logout")}
 
                 </button>
 
@@ -813,11 +835,11 @@ export default function Navbar() {
 
             <div className="moGuestActions">
 
-              <Link to="/login">Prijavi se</Link>
+              <Link to="/login">{t("login")}</Link>
 
               <Link to="/signup" className="primary">
 
-                Kreiraj nalog
+                {labels[8]}
 
               </Link>
 
@@ -4020,7 +4042,58 @@ function NavbarStyles() {
 
 
 
-    `}</style>
+
+      /* Premium navigation: one consistent visual system. */
+      .moNav,.moMenu{font-family:Manrope,Inter,Arial,sans-serif}
+      .moNav{position:fixed;top:12px;left:18px;right:18px;width:auto;max-width:1500px;margin-inline:auto;min-height:64px;display:flex;align-items:center;gap:16px;padding:8px 14px;background:rgba(255,255,255,.96);border:1px solid #dce5e1;border-radius:18px;box-shadow:0 8px 32px #153d3c18;backdrop-filter:blur(20px);color:#153d3c}
+      .moNav::before,.moNav::after,.moBrand::before,.moBrand::after,.moBrandMark::after,.moMenuPanel::before{display:none}
+      .moNav .moBrand{position:static;display:flex;align-items:center;gap:9px;flex-shrink:0;color:#153d3c!important;font-size:19px;font-weight:800;letter-spacing:-.055em;text-shadow:none;white-space:nowrap;transform:none}
+      .moBrandMark{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;background:#153d3c;color:#bce8df;border:0;border-radius:10px;box-shadow:none;animation:none}
+      .moBrandMark svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+      .moDesktopLinks{margin-inline:auto;display:flex;gap:2px;padding:0;border:0;background:none;white-space:nowrap}
+      .moDesktopLinks a{color:#496461;font-size:12px;font-weight:700;padding:10px 9px;border-radius:9px}
+      .moDesktopLinks a:hover,.moDesktopLinks a.active{color:#087e82;background:#eaf5f2;box-shadow:none}
+      .moActions{margin-left:auto;gap:8px;flex-shrink:0}
+      .moNav .moBell,.moNav .moAvatar,.moNav .moMobileMenu{width:42px;height:42px;border:1px solid #dce5e1;border-radius:50%;background:#f4f8f6;color:#153d3c!important;box-shadow:none;padding:0}
+      .moNav .moAvatar img,.moNav .moAvatar>span{border-radius:50%}
+      .moNav .moAvatar>span,.moAccountAvatar>span{background:#d2ebe5;color:#153d3c;font-size:13px}
+      .moNav .moBell>span{background:#087e82;color:white;border-color:white;font-size:9px;box-shadow:none}
+      .moNav .moLogin{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 17px;border:0;border-radius:999px;background:#153d3c;color:white!important;font-size:12px;box-shadow:none}
+      .moMenu{background:#153d3c66;visibility:hidden}
+      .moMenu.open{visibility:visible}
+      .moMenu .moMenuPanel{top:88px;left:auto;right:18px;bottom:auto;width:min(440px,calc(100% - 36px));max-height:calc(100dvh - 105px);padding:22px;background:#fff;color:#153d3c;border:1px solid #dce5e1;border-radius:20px;box-shadow:0 18px 60px #153d3c26}
+      .moMenuLinks a,.moMenuLinks a:first-child{min-height:51px;padding:8px 12px;border:0;border-radius:10px;color:#153d3c;gap:10px}
+      .moMenuLinks a.active,.moMenuLinks a:hover{background:#eaf5f2;color:#087e82}
+      .moMenuLinks strong{font-size:16px;font-weight:700;letter-spacing:-.02em}
+      .moMenuIcon,.moMenuLinks a.active .moMenuIcon{color:#087e82}
+      .moMenu .moAccount{border-top:1px solid #dce5e1;margin-top:18px;padding-top:18px}
+      .moMenu .moAccountIdentity strong{color:#153d3c}
+      .moMenu .moAccountIdentity small{color:#526b68}
+      .moMenu .moAccountLinks a,.moMenu .moAccountLinks button,.moMenu .moGuestActions a{background:#f4f8f6;color:#153d3c;border:1px solid #dce5e1;box-shadow:none;font-size:13px}
+      .moMenu .moGuestActions a.primary{background:#153d3c;color:#fff;border-color:#153d3c}
+      .moNav a:focus-visible,.moNav button:focus-visible,.moMenu a:focus-visible,.moMenu button:focus-visible{outline:2px solid #087e82;outline-offset:3px}
+      @media(min-width:1281px){.moNav .moMobileMenu{display:grid;place-items:center;order:4;flex-shrink:0}}
+      @media(max-width:1280px){
+        .moNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+        .moNav .moDesktopLinks{display:none}
+        .moNav .moMobileMenu{display:grid;place-items:center}
+        .moNav .moBrand{justify-self:center}
+      }
+      @media(max-width:760px){
+        .moNav{top:0;left:0;right:0;min-height:calc(64px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 12px 0;border:0;border-bottom:1px solid #dce5e1;border-radius:0;gap:6px}
+        .moNav .moBrand{font-size:17px;gap:6px}
+        .moBrandMark{width:28px;height:28px;flex-basis:28px}
+        .moBrandMark svg{width:19px;height:19px}
+        .moNav .moBell,.moNav .moAvatar,.moNav .moMobileMenu{width:38px;height:38px}
+        .moActions{gap:5px}
+        .moNav .moLogin{padding:0 12px;min-height:38px;font-size:11px}
+        .moMenu .moMenuPanel{top:calc(72px + env(safe-area-inset-top,0px));left:10px;right:10px;width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-top,0px));padding:16px}
+      }
+      @media(max-width:360px){.moNav .moBrand{font-size:15px}.moNav .moBrandMark{display:none}.moNav{padding-inline:8px}}
+      @media(prefers-reduced-motion:reduce){.moNav *,.moMenu,.moMenuPanel{transition:none!important;animation:none!important}}
+    
+@media(max-width:760px){body .moNav{grid-template-columns:44px minmax(0,1fr) auto!important;gap:4px!important}body .moNav .moBrand{min-width:0!important;max-width:100%!important}body .moNav .moBrandWord{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}body .moNav :is(.moBell,.moAvatar,.moMobileMenu){width:44px!important;height:44px!important;flex-shrink:0!important}body .moNav .moActions{min-width:0!important;gap:4px!important}body .moMenu .moMenuPanel{overscroll-behavior:contain;overflow-y:auto!important;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}body .moMenu .moMenuLinks a{min-height:44px!important}}@media(max-width:360px){body .moNav .moBrandMark{display:none!important}body .moNav .moBrandWord{font-size:14px!important}}
+`}</style>
 
   );
 

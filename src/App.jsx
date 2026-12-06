@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -24,22 +25,15 @@ import Activities from "./pages/Activities";
 import CreateEvent from "./pages/CreateEvent";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
-import HostDashboard from "./pages/HostDashboard";
 import EditEvent from "./pages/EditEvent";
 import InterestedUsers from "./pages/InterestedUsers";
 import MyInterestedEvents from "./pages/MyInterestedEvents";
 import Notifications from "./pages/Notifications";
-import BookingRequests from "./pages/BookingRequests";
+
 import MyBookings from "./pages/MyBookings";
-import EditPackageGallery from "./pages/EditPackageGallery";
-import HostBookings from "./pages/HostBookings";
-import ExploreMap from "./pages/ExploreMap";
-import AddPlace from "./pages/AddPlace";
 import PlaceDetails from "./pages/PlaceDetails";
-import AdminExplore from "./pages/AdminExplore";
 import AdminLogin from "./pages/AdminLogin";
 import BlockedAccount from "./pages/BlockedAccount";
-import Agent from "./pages/Agent";
 import HostDemandDetails from "./pages/HostDemandDetails";
 import AdventureRequestDetails from "./pages/AdventureRequestDetails";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -61,12 +55,22 @@ import AccommodationDetails from "./pages/AccommodationDetails";
 import ServiceDetails from "./pages/ServiceDetails";
 import RentalDetails from "./pages/RentalDetails";
 
+const HostDashboard = lazy(() => import("./pages/HostDashboard"));
+const EditPackageGallery = lazy(() => import("./pages/EditPackageGallery"));
+const HostBookings = lazy(() => import("./pages/HostBookings"));
+function LegacyBookingRedirect(){const location=useLocation();return <Navigate replace to={{pathname:"/host-bookings",search:location.search,hash:location.hash}} />;}
+const ExploreMap = lazy(() => import("./pages/ExploreMap"));
+const AddPlace = lazy(() => import("./pages/AddPlace"));
+const AdminExplore = lazy(() => import("./pages/AdminExplore"));
+const Agent = lazy(() => import("./pages/Agent"));
+
 function AppRoutes() {
   const {
     loading,
+    profile,
     isBanned,
     isSuspended,
-    needsHostProfileCompletion,
+    needsProfileCompletion,
     isAdmin,
   } = useAuth();
 
@@ -74,7 +78,7 @@ function AppRoutes() {
 
   const isAdminLogin = location.pathname === "/admin-login";
   const isAdminArea = location.pathname.startsWith("/admin/");
-  const hideNavbar = isAdminLogin || isAdminArea;
+  const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion;
 
   if (
     !loading &&
@@ -85,6 +89,11 @@ function AppRoutes() {
     return <Navigate to="/blocked" replace />;
   }
 
+  if (!loading && profile?.onboarding_required && !isBanned && !isSuspended &&
+      !["/signup", "/terms", "/privacy", "/host-terms", "/safety", "/delete-account"].includes(location.pathname)) {
+    return <Navigate to="/signup" replace />;
+  }
+
   // Jedina nova zaštita: nepotpuni host mora prvo da završi profil.
   // Ne preusmerava dok se autentifikacija učitava, niti sa same stranice
   // za uređivanje. Postojeći admin tok ostaje dostupan administratorima.
@@ -93,6 +102,7 @@ function AppRoutes() {
     location.pathname === "/blocked" ||
     location.pathname === "/delete-account" ||
     location.pathname === "/reset-password" ||
+    ["/terms", "/privacy", "/host-terms", "/safety", "/cookies"].includes(location.pathname) ||
     isAdminLogin ||
     (isAdmin && isAdminArea);
 
@@ -100,7 +110,7 @@ function AppRoutes() {
     !loading &&
     !isBanned &&
     !isSuspended &&
-    needsHostProfileCompletion &&
+    needsProfileCompletion &&
     !hostCompletionExempt
   ) {
     return <Navigate to="/edit-profile" replace />;
@@ -108,7 +118,235 @@ function AppRoutes() {
 
   return (
     <>
+      <style>{`@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
+
+body .hostsPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .hostsPage .hostsHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .hostsPage .hostsHero h1 em{font-style:normal!important}
+body .hostsPage .hostCard,body .hostsPage .hostsTrustSection{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .hostsPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .staysPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .staysPage .staysHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .staysPage .staysHero h1 em{font-style:normal!important}
+body .staysPage .stayDiscoveryCard,body .staysPage .staysFilterShell{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .staysPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .userPassportPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .userPassportPage .userPassportHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .userPassportPage .userPassportHero h1 em{font-style:normal!important}
+body .userPassportPage .userPassportIdentityCard,body .userPassportPage .userPassportPanel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .userPassportPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .hostProfilePage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .hostProfilePage .profileIdentityCard h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .hostProfilePage .profileIdentityCard h1 em{font-style:normal!important}
+body .hostProfilePage .hostListingCard,body .hostProfilePage .stayCard,body .hostProfilePage .offerCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .hostProfilePage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .editProfilePage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .editProfilePage .editProfileContent h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .editProfilePage .editProfileContent h1 em{font-style:normal!important}
+body .editProfilePage .formSection{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .editProfilePage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .eventPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .eventPage .eventHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .eventPage .eventHero h1 em{font-style:normal!important}
+body .eventPage .eventPanel,body .eventPage .eventDecisionStrip{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .eventPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .hdPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .hdPage .hdHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .hdPage .hdHero h1 em{font-style:normal!important}
+body .hdPage .hdMetric,body .hdPage .hdSection,body .hdPage .hdSideCard,body .hdPage .hdInventoryCard,body .hdPage .hdMarketPanel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .hdPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .cr-page{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .cr-page .cr-head h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .cr-page .cr-head h1 em{font-style:normal!important}
+body .cr-page .cr-panel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .cr-page :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .mrPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .mrPage .mrHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .mrPage .mrHero h1 em{font-style:normal!important}
+body .mrPage .mrCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .mrPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .mo-root{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .mo-root .mo-hero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .mo-root .mo-hero h1 em{font-style:normal!important}
+body .mo-root .mo-card,body .mo-root .mo-panel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .mo-root :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .bookingsPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .bookingsPage .bookingsHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .bookingsPage .bookingsHero h1 em{font-style:normal!important}
+body .bookingsPage .bookingCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .bookingsPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .hostBookingsPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .hostBookingsPage .hostBookingsHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .hostBookingsPage .hostBookingsHero h1 em{font-style:normal!important}
+body .hostBookingsPage .hostBookingCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .hostBookingsPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .bookingRequestsPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .bookingRequestsPage .bookingRequestsHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .bookingRequestsPage .bookingRequestsHero h1 em{font-style:normal!important}
+body .bookingRequestsPage .bookingRequestCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .bookingRequestsPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .detailsPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .detailsPage .stayHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .detailsPage .stayHero h1 em{font-style:normal!important}
+body .detailsPage .infoBlock,body .detailsPage .unitCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .detailsPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .offerDetailsPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .offerDetailsPage .offerHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .offerDetailsPage .offerHero h1 em{font-style:normal!important}
+body .offerDetailsPage .mainCard,body .offerDetailsPage .contactCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .offerDetailsPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .requestPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .requestPage .hero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .requestPage .hero h1 em{font-style:normal!important}
+body .requestPage .summaryPanel,body .requestPage .offerCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .requestPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .demandPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .demandPage .pageShell h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .demandPage .pageShell h1 em{font-style:normal!important}
+body .demandPage .detailItem{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .demandPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .detailPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .detailPage .detailHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .detailPage .detailHero h1 em{font-style:normal!important}
+body .detailPage .detailPanel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .detailPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .interestedUsersPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .interestedUsersPage .interestedUsersHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .interestedUsersPage .interestedUsersHero h1 em{font-style:normal!important}
+body .interestedUsersPage .interestedUsersEmpty{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .interestedUsersPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .interestedPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .interestedPage .interestedHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .interestedPage .interestedHero h1 em{font-style:normal!important}
+body .interestedPage .interestedEmpty{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .interestedPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .galleryPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .galleryPage .galleryHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .galleryPage .galleryHero h1 em{font-style:normal!important}
+body .galleryPage .galleryUploadPanel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .galleryPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .createEventPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .createEventPage .createEventHeader h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .createEventPage .createEventHeader h1 em{font-style:normal!important}
+body .createEventPage .eventFormSection{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .createEventPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .editEventPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .editEventPage .editEventHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .editEventPage .editEventHero h1 em{font-style:normal!important}
+body .editEventPage .editEventPanel{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .editEventPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .legalPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .legalPage .legalHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .legalPage .legalHero h1 em{font-style:normal!important}
+body .legalPage .legalContent{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .legalPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .cookiePolicyPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .cookiePolicyPage .cookiePolicyHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .cookiePolicyPage .cookiePolicyHero h1 em{font-style:normal!important}
+body .cookiePolicyPage .policyTable{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .cookiePolicyPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .safetyPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .safetyPage .safetyHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .safetyPage .safetyHero h1 em{font-style:normal!important}
+body .safetyPage .safetyFooterCard{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .safetyPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .deletePage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .deletePage .deleteCard h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .deletePage .deleteCard h1 em{font-style:normal!important}
+
+body .deletePage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .blockedAccountPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .blockedAccountPage .blockedAccountCard h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .blockedAccountPage .blockedAccountCard h1 em{font-style:normal!important}
+
+body .blockedAccountPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .adminExplore{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .adminExplore .adminHero h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .adminExplore .adminHero h1 em{font-style:normal!important}
+body .adminExplore .adminMain{border-color:#dce5e1!important;border-radius:18px!important;box-shadow:0 6px 24px #153d3c0b!important;}
+body .adminExplore :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .adminLoginPage{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .adminLoginPage .adminLoginCard h1{font-family:Georgia,serif!important;letter-spacing:-.045em!important;line-height:1.08!important}
+body .adminLoginPage .adminLoginCard h1 em{font-style:normal!important}
+
+body .adminLoginPage :is(input,select,textarea):focus-visible{outline:2px solid #087e82;outline-offset:2px}
+
+body .ntFinal{font-family:Manrope,Arial,sans-serif!important;background:#f8faf8!important}
+body .ntFinal .ntShell{max-width:960px}
+body .ntFinal .ntHeader{padding:26px 28px;background:linear-gradient(120deg,#153d3c,#176367);border-radius:20px;margin-bottom:22px}
+body .ntFinal .ntHeader h1{font-family:Georgia,serif;color:white!important;font-size:clamp(32px,5vw,52px)!important}
+body .ntFinal .ntHeader p,body .ntFinal .ntEyebrow{color:#ccebe4!important}
+body .ntFinal .ntOverview>div{border-color:#dce5e1}
+body .ntFinal .ntOverview strong{color:#087e82;font-size:28px}
+body .ntFinal .ntTabs button.active{background:#153d3c;border-color:#153d3c}
+body .ntFinal .notificationCard{padding:20px!important;border-color:#dce5e1!important;min-height:120px!important;max-height:none!important;grid-template-columns:52px minmax(0,1fr)!important;gap:15px!important}
+body .ntFinal .notificationCard.unread{background:#eff8f5!important;border-left:4px solid #087e82!important}
+body .ntFinal .notificationIcon{width:52px;height:52px;border-radius:14px}
+body .ntFinal .notificationBody h3{font-size:17px!important;color:#153d3c}
+body .ntFinal .notificationBody p{font-size:14px!important;line-height:1.6!important}
+body .ntFinal .notificationMeta small,body .ntFinal .metaLeft>span{font-size:11px!important}
+body .ntFinal .readState,body .ntFinal .detailAction{font-size:11px!important}
+body .hostsPage .hostsGrid,body .staysPage .staysGrid{align-items:stretch}
+body .hostsPage .hostCard,body .staysPage .stayDiscoveryCard{min-width:0;overflow:hidden}
+body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:18px}
+body .hostsPage .hostMedia,body .staysPage .stayDiscoveryMedia{min-height:210px}
+body .hdPage .hdHero,body .mrPage .mrHero,body .mo-root .mo-hero,body .bookingsPage .bookingsHero,body .hostBookingsPage .hostBookingsHero,body .bookingRequestsPage .bookingRequestsHero{background:linear-gradient(120deg,#153d3c,#176367)!important;color:white!important}
+body .hdPage .hdHero h1,body .mrPage .mrHero h1,body .mo-root .mo-hero h1,body .bookingsPage .bookingsHero h1,body .hostBookingsPage .hostBookingsHero h1,body .bookingRequestsPage .bookingRequestsHero h1{color:white!important}
+body .mo-agent-page{font-family:Manrope,Arial,sans-serif!important}
+body .mo-agent-page .mo-chat-shell{border-color:#dce5e1!important;border-radius:22px}
+body .mo-agent-page .agent-bubble{border-radius:18px}
+body .mo-agent-page .mo-composer{border-radius:18px}
+body .moExplore .moMapHeader{font-family:Manrope,Arial,sans-serif;border-radius:16px}
+body .moExplore .moPlaceSheet,body .moExplore .moHostSheet{border-radius:20px 20px 0 0}
+body .capturePage{font-family:Manrope,Arial,sans-serif}
+body .capturePage .captureIntro h1{font-family:Georgia,serif}
+@media(max-width:700px){
+body .ntFinal .ntHeader{padding:20px 16px}
+body .ntFinal .ntOverview{flex-wrap:wrap}
+body .ntFinal .ntOverview>div{flex:1;min-width:75px}
+body .ntFinal .ntOverview>button{margin-left:0}
+body .ntFinal .notificationCard{padding:14px!important;grid-template-columns:42px minmax(0,1fr)!important;gap:10px!important}
+body .ntFinal .notificationIcon{width:42px;height:42px}
+body .ntFinal .notificationBody h3{font-size:16px!important}
+body .ntFinal .notificationBody p{font-size:13px!important}
+body .hostsPage .hostsGrid,body .staysPage .staysGrid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important;width:100%!important;margin-inline:auto!important}
+body .hostsPage .hostCard,body .staysPage .stayDiscoveryCard{width:100%!important;max-width:none!important;margin:0!important}
+body .hostsPage .hostMedia,body .staysPage .stayDiscoveryMedia{min-height:0;height:150px!important}
+body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!important}
+}
+@media(max-width:350px){body .hostsPage .hostsGrid,body .staysPage .staysGrid{grid-template-columns:1fr!important}}
+`}</style>
       {!hideNavbar && <Navbar />}
+      <Suspense fallback={<div role="status" style={{minHeight:"60vh",display:"grid",placeItems:"center",padding:"100px 20px",color:"#153d3c",background:"#f8faf8"}}>Učitavanje…</div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
@@ -151,7 +389,7 @@ function AppRoutes() {
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/host/demand/:id" element={<HostDemandDetails />} />
         <Route path="/agent/request/:id" element={<AdventureRequestDetails />} />
-        <Route path="/booking-requests" element={<BookingRequests />} />
+        <Route path="/booking-requests" element={<LegacyBookingRedirect />} />
         <Route path="/my-bookings" element={<MyBookings />} />
         <Route
   path="/create-request"
@@ -167,6 +405,7 @@ function AppRoutes() {
         <Route path="/admin/explore" element={<AdminExplore />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 }

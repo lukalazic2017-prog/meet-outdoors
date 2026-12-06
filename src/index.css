@@ -18,3 +18,24 @@ html, body {
   width: 100%;
   overflow-x: hidden;
 }
+
+/* Lightweight interaction feedback; no layout animation. */
+:where(.premiumGuest,.eventsPage,.staysPage,.hostsPage,.editProfilePage,.createEventPage,.bookingsPage) :where(button,a):focus-visible {
+  outline: 2px solid #087e82;
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :where(.eventsPage .eventCard,.staysPage .stayDiscoveryCard,.hostsPage .hostCard) {
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+  :where(.eventsPage .eventCard,.staysPage .stayDiscoveryCard,.hostsPage .hostCard):hover {
+    box-shadow: 0 12px 30px rgba(21,61,60,.14);
+    border-color: #b8d5cf;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :where(.premiumGuest,.eventsPage,.staysPage,.hostsPage) :where(button,a) {
+    transition: none !important;
+    animation: none !important;
+  }
+}

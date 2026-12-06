@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -237,19 +238,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-function formatPrice(value) {
-  const number = Number(value);
 
-  if (!Number.isFinite(number) || number <= 0) {
-    return "Besplatno";
-  }
-
-  return new Intl.NumberFormat("sr-Latn-RS", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(number);
-}
 
 function FormField({
   label,
@@ -328,6 +317,9 @@ export default function CreateEvent() {
   const [description, setDescription] = useState(() => searchParams.get("description") || "");
   const [location, setLocation] = useState(() => searchParams.get("location") || "");
   const [country, setCountry] = useState(() => searchParams.get("country") || "");
+  const [currency,setCurrency] = useState("EUR");
+  const [bookingMode,setBookingMode] = useState("on_request");
+  const [duration,setDuration] = useState("");
   const [price, setPrice] = useState(() => searchParams.get("price") || "");
   const [minParticipants, setMinParticipants] = useState(
     () => searchParams.get("min_participants") || ""
@@ -505,6 +497,8 @@ export default function CreateEvent() {
       return;
     }
 
+    if (bookingMode === "fixed" && (!startDate || !endDate || new Date(startDate) <= new Date())) { setError("Unesi budući početak i završetak fiksnog termina."); return; }
+    if (bookingMode === "on_request" && (!Number.isInteger(Number(duration)) || Number(duration)<1 || Number(duration)>2147483647)) { setError("Unesi trajanje u minutima."); return; }
     if (!Number.isFinite(Number(price || 0)) || Number(price || 0) < 0) {
       setError("Cena mora biti 0 ili pozitivan broj.");
       return;
@@ -570,10 +564,11 @@ export default function CreateEvent() {
             ).slice(0, 7),
             included_items: includedItems,
             price: Number(price || 0),
+            currency, booking_mode: bookingMode, duration_minutes: bookingMode === "on_request" ? Number(duration) : null,
             min_participants: minPeople,
             capacity: maxPeople,
-            start_date: startDate || null,
-            end_date: endDate || null,
+            start_date: startDate ? new Date(startDate).toISOString() : null,
+            end_date: endDate ? new Date(endDate).toISOString() : null,
             is_active: true,
           })
           .select("id")
@@ -708,8 +703,8 @@ export default function CreateEvent() {
                   </span>
 
                   <div>
-                    <small>Cena</small>
-                    <strong>{formatPrice(price)}</strong>
+                    <small><Localized text="Cena" /></small>
+                    <strong>{Number(price || 0).toLocaleString("sr-RS")} {currency}</strong>
                   </div>
                 </article>
 
@@ -953,7 +948,7 @@ export default function CreateEvent() {
                     placeholder="Dodaj svoju stavku, npr. Kupanje na vodopadu"
                   />
                   <button type="button" onClick={addCustomIncludedItem}>
-                    Dodaj
+                    <Localized text="Dodaj" />
                   </button>
                 </div>
 
@@ -982,7 +977,7 @@ export default function CreateEvent() {
                   </span>
 
                   <div>
-                    <small>Lokacija</small>
+                    <small><Localized text="Lokacija" /></small>
                     <h2>Gde se avantura održava?</h2>
                     <p>
                       Dodaj mesto okupljanja ili naziv područja
@@ -1086,6 +1081,10 @@ export default function CreateEvent() {
                 </div>
 
                 <div className="eventFieldsGrid">
+                  <label>Valuta <select value={currency} onChange={e=>setCurrency(e.target.value)}><option value="EUR">EUR – evro</option><option value="RSD">RSD – dinar</option></select></label>
+                  <label>Vrsta rezervacije <select value={bookingMode} onChange={e=>setBookingMode(e.target.value)}><option value="on_request">Termin po dogovoru</option><option value="fixed">Fiksni termin</option></select></label>
+                  {bookingMode === "on_request" && <FormField label="Trajanje (minuti)" type="number" min="1" step="1" value={duration} onChange={e=>setDuration(e.target.value)} required />}
+                  <p>{bookingMode === "fixed" ? "Početak i završetak su obavezni." : "Datumi početka i završetka označavaju opcioni period dostupnosti."}</p>
                   <FormField
                     label="Cena po osobi"
                     icon="euro"
@@ -1097,7 +1096,7 @@ export default function CreateEvent() {
                       setPrice(event.target.value)
                     }
                     placeholder="0"
-                    hint="Cena se čuva u evrima."
+                    hint={`Cena se čuva u ${currency}.`}
                   />
 
                   <FormField
@@ -1239,7 +1238,7 @@ export default function CreateEvent() {
                   onClick={handleCancel}
                   disabled={saving}
                 >
-                  Otkaži
+                  <Localized text="Otkaži" />
                 </button>
 
                 <button
@@ -2744,6 +2743,8 @@ function CreateEventStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .createEventPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;color:#153d3c!important}body .createEventPage .eventFormSection{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 6px 22px #153d3c08!important}body .createEventPage .createEventHeader h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .createEventPage .createEventField :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){font-size:16px!important;min-width:0!important}body .createEventPage .createEventField label{font-size:14px!important}body .createEventPage .publishEventButton{background:#087e82!important;color:white!important;min-height:48px!important;border-radius:12px!important}body .createEventPage :is(.createEventInputWrapper,.createEventTextareaWrapper){background:#f8faf8!important;border-color:#dce5e1!important}body .createEventPage .eventFormHeading h2{font-family:Georgia,serif!important;color:#153d3c!important}body .createEventPage .eventCompletionTrack>span{background:#087e82!important}@media(max-width:760px){body .createEventPage .eventFormSection{border-radius:16px!important;padding:16px!important}body .createEventPage .createEventHeader h1{font-size:32px!important}body .createEventPage .eventFieldsGrid{grid-template-columns:minmax(0,1fr)!important}body .createEventPage .createEventShell{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }

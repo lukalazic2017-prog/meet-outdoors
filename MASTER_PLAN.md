@@ -1,0 +1,33 @@
+# MeetOutdoors — master plan
+
+Updated 2026-12-06. Status: verified = inspected directly; installed = database objects exist, not end-to-end tested; reported = prior conversation, needs source audit; pending = not yet verified/implemented.
+
+## Rules
+- Work on premium-redesign; no merge to main without approval.
+- Preserve data and existing functionality; no synthetic production bookings. Full end-to-end testing at end; verify individual changes structurally.
+- Four categories: adventure, accommodation, rental, service. User pays host directly; first three completed bookings per host commission-free, then 10% per prior project decision; monthly host invoices. No new online payment model without agreement.
+
+## Checkpoint
+- React: prior checkpoint 26.26, reported; next 27.1. Direct repository inspection confirms Create React App (react-scripts), React 19, Supabase client, QR rendering and ZXing dependencies; PWA manifest exists. Do not assume Vite.
+- Database: 27.33.13.4 installed: private.sync_offer_booking_package, private.sync_offer_variant_booking_package, private.trigger_sync_offer_packages, private.trigger_sync_offer_variant_packages; two enabled sync triggers. Existing capacity guards and partial unique indexes confirmed. No offers/variants at installation. Full behavior not yet tested.
+- Accommodation sync functions installed earlier. Audit nullable currency handling and exact partial-index conflict predicates before release. Audit shared capacity, concurrency, active flags and booking guards across categories.
+
+## Required work (audit existing implementation before changing)
+- [ ] Complete booking database, availability/calendar, shared and independent capacity, pricing/duration, booking lifecycle, cancellation, contact gating, QR redemption, disputes, verified reviews.
+- [ ] Commission, monthly invoices, host financial dashboard and admin controls; verify first-three rule.
+- [ ] Marketplace requests/offers and booking linkage; user/host profiles, notifications, chat, saved items, verification, search and filters.
+- [ ] Auth: Google, password reset, account security and permissions; audit existing implementation.
+- [ ] PWA: service worker audit, Web Push subscriptions, authenticated server-side delivery, preferences, deep links, offline fallback, update lifecycle, icons/splash and supported badges. Android and installed iOS PWA support; permission required.
+- [ ] Transactional email: provider/domain setup, secure QR ticket on confirmed booking, reminders, cancellations, auth emails; idempotency, retries, localized templates. Provider credentials via secure secrets only. Resend proposed, not yet configured.
+- [ ] React integration of all four categories and dashboards; premium responsive design across every page, accessibility and performance.
+- [ ] Localization: Serbian, English, German; persisted preference, translated UI, errors, emails and notifications.
+- [ ] SEO, public pages, security/RLS, backups, observability and production readiness.
+- [ ] Full end-to-end testing; enable previously disabled scheduled jobs only after verification; launch approval.
+
+## Optional proposals (not approved scope)
+Apple login, loyalty, gift cards, AI planner, coupons, dark mode, additional languages. Confirm business implications before implementation.
+
+## Change log
+- 2026-12-06: Supabase connection established; 27.33.13.4 migration applied and objects verified. No existing rows changed. GitHub branch and package/manifest inspected. Next: resolve booking sync edge cases and audit capacity enforcement.
+
+- 2026-12-06: 27.33.13.5.1 migration installed: corrected accommodation unit partial-index predicate, nullable currency fallback for inactive packages, nullable offer activation and conflicting variant duration bounds. 27.33.13.5.2 audit: shared/independent resource keys, capacity calculation, insert guard and immutable booking schedule/quantity already exist. No duplicate functions created. Concurrency and end-to-end behavior remain untested; audit lock ordering and parent/child transitions before release.

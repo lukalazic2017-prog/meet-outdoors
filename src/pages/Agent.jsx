@@ -1,3 +1,4 @@
+import {useLanguage} from "../i18n";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Link, useNavigate } from "react-router-dom";
@@ -6,6 +7,8 @@ import { supabase } from "../supabaseClient";
 
 import { useAuth } from "../context/AuthContext";
 
+const agentTranslations={"Može da pokrije ceo tvoj plan":["Can cover your entire plan","Kann deinen gesamten Plan abdecken"],"Pogledaj profil":["View profile","Profil ansehen"],"Pokrećem Agenta...":["Starting Agent...","Agent wird gestartet..."],"Online · vaš AI saputnik za prirodu":["Online · your AI outdoor companion","Online · dein KI-Outdoor-Begleiter"],"DOBRODOŠLI":["WELCOME","WILLKOMMEN"],"REZULTATI SU SPREMNI":["RESULTS ARE READY","ERGEBNISSE SIND BEREIT"],"Ulogujte se da vidite njihove profile, mogućnosti i kontakt.":["Log in to view their profiles, capabilities and contact details.","Melde dich an, um Profile, Angebote und Kontaktdaten zu sehen."],"Uloguj se i otključaj":["Log in to unlock","Anmelden und freischalten"],"Nema pravog match-a. Aktivirati domaćine?":["No suitable match. Notify hosts?","Kein passendes Angebot. Gastgeber benachrichtigen?"],"Da, aktiviraj":["Yes, notify them","Ja, benachrichtigen"],"Ne":["No","Nein"],"Prati svoju potražnju":["Track your request","Anfrage verfolgen"],"LIVE VREME":["LIVE WEATHER","LIVE-WETTER"],"Osećaj":["Feels like","Gefühlt"],"Vetar":["Wind","Wind"],"Padavine":["Precipitation","Niederschlag"],"Uloguj se":["Log in","Anmelden"],"NASTAVITE RAZGOVOR":["CONTINUE THE CONVERSATION","GESPRÄCH FORTSETZEN"],"Besplatno ste isprobali Agenta kroz 2 poruke. Ulogujte se ili napravite nalog da nastavite razgovor bez prekida.":["You tried Agent with two free messages. Log in or create an account to continue.","Du hast den Agenten mit zwei kostenlosen Nachrichten getestet. Melde dich an oder erstelle ein Konto, um fortzufahren."],"Napravi nalog":["Create account","Konto erstellen"],"Agent može da pogreši. Za rizične aktivnosti proverite uslove i stručne izvore.":["Agent can make mistakes. For risky activities, check conditions and expert sources.","Der Agent kann Fehler machen. Prüfe bei riskanten Aktivitäten die Bedingungen und fachkundige Quellen."],"Prvi put idem na planinarenje. Gde da idem?":["I'm hiking for the first time. Where should I go?","Ich gehe zum ersten Mal wandern. Wohin soll ich gehen?"],"Nađi mi avanturu za vikend.":["Find me a weekend adventure.","Finde ein Abenteuer fürs Wochenende."],"Treba mi smeštaj na Tari.":["I need accommodation on Tara.","Ich brauche eine Unterkunft auf der Tara."],"Šta mi treba od opreme za planinarenje?":["What equipment do I need for hiking?","Welche Ausrüstung brauche ich zum Wandern?"],"Kako vam MeetOutdoors Agent može pomoći?":["How can MeetOutdoors Agent help you?","Wie kann dir der MeetOutdoors-Agent helfen?"],"Pitajte me bilo šta o avanturama, smeštaju, opremi, rutama i boravku u prirodi.":["Ask me about adventures, accommodation, equipment, routes and outdoor experiences.","Frag mich nach Abenteuern, Unterkünften, Ausrüstung, Routen und Naturerlebnissen."],"Avanture":["Adventures","Abenteuer"],"Smeštaj":["Accommodation","Unterkünfte"],"Usluge":["Services","Dienstleistungen"],"Iznajmljivanje":["Rentals","Vermietung"]};
+function useAgentTranslation(){const {language}=useLanguage();return v=>language==="sr"?v:agentTranslations[v]?.[language==="de"?1:0]??v;}
 const STARTERS = [
 
   "Prvi put idem na planinarenje. Gde da idem?",
@@ -63,6 +66,7 @@ async function edgeError(error, fallback = "Agent trenutno nije dostupan.") {
 }
 
 function HostCard({ host }) {
+ const tr=useAgentTranslation();
 
   const labels = {
 
@@ -106,15 +110,15 @@ function HostCard({ host }) {
 
         </div>
 
-        {host.covers_everything && <div className="mo-perfect"><Icon name="check" size={13}/> Može da pokrije ceo tvoj plan</div>}
+        {host.covers_everything && <div className="mo-perfect"><Icon name="check" size={13}/> {tr("Može da pokrije ceo tvoj plan")}</div>}
 
         <div className="mo-tags">
 
-          {(host.capabilities || []).map(x => <span key={x}>{labels[x] || x}</span>)}
+          {(host.capabilities || []).map(x => <span key={x}>{tr(labels[x] || x)}</span>)}
 
         </div>
 
-        <Link to={`/h/${host.username}`} className="mo-host-link">Pogledaj profil <Icon name="arrow" size={15}/></Link>
+        <Link to={`/h/${host.username}`} className="mo-host-link">{tr("Pogledaj profil")} <Icon name="arrow" size={15}/></Link>
 
       </div>
 
@@ -125,6 +129,7 @@ function HostCard({ host }) {
 }
 
 export default function Agent() {
+ const tr=useAgentTranslation();
 
   const navigate = useNavigate();
 
@@ -506,7 +511,7 @@ export default function Agent() {
 
   if (authLoading) {
 
-    return <main className="mo-agent-page"><Styles/><div className="mo-loading"><div className="mo-agent-logo"><Icon name="sparkles" size={24}/></div><span>Pokrećem Agenta...</span></div></main>;
+    return <main className="mo-agent-page"><Styles/><div className="mo-loading"><div className="mo-agent-logo"><Icon name="sparkles" size={24}/></div><span>{tr("Pokrećem Agenta...")}</span></div></main>;
 
   }
 
@@ -534,7 +539,7 @@ export default function Agent() {
 
                 <strong>MeetOutdoors Agent</strong>
 
-                <span><i/> Online · vaš AI saputnik za prirodu</span>
+                <span><i/> {tr("Online · vaš AI saputnik za prirodu")}</span>
 
               </div>
 
@@ -560,7 +565,7 @@ export default function Agent() {
 
                     <div className={`mo-bubble ${m.role === "user" ? "user-bubble" : "agent-bubble"} ${index === 0 ? "welcome" : ""}`}>
 
-                      {index === 0 && <span className="mo-eyebrow">DOBRODOŠLI</span>}
+                      {index === 0 && <span className="mo-eyebrow">{tr("DOBRODOŠLI")}</span>}
 
                       <p>{m.text}</p>
 
@@ -584,9 +589,9 @@ export default function Agent() {
 
                       <div className="mo-special-icon"><Icon name="lock" size={20}/></div>
 
-                      <div><span>REZULTATI SU SPREMNI</span><h3>Pronašao sam {m.count} domaćina.</h3><p>Ulogujte se da vidite njihove profile, mogućnosti i kontakt.</p>
+                      <div><span>{tr("REZULTATI SU SPREMNI")}</span><h3>Pronašao sam {m.count} domaćina.</h3><p>{tr("Ulogujte se da vidite njihove profile, mogućnosti i kontakt.")}</p>
 
-                        <button onClick={() => navigate("/login")}>Uloguj se i otključaj <Icon name="arrow" size={15}/></button>
+                        <button onClick={() => navigate("/login")}>{tr("Uloguj se i otključaj")} <Icon name="arrow" size={15}/></button>
 
                       </div>
 
@@ -600,13 +605,13 @@ export default function Agent() {
 
                       <div className="mo-special-icon"><Icon name="sparkles" size={20}/></div>
 
-                      <div><span>HOST ENGINE</span><h3>Nema pravog match-a. Aktivirati domaćine?</h3><p>{m.text}</p>
+                      <div><span>HOST ENGINE</span><h3>{tr("Nema pravog match-a. Aktivirati domaćine?")}</h3><p>{m.text}</p>
 
                         <div className="mo-choice">
 
-                          <button onClick={() => sendMessage("Da, aktiviraj hostove.")}>Da, aktiviraj</button>
+                          <button onClick={() => sendMessage("Da, aktiviraj hostove.")}>{tr("Da, aktiviraj")}</button>
 
-                          <button className="secondary" onClick={() => sendMessage("Ne, ne treba.")}>Ne</button>
+                          <button className="secondary" onClick={() => sendMessage("Ne, ne treba.")}>{tr("Ne")}</button>
 
                         </div>
 
@@ -616,7 +621,7 @@ export default function Agent() {
 
                   )}
 
-                  {m.type === "success" && <div className="mo-bubble agent-bubble success"><span className="mo-check"><Icon name="check" size={15}/></span><div><p>{m.text}</p>{m.intentId && <Link className="mo-inline-link" to={`/agent/request/${m.intentId}`}>Prati svoju potražnju <Icon name="arrow" size={14}/></Link>}</div></div>}
+                  {m.type === "success" && <div className="mo-bubble agent-bubble success"><span className="mo-check"><Icon name="check" size={15}/></span><div><p>{m.text}</p>{m.intentId && <Link className="mo-inline-link" to={`/agent/request/${m.intentId}`}>{tr("Prati svoju potražnju")} <Icon name="arrow" size={14}/></Link>}</div></div>}
 
                   {m.type === "weather" && (
 
@@ -632,7 +637,7 @@ export default function Agent() {
 
                             <div>
 
-                              <span className="mo-weather-label">LIVE VREME</span>
+                              <span className="mo-weather-label">{tr("LIVE VREME")}</span>
 
                               <h3>{m.weather?.place?.name || "Lokacija"}</h3>
 
@@ -656,11 +661,11 @@ export default function Agent() {
 
                           <div className="mo-weather-stats">
 
-                            <div><span>Osećaj</span><strong>{m.weather.current.apparent_temperature != null ? `${Math.round(m.weather.current.apparent_temperature)}°C` : "—"}</strong></div>
+                            <div><span>{tr("Osećaj")}</span><strong>{m.weather.current.apparent_temperature != null ? `${Math.round(m.weather.current.apparent_temperature)}°C` : "—"}</strong></div>
 
-                            <div><span>Vetar</span><strong>{m.weather.current.wind_speed != null ? `${Math.round(m.weather.current.wind_speed)} km/h` : "—"}</strong></div>
+                            <div><span>{tr("Vetar")}</span><strong>{m.weather.current.wind_speed != null ? `${Math.round(m.weather.current.wind_speed)} km/h` : "—"}</strong></div>
 
-                            <div><span>Padavine</span><strong>{m.weather.current.precipitation != null ? `${m.weather.current.precipitation} mm` : "—"}</strong></div>
+                            <div><span>{tr("Padavine")}</span><strong>{m.weather.current.precipitation != null ? `${m.weather.current.precipitation} mm` : "—"}</strong></div>
 
                           </div>
 
@@ -696,7 +701,7 @@ export default function Agent() {
 
                   )}
 
-                  {m.type === "login" && <div className="mo-bubble agent-bubble"><p>{m.text}</p><button className="mo-inline-link" onClick={() => navigate("/login")}>Uloguj se <Icon name="arrow" size={14}/></button></div>}
+                  {m.type === "login" && <div className="mo-bubble agent-bubble"><p>{m.text}</p><button className="mo-inline-link" onClick={() => navigate("/login")}>{tr("Uloguj se")} <Icon name="arrow" size={14}/></button></div>}
 
                   {m.type === "login_gate" && (
 
@@ -706,17 +711,17 @@ export default function Agent() {
 
                       <div>
 
-                        <span>NASTAVITE RAZGOVOR</span>
+                        <span>{tr("NASTAVITE RAZGOVOR")}</span>
 
                         <h3>{m.text}</h3>
 
-                        <p>Besplatno ste isprobali Agenta kroz 2 poruke. Ulogujte se ili napravite nalog da nastavite razgovor bez prekida.</p>
+                        <p>{tr("Besplatno ste isprobali Agenta kroz 2 poruke. Ulogujte se ili napravite nalog da nastavite razgovor bez prekida.")}</p>
 
                         <div className="mo-choice">
 
-                          <button onClick={() => navigate("/login")}>Uloguj se <Icon name="arrow" size={14}/></button>
+                          <button onClick={() => navigate("/login")}>{tr("Uloguj se")} <Icon name="arrow" size={14}/></button>
 
-                          <button className="secondary" onClick={() => navigate("/signup")}>Napravi nalog</button>
+                          <button className="secondary" onClick={() => navigate("/signup")}>{tr("Napravi nalog")}</button>
 
                         </div>
 
@@ -738,7 +743,7 @@ export default function Agent() {
 
               <div className="mo-starters">
 
-                {STARTERS.map(x => <button key={x} onClick={() => sendMessage(x)}><Icon name="plus" size={14}/>{x}</button>)}
+                {STARTERS.map(tr).map(x => <button key={x} onClick={() => sendMessage(x)}><Icon name="plus" size={14}/>{x}</button>)}
 
               </div>
 
@@ -816,7 +821,7 @@ export default function Agent() {
 
             </form>
 
-            <div className="mo-composer-foot"><span><i/> Agent može da pogreši. Za rizične aktivnosti proverite uslove i stručne izvore.</span><span>{input.length}/3000</span></div>
+            <div className="mo-composer-foot"><span><i/> {tr("Agent može da pogreši. Za rizične aktivnosti proverite uslove i stručne izvore.")}</span><span>{input.length}/3000</span></div>
 
           </footer>
 
@@ -900,6 +905,8 @@ function Styles() {
 
     }
 
-  `}</style>;
+  
+body .mo-agent-page{background:#eaf2ef!important;color:#153d3c!important;--line:#dce5e1;--green:#087e82}body .mo-agent-page .mo-glow{display:none}body .mo-agent-page .mo-chat-shell{background:#fff!important;box-shadow:0 12px 50px #153d3c12!important;max-width:1100px!important}body .mo-agent-page .mo-chat-header{background:#fff!important;border-bottom:1px solid #dce5e1!important}body .mo-agent-page .mo-agent-identity strong{color:#153d3c!important;font-size:17px!important}body .mo-agent-page .mo-agent-identity>div>span{color:#526b68!important;font-size:11px!important}body .mo-agent-page .mo-agent-logo,body .mo-agent-page .mo-mini-avatar{background:#153d3c!important;color:#bce8df!important}body .mo-agent-page .mo-chat-body{background:#f8faf8!important}body .mo-agent-page .mo-date-chip,body .mo-agent-page .mo-eyebrow{color:#087e82!important}body .mo-agent-page .agent-bubble,body .mo-agent-page .mo-special-card,body .mo-agent-page .mo-host-card,body .mo-agent-page .mo-weather-card{background:white!important;color:#153d3c!important;border:1px solid #dce5e1!important}body .mo-agent-page .mo-bubble{font-size:15px!important;line-height:1.6!important}body .mo-agent-page .agent-bubble p,body .mo-agent-page .mo-special-card p,body .mo-agent-page .mo-special-card h3,body .mo-agent-page .mo-host-body,body .mo-agent-page .mo-weather-card :is(h3,p,strong,span,em){color:#153d3c!important}body .mo-agent-page .welcome p{font-family:Georgia,serif!important;font-size:clamp(23px,4vw,36px)!important}body .mo-agent-page .welcome small{color:#526b68!important;font-size:13px!important}body .mo-agent-page .user-bubble{background:#153d3c!important;color:white!important}body .mo-agent-page .mo-starters button{background:white!important;border:1px solid #dce5e1!important;color:#153d3c!important;font-size:13px!important;padding:14px!important}body .mo-agent-page .mo-composer-zone{background:white!important}body .mo-agent-page .mo-composer{background:#f4f8f6!important;border:1px solid #dce5e1!important}body .mo-agent-page .mo-composer textarea{color:#153d3c!important;font-size:16px!important}body .mo-agent-page .mo-composer textarea::placeholder,body .mo-agent-page .mo-composer-foot{color:#526b68!important}body .mo-agent-page .mo-composer>button{background:#087e82!important;color:white!important}body .mo-agent-page .mo-inline-link{color:#087e82!important}@media(max-width:700px){body .mo-agent-page .mo-bubble{font-size:14px!important}body .mo-agent-page .mo-chat-shell{height:calc(100dvh - 72px)!important}}
+`}</style>;
 
 }

@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -195,7 +196,7 @@ function HostCard({ host }) {
         className="hostMedia"
         aria-label={`Pogledaj profil ${displayName}`}
       >
-        <img
+        <img loading="lazy" decoding="async"
           src={host.cover_url || FALLBACK_COVER}
           alt=""
           className="hostCoverImage"
@@ -219,7 +220,7 @@ function HostCard({ host }) {
       <div className="hostCardBody">
         <div className="hostIdentity">
           <Link to={`/h/${host.username}`} className="hostAvatarWrap">
-            <img
+            <img loading="lazy" decoding="async"
               src={host.avatar_url || FALLBACK_AVATAR}
               alt={displayName}
               className="hostAvatar"
@@ -348,7 +349,7 @@ export default function Hosts() {
       ] = await Promise.all([
         supabase
           .from("profiles")
-          .select("*")
+          .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,created_at,is_verified")
           .eq("role", "host")
           .order("created_at", { ascending: false }),
 
@@ -695,9 +696,9 @@ export default function Hosts() {
                 }
               >
                 <option value="">Sve ponude</option>
-                <option value="adventure">Avanture</option>
-                <option value="accommodation">Smeštaj</option>
-                <option value="service">Usluge</option>
+                <option value="adventure"><Localized text="Avanture" /></option>
+                <option value="accommodation"><Localized text="Smeštaj" /></option>
+                <option value="service"><Localized text="Usluge" /></option>
                 <option value="rental">Iznajmljivanje</option>
               </select>
             </div>
@@ -723,7 +724,7 @@ export default function Hosts() {
               <p>{error}</p>
 
               <button type="button" onClick={loadHosts}>
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -4585,6 +4586,27 @@ function HostsStyles() {
         .hostTag.moreTag { min-width:22px !important; padding-inline:5px !important; }
         .hostActivities, .hostOfferTypes { display:none !important; }
       }
+
+body .hostsPage .hostsHero{min-height:480px!important;border-radius:24px!important;padding:48px!important;background:linear-gradient(90deg,#153d3cbb,#153d3c22),url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1800&q=85") center/cover!important}
+body .hostsPage .hostsHeroOverlay{background:none!important}
+body .hostsPage .hostsHeroContent h1{font-size:clamp(48px,6vw,82px)!important;color:white!important}
+body .hostsPage .hostsHeroContent p{font-size:16px!important;color:white!important}
+body .hostsPage .hostsFilters{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;padding:16px!important}
+body .hostsPage .hostsSectionHeader h2{font-family:Georgia,serif!important;font-size:clamp(30px,4vw,48px)!important;color:#153d3c!important}
+body .hostsPage .hostCard{height:auto!important;min-height:0!important;max-height:none!important;background:white!important;display:flex!important;flex-direction:column!important}
+body .hostsPage .hostMedia{height:230px!important;min-height:230px!important;flex:0 0 230px!important}
+body .hostsPage .hostCardBody{flex:1!important;display:flex!important;flex-direction:column!important;text-align:left!important;overflow:visible!important}
+body .hostsPage .hostIdentity{align-items:center!important;justify-content:flex-start!important;text-align:left!important}
+body .hostsPage .hostIdentityText h2{font-size:21px!important;color:#153d3c!important;line-height:1.2!important}
+body .hostsPage .hostIdentityLocation{font-size:12px!important}
+body .hostsPage .hostTagsRow{justify-content:flex-start!important}
+body .hostsPage .hostTag{font-size:11px!important;background:#eaf5f2!important;color:#153d3c!important}
+body .hostsPage .viewHostButton{background:#153d3c!important;color:white!important;font-size:13px!important;min-height:44px!important}
+body .hostsPage .hostsCta{background:linear-gradient(120deg,#153d3c,#176367)!important}
+@media(max-width:760px){body .hostsPage .hostsHero{min-height:340px!important;padding:24px!important}body .hostsPage .hostsHeroContent h1{font-size:40px!important}body .hostsPage .hostsGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}body .hostsPage .hostMedia{height:140px!important;min-height:140px!important;flex-basis:140px!important}body .hostsPage .hostIdentity{flex-direction:column!important;align-items:flex-start!important}body .hostsPage .hostIdentityText h2{font-size:16px!important}body .hostsPage .hostIdentityLocation{font-size:11px!important}body .hostsPage .hostTag{font-size:9px!important}body .hostsPage .viewHostButton{font-size:12px!important}}
+@media(max-width:350px){body .hostsPage .hostsGrid{grid-template-columns:1fr!important}}
+
+body .hostsPage .hostsHero{min-height:480px!important;border-radius:24px!important;background-position:center!important}body .hostsPage .hostsHeroContent h1{font-size:clamp(40px,6vw,84px)!important;color:white!important}body .hostsPage .hostsFilters{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;padding:16px!important}body .hostsPage .hostsSectionHeader h2{font-family:Georgia,serif!important;font-size:clamp(30px,4vw,48px)!important}body .hostsPage .hostCard{height:auto!important;min-height:0!important;max-height:none!important;background:white!important;color:#153d3c!important}body .hostsPage .hostMedia{height:230px!important;flex-basis:230px!important}body .hostsPage .hostIdentityText h2{font-size:22px!important;color:#153d3c!important}body .hostsPage .hostAvatarWrap{width:64px!important;height:64px!important;flex-shrink:0!important}body .hostsPage .hostAvatar{width:100%!important;height:100%!important;object-fit:cover}body .hostsPage .hostTag{font-size:11px!important;background:#eaf5f2!important;color:#087e82!important}body .hostsPage .viewHostButton{background:#153d3c!important;color:white!important;font-size:13px!important;min-height:42px!important} @media(max-width:760px){body .hostsPage .hostsHero{min-height:320px!important}body .hostsPage .hostsGrid{grid-template-columns:minmax(0,1fr)!important;gap:16px!important}body .hostsPage .hostMedia{height:200px!important;flex-basis:200px!important}body .hostsPage .hostCardBody{padding:18px!important}body .hostsPage .hostIdentityText h2{font-size:20px!important}body .hostsPage .hostTagsRow{justify-content:flex-start!important;min-height:30px!important;max-height:none!important}body .hostsPage .hostTag{font-size:11px!important}body .hostsPage .hostIdentityLocation{font-size:12px!important}}
 `}</style>
   );
 }

@@ -1,9 +1,12 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
+import { BrowserQRCodeReader } from "@zxing/browser";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -185,6 +188,9 @@ function formatCurrency(value, currency = "EUR") {
 function statusMeta(status) {
   const normalized = String(status || "pending").toLowerCase();
 
+  if (normalized === "confirmed") return {label:"Potvrđeno",tone:"success",icon:"check"};
+  if (normalized === "expired") return {label:"Isteklo",tone:"muted",icon:"clock"};
+  if (normalized === "not_completed") return {label:"Nije realizovano",tone:"muted",icon:"x"};
   if (normalized === "approved") {
     return {
       label: "Odobreno",
@@ -227,7 +233,7 @@ function statusMeta(status) {
 function getBookingValue(booking) {
   const totalAmount = Number(booking?.total_amount);
 
-  if (Number.isFinite(totalAmount) && totalAmount > 0) {
+  if (booking?.total_amount != null && Number.isFinite(totalAmount) && totalAmount >= 0) {
     return totalAmount;
   }
 
@@ -317,7 +323,7 @@ function ConfirmModal({
             onClick={onCancel}
             disabled={loading}
           >
-            Odustani
+            <Localized text="Odustani" />
           </button>
 
           <button
@@ -338,6 +344,76 @@ function ConfirmModal({
   );
 }
 
+function HostCheckinScanner({onSuccess}) {
+  const video=useRef(null);
+  const [open,setOpen]=useState(false);
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{
+    if(!open)return;
+    let active=true, controls, handled=false;
+    const reader=new BrowserQRCodeReader();
+    const stop=()=>{controls?.stop();const stream=video.current?.srcObject;stream?.getTracks?.().forEach(track=>track.stop());};
+    reader.decodeFromConstraints({audio:false,video:{facingMode:{ideal:"environment"}}},video.current,async(result,error,scanner)=>{
+      if(!active||handled||!result)return;
+      const token=result.getText().trim();
+      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))return;
+      handled=true;scanner.stop();stop();setBusy(true);
+      try {
+        const {error:rpcError}=await supabase.rpc("scan_booking_checkin_token",{p_token:token});
+        if(rpcError)throw rpcError;
+        if(active){setMessage("Dolazak je uspešno evidentiran.");onSuccess();}
+      }catch(e){if(active)setMessage(e.message||"QR kod nije prihvaćen.");}
+      finally{if(active){setBusy(false);setOpen(false);}}
+    }).then(value=>{controls=value;if(!active||handled)value.stop();}).catch(e=>{if(active){setMessage("Kamera nije dostupna. Proveri dozvole pregledača.");setOpen(false);}});
+    return()=>{active=false;stop();};
+  },[open,onSuccess]);
+  return <section style={{padding:20,border:"1px solid #dce7e3",borderRadius:18,marginBottom:20}}>
+    <h2>Evidentiranje dolaska</h2>
+    <p>Skeniraj QR kod koji ti gost pokaže prilikom dolaska.</p>
+    {open?<><video ref={video} autoPlay muted playsInline style={{width:"100%",maxWidth:420,display:"block",borderRadius:12,background:"#172b29"}}/><button type="button" disabled={busy} onClick={()=>setOpen(false)}>Zatvori kameru</button></>:<button type="button" disabled={busy} onClick={()=>{setMessage("");setOpen(true);}}>Skeniraj QR kod</button>}
+    {busy&&<p role="status">Provera rezervacije…</p>}
+    {message&&<p role="status">{message}</p>}
+  </section>;
+}
+
+function BookingOutcome({bookingId,onSaved}) {
+  const [choice,setChoice]=useState("");
+  const [reason,setReason]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function submit(){
+    if(busy||!choice||(choice==="not_completed"&&reason.trim().length<10))return;
+    setBusy(true);setError("");
+    try{
+      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?reason.trim():null});
+      if(rpcError)throw rpcError;
+      await onSaved();
+    }catch(e){setError(e.message||"Potvrda nije sačuvana.");}
+    finally{setBusy(false);}
+  }
+  return <section className="hostBookingNote">
+    <h3>Da li je avantura realizovana?</h3>
+    <p>Potvrda je konačna. Ako se odgovori razlikuju, rezervaciju pregleda administrator.</p>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+      <button type="button" disabled={busy} aria-pressed={choice==="completed"} onClick={()=>setChoice("completed")}>Da, realizovana</button>
+      <button type="button" disabled={busy} aria-pressed={choice==="not_completed"} onClick={()=>setChoice("not_completed")}>Ne, nije realizovana</button>
+    </div>
+    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={2000} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
+    {choice&&<><p>Izabrano: {choice==="completed"?"Realizovana":"Nije realizovana"}</p><button type="button" disabled={busy||(choice==="not_completed"&&reason.trim().length<10)} onClick={submit}>{busy?"Čuvanje…":"Potvrdi odgovor"}</button></>}
+    {error&&<p role="alert">{error}</p>}
+  </section>;
+}
+
+function bookingOfferPath(pack, category) {
+  if (!pack) return null;
+  if (category === "accommodation" && pack.accommodation_id) return `/accommodation/${pack.accommodation_id}`;
+  if (category === "service" && pack.offer_id) return `/service/${pack.offer_id}`;
+  if (category === "rental" && pack.offer_id) return `/rental/${pack.offer_id}`;
+  return pack.event_id ? `/event/${pack.event_id}` : null;
+}
+function bookingCategoryLabel(category) { return ({adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"})[category] || "Rezervacija"; }
+
 export default function HostBookings() {
   const { profile, isHost, loading } = useAuth();
 
@@ -348,11 +424,38 @@ export default function HostBookings() {
   const [updatingId, setUpdatingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("pending");
+  const [categoryFilter,setCategoryFilter]=useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
   const [confirmState, setConfirmState] = useState({
     action: null,
     booking: null,
   });
+
+  const [bookingDisputes,setBookingDisputes]=useState([]);
+  const [disputeError,setDisputeError]=useState("");
+  useEffect(()=>{
+    if(!profile?.id){setBookingDisputes([]);return;}
+    let active=true;
+    async function refresh(){
+      const {data,error}=await supabase.rpc("get_my_booking_disputes");
+      if(!active)return;
+      if(error){setDisputeError("Status sporova trenutno nije dostupan.");return;}
+      setDisputeError("");setBookingDisputes(data||[]);
+    }
+    void refresh();
+    const timer=setInterval(refresh,30000);
+    return()=>{active=false;clearInterval(timer);};
+  },[profile?.id,bookings]);
+  const [pendingOutcomes,setPendingOutcomes]=useState([]);
+  const [outcomeError,setOutcomeError]=useState("");
+  const refreshOutcomes=useCallback(async()=>{
+    if(!profile?.id)return;
+    const {data,error}=await supabase.rpc("get_my_pending_booking_outcomes");
+    if(error){setOutcomeError("Potvrde realizacije trenutno nisu dostupne.");setPendingOutcomes([]);return;}
+    setOutcomeError("");setPendingOutcomes((data||[]).map(row=>row.booking_id));
+  },[profile?.id]);
+  useEffect(()=>{void refreshOutcomes();},[refreshOutcomes,bookings]);
+  const outcomeSaved=async()=>{await refreshOutcomes();await loadBookings();};
 
   const loadBookings = useCallback(
     async ({ silent = false } = {}) => {
@@ -377,11 +480,13 @@ export default function HostBookings() {
             package_id,
             user_id,
             guests,
+            quantity,
+            booking_category,
             note,
             first_name,
             last_name,
-            email,
-            phone,
+            scheduled_start_at,
+            scheduled_end_at,
             total_amount,
             currency,
             payment_status,
@@ -393,6 +498,11 @@ export default function HostBookings() {
             completed_at,
             packages:package_id (
               id,
+              accommodation_id,
+              accommodation_unit_id,
+              offer_id,
+              offer_variant_id,
+              event_id,
               title,
               cover_url,
               location,
@@ -407,8 +517,7 @@ export default function HostBookings() {
               username,
               full_name,
               avatar_url,
-              role,
-              phone
+              role
             )
           `)
           .eq("host_id", profile.id)
@@ -416,7 +525,14 @@ export default function HostBookings() {
 
         if (error) throw error;
 
-        setBookings(data || []);
+        const rows = await Promise.all((data || []).map(async booking => {
+          if (!["approved","confirmed","completed"].includes(booking.status)) return booking;
+          const {data: contacts,error: contactError} = await supabase.rpc("get_booking_guest_contacts",{p_booking_id:booking.id});
+          if (contactError) return {...booking,phone:null,email:null,contactError:true};
+          const contact = Array.isArray(contacts) ? contacts[0] : contacts;
+          return {...booking,phone:contact?.phone,email:contact?.email,contactError:false};
+        }));
+        setBookings(rows);
       } catch (error) {
         console.error(
           "Greška pri učitavanju rezervacija:",
@@ -482,87 +598,16 @@ export default function HostBookings() {
     async (booking, status) => {
       if (!profile?.id || !booking?.id) return;
 
-      const now = new Date().toISOString();
-
-      const payload = {
-        status,
-        updated_at: now,
-        approved_at:
-          status === "approved"
-            ? now
-            : booking.approved_at,
-        rejected_at:
-          status === "rejected"
-            ? now
-            : booking.rejected_at,
-        completed_at:
-          status === "completed"
-            ? now
-            : booking.completed_at,
-      };
-
+      if (booking.status !== "pending" || !["approved","rejected"].includes(status)) return;
       try {
         setUpdatingId(booking.id);
         setMessage("");
         setSuccessMessage("");
 
-        const { error } = await supabase
-          .from("bookings")
-          .update(payload)
-          .eq("id", booking.id)
-          .eq("host_id", profile.id);
-
-        if (error) throw error;
-
-        const notificationTitle =
-          status === "approved"
-            ? "Rezervacija je odobrena"
-            : status === "completed"
-            ? "Rezervacija je završena"
-            : "Rezervacija je odbijena";
-
-        const notificationMessage =
-          status === "approved"
-            ? `Tvoja rezervacija za ${
-                booking.packages?.title || "paket"
-              } je odobrena.`
-            : status === "completed"
-            ? `Rezervacija za ${
-                booking.packages?.title || "paket"
-              } je označena kao završena.`
-            : `Tvoja rezervacija za ${
-                booking.packages?.title || "paket"
-              } je odbijena.`;
-
-        const { error: notificationError } =
-          await supabase.from("notifications").insert({
-            user_id: booking.user_id,
-            from_user_id: profile.id,
-            package_id: booking.package_id,
-            type: `booking_${status}`,
-            title: notificationTitle,
-            message: notificationMessage,
-            is_read: false,
-          });
-
-        if (notificationError) {
-          console.error(
-            "Obaveštenje nije poslato:",
-            notificationError
-          );
-        }
-
-        setBookings((previous) =>
-          previous.map((item) =>
-            item.id === booking.id
-              ? {
-                  ...item,
-                  ...payload,
-                }
-              : item
-          )
-        );
-
+        const {data,error} = await supabase.from("bookings").update({status}).eq("id",booking.id).eq("host_id",profile.id).eq("status","pending").select("id").maybeSingle();
+        if(error) throw error;
+        if(!data) throw new Error("Zahtev više nije na čekanju.");
+        await loadBookings(true);
         setSuccessMessage(
           status === "approved"
             ? "Rezervacija je odobrena i korisnik je obavešten."
@@ -588,7 +633,7 @@ export default function HostBookings() {
         });
       }
     },
-    [profile?.id]
+    [profile?.id, loadBookings]
   );
 
   const counts = useMemo(() => {
@@ -606,9 +651,9 @@ export default function HostBookings() {
           result.completed += 1;
         } else if (status === "cancelled") {
           result.cancelled += 1;
-        } else {
+        } else if (status === "pending") {
           result.pending += 1;
-        }
+        } else if (status in result) { result[status] += 1; }
 
         return result;
       },
@@ -618,46 +663,13 @@ export default function HostBookings() {
         rejected: 0,
         completed: 0,
         cancelled: 0,
+        confirmed:0, expired:0, not_completed:0,
       }
     );
   }, [bookings]);
 
-  const approvedValue = useMemo(
-    () =>
-      bookings.reduce((sum, booking) => {
-        if (
-          String(booking.status || "").toLowerCase() !==
-          "approved"
-        ) {
-          return sum;
-        }
-
-        return sum + getBookingValue(booking);
-      }, 0),
-    [bookings]
-  );
-
-  const pendingValue = useMemo(
-    () =>
-      bookings.reduce((sum, booking) => {
-        const status = String(
-          booking.status || "pending"
-        ).toLowerCase();
-
-        if (
-          status === "approved" ||
-          status === "rejected" ||
-          status === "completed" ||
-          status === "cancelled"
-        ) {
-          return sum;
-        }
-
-        return sum + getBookingValue(booking);
-      }, 0),
-    [bookings]
-  );
-
+  const totalsByStatus=useMemo(()=>{const totals={approved:{},pending:{}};for(const b of bookings){const group=["approved","confirmed"].includes(b.status)?"approved":b.status==="pending"?"pending":null;if(!group||b.total_amount==null)continue;const c=b.currency||"EUR";totals[group][c]=(totals[group][c]||0)+Number(b.total_amount);}return totals;},[bookings]);
+  const displayTotals=group=>Object.entries(totalsByStatus[group]).map(([c,v])=>formatCurrency(v,c)).join(" · ")||"—";
   const approvedGuests = useMemo(
     () =>
       bookings.reduce((sum, booking) => {
@@ -681,12 +693,8 @@ export default function HostBookings() {
         booking.status || "pending"
       ).toLowerCase();
 
-      const normalizedStatus =
-        ["approved", "rejected", "completed", "cancelled"].includes(
-          status
-        )
-          ? status
-          : "pending";
+      const normalizedStatus = status;
+      if(categoryFilter!=="all" && booking.booking_category!==categoryFilter) return false;
 
       if (
         statusFilter !== "all" &&
@@ -753,6 +761,7 @@ export default function HostBookings() {
     searchTerm,
     sortOrder,
     statusFilter,
+    categoryFilter,
   ]);
 
   const tabs = useMemo(
@@ -783,6 +792,8 @@ export default function HostBookings() {
         count: counts.rejected,
       },
       {
+        value:"confirmed",label:"Potvrđene",count:counts.confirmed,
+      },{value:"expired",label:"Istekle",count:counts.expired},{value:"not_completed",label:"Nerealizovane",count:counts.not_completed},{
         value: "cancelled",
         label: "Otkazane",
         count: counts.cancelled,
@@ -831,6 +842,7 @@ export default function HostBookings() {
       <HostBookingsStyles />
 
       <main className="hostBookingsPage">
+        {outcomeError&&<p role="alert">{outcomeError}</p>}
         {successMessage && (
           <div className="hostBookingsSuccessToast">
             <span>
@@ -850,7 +862,7 @@ export default function HostBookings() {
             </span>
 
             <h1>
-              Rezervacije
+              <Localized text="Rezervacije" />
               <br />
               bez čekanja.
             </h1>
@@ -877,7 +889,7 @@ export default function HostBookings() {
                   </strong>
                   <small>
                     Potencijalna vrednost:{" "}
-                    {formatCurrency(pendingValue, "EUR")}
+                    {displayTotals("pending")}
                   </small>
                 </div>
 
@@ -934,7 +946,7 @@ export default function HostBookings() {
               </span>
               <div>
                 <strong>
-                  {formatCurrency(approvedValue, "EUR")}
+                  {displayTotals("approved")}
                 </strong>
                 <small>vrednost odobrenih</small>
               </div>
@@ -963,10 +975,11 @@ export default function HostBookings() {
               onClick={() => void loadBookings()}
             >
               <Icon name="refresh" size={16} />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
+          <HostCheckinScanner onSuccess={loadBookings} />
           <section className="hostBookingsTabs">
             {tabs.map((tab) => (
               <button
@@ -1007,6 +1020,7 @@ export default function HostBookings() {
               )}
             </label>
 
+            <div className="hostBookingsSort"><select aria-label="Kategorija rezervacije" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all"><Localized text="Sve kategorije" /></option><option value="adventure"><Localized text="Avanture" /></option><option value="accommodation"><Localized text="Smeštaj" /></option><option value="service"><Localized text="Usluge" /></option><option value="rental"><Localized text="Oprema" /></option></select></div>
             <div className="hostBookingsSort">
               <Icon name="filter" size={16} />
 
@@ -1017,10 +1031,10 @@ export default function HostBookings() {
                 }
                 aria-label="Sortiraj rezervacije"
               >
-                <option value="newest">Najnovije prvo</option>
-                <option value="oldest">Najstarije prvo</option>
-                <option value="guests">Najviše gostiju</option>
-                <option value="value">Najveća vrednost</option>
+                <option value="newest"><Localized text="Najnovije prvo" /></option>
+                <option value="oldest"><Localized text="Najstarije prvo" /></option>
+                <option value="guests"><Localized text="Najviše gostiju" /></option>
+                <option value="value"><Localized text="Najveća vrednost" /></option>
               </select>
             </div>
 
@@ -1030,9 +1044,9 @@ export default function HostBookings() {
               </span>
 
               <div>
-                <small>Odobrena vrednost</small>
+                <small><Localized text="Odobrena vrednost" /></small>
                 <strong>
-                  {formatCurrency(approvedValue, "EUR")}
+                  {displayTotals("approved")}
                 </strong>
               </div>
             </div>
@@ -1050,7 +1064,7 @@ export default function HostBookings() {
                 type="button"
                 onClick={() => void loadBookings()}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -1078,15 +1092,15 @@ export default function HostBookings() {
                   type="button"
                   onClick={() => {
                     setStatusFilter("all");
-                    setSearchTerm("");
+                    setSearchTerm("");setCategoryFilter("all");
                   }}
                 >
-                  Prikaži sve rezervacije
+                  <Localized text="Prikaži sve rezervacije" />
                   <Icon name="arrowRight" size={16} />
                 </button>
               ) : (
                 <Link to="/dashboard">
-                  Nazad na dashboard
+                  <Localized text="Nazad na dashboard" />
                   <Icon name="arrowRight" size={16} />
                 </Link>
               )}
@@ -1118,7 +1132,7 @@ export default function HostBookings() {
                   "Gost";
 
                 const bookingPhone =
-                  booking.phone || user?.phone || "";
+                  ["approved","confirmed","completed"].includes(booking.status) ? String(booking.phone || "").replace(/[^\d+]/g,"") : "";
 
                 const totalAmount =
                   getBookingValue(booking);
@@ -1132,13 +1146,7 @@ export default function HostBookings() {
                   booking.status || "pending"
                 ).toLowerCase();
 
-                const isPending =
-                  ![
-                    "approved",
-                    "rejected",
-                    "completed",
-                    "cancelled",
-                  ].includes(currentStatus);
+                const isPending = currentStatus === "pending";
 
                 return (
                   <article
@@ -1172,14 +1180,14 @@ export default function HostBookings() {
                       <div className="hostBookingImageBottom">
                         <span>
                           <Icon name="calendar" size={14} />
-                          {pack?.start_date
-                            ? formatDate(pack.start_date)
+                          {booking.scheduled_start_at
+                            ? new Date(booking.scheduled_start_at).toLocaleString("sr-RS") + (booking.scheduled_end_at ? " – " + new Date(booking.scheduled_end_at).toLocaleString("sr-RS") : "")
                             : "Termin paketa"}
                         </span>
 
                         <span>
                           <Icon name="users" size={14} />
-                          {booking.guests || 1}{" "}
+                          {booking.guests || 1} {booking.booking_category !== "adventure" && booking.booking_category && <small style={{display:"block"}}>{bookingCategoryLabel(booking.booking_category)} · Količina: {booking.quantity ?? 1}</small>}{" "}
                           {Number(booking.guests || 1) === 1
                             ? "gost"
                             : "gostiju"}
@@ -1268,24 +1276,25 @@ export default function HostBookings() {
 
                       <div className="hostBookingContact">
                         <div>
-                          <span>Kontakt</span>
+                          <span><Localized text="Kontakt" /></span>
                           <strong>
-                            Javi se gostu ako treba dodatna potvrda.
+                            {["approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta je otključan." : "Kontakt se otključava nakon odobrenja."}
                           </strong>
                         </div>
 
                         <div className="hostBookingContactLinks">
+                          {["approved","confirmed","completed"].includes(currentStatus) && !bookingPhone && !booking.email && <span>{booking.contactError ? "Kontakt trenutno nije moguće učitati." : "Kontakt nije dostupan."}</span>}
                           {bookingPhone && (
                             <a href={`tel:${bookingPhone}`}>
                               <Icon name="phone" size={15} />
-                              {bookingPhone}
+                              Pozovi · {bookingPhone}
                             </a>
                           )}
 
-                          {booking.email && (
+                          {["approved","confirmed","completed"].includes(currentStatus) && booking.email && (
                             <a href={`mailto:${booking.email}`}>
                               <Icon name="mail" size={15} />
-                              {booking.email}
+                              Pošalji email · {booking.email}
                             </a>
                           )}
                         </div>
@@ -1334,6 +1343,14 @@ export default function HostBookings() {
                         </div>
                       )}
 
+                      {disputeError&&<p role="alert">{disputeError}</p>}
+                      {bookingDisputes.filter(d=>d.booking_id===booking.id).map(d=><section key={d.dispute_id} style={{border:"1px solid #d8c5a0",borderRadius:14,padding:16,margin:"12px 0"}}>
+                        <strong>{d.status==="resolved"?"Spor je rešen":"Rezervacija pod proverom"}</strong>
+                        <p>{d.dispute_type==="conflicting_outcomes"?"Odgovori o realizaciji se razlikuju.":d.dispute_type==="missing_confirmation"?"Nedostaje potvrda realizacije.":"Rezervacija zahteva dodatnu proveru."}</p>
+                        <p>{d.status==="open"?"Čeka administratorsku proveru":d.status==="under_review"?"Administrator pregleda slučaj":d.status==="resolved"?(d.resolution==="completed"?"Konačna odluka: avantura je realizovana.":d.resolution==="not_completed"?"Konačna odluka: avantura nije realizovana.":"Konačna odluka je evidentirana."):"Status: "+d.status}</p>
+                        {d.status!=="resolved"&&<p>Konačan obračun provizije čeka rešavanje spora.</p>}
+                      </section>)}
+                      {pendingOutcomes.includes(booking.id)&&!bookingDisputes.some(d=>d.booking_id===booking.id&&["open","under_review"].includes(d.status))&&<BookingOutcome key={booking.id} bookingId={booking.id} onSaved={outcomeSaved}/>}
                       <div
                         className={`hostBookingFooter ${
                           isPending ? "stickyActions" : ""
@@ -1347,12 +1364,12 @@ export default function HostBookings() {
                             </Link>
                           )}
 
-                          {pack && (
+                          {bookingOfferPath(pack, booking.booking_category) && (
                             <Link
-                              to={`/package/${pack.id}`}
+                              to={bookingOfferPath(pack, booking.booking_category)}
                             >
                               <Icon name="package" size={15} />
-                              Otvori paket
+                              <Localized text="Otvori ponudu" />
                             </Link>
                           )}
                         </div>
@@ -1392,31 +1409,12 @@ export default function HostBookings() {
                                 }
                               >
                                 <Icon name="x" size={16} />
-                                Odbij
+                                <Localized text="Odbij" />
                               </button>
                             </>
                           )}
 
-                          {currentStatus ===
-                            "approved" && (
-                            <button
-                              type="button"
-                              className="complete"
-                              disabled={isUpdating}
-                              onClick={() =>
-                                setConfirmState({
-                                  action: "completed",
-                                  booking,
-                                })
-                              }
-                            >
-                              <Icon
-                                name="check"
-                                size={16}
-                              />
-                              Označi kao završeno
-                            </button>
-                          )}
+                          
                         </div>
                       </div>
                     </div>
@@ -3071,6 +3069,8 @@ function HostBookingsStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .hostBookingsPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .hostBookingsPage .hostBookingsHero{border-radius:22px!important}body .hostBookingsPage .hostBookingsHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .hostBookingsPage .hostBookingsHero h1{overflow-wrap:anywhere}body .hostBookingsPage .hostBookingCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .hostBookingsPage .hostBookingBody{min-width:0!important}body .hostBookingsPage .hostBookingBody h2,body .hostBookingsPage .hostBookingBody h3{color:#153d3c!important;overflow-wrap:anywhere}body .hostBookingsPage .hostBookingActions .approve{background:#087e82!important;color:white!important;min-height:44px!important}@media(max-width:760px){body .hostBookingsPage{padding-inline:12px!important}body .hostBookingsPage .hostBookingsHero{border-radius:16px!important}body .hostBookingsPage .hostBookingsHero h1{font-size:32px!important}body .hostBookingsPage .hostBookingsList{grid-template-columns:minmax(0,1fr)!important}body .hostBookingsPage .hostBookingCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }

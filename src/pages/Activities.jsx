@@ -1,4 +1,5 @@
 import React from "react";
+import {useLanguage} from "../i18n";
 
 const activities = [
   "🥾 Hiking",
@@ -16,24 +17,27 @@ const activities = [
 ];
 
 export default function Activities() {
+ const {language}=useLanguage();
+ const index=language==="sr"?0:language==="de"?2:1;
+ const names=[["Planinarenje","Hiking","Wandern"],["Kampovanje","Camping","Camping"],["Rafting","Rafting","Rafting"],["Biciklizam","Cycling","Radfahren"],["Trčanje","Running","Laufen"],["Košarka","Basketball","Basketball"],["Tenis","Tennis","Tennis"],["Pecanje","Fishing","Angeln"],["Kvad","Quad","Quadfahren"],["Paraglajding","Paragliding","Gleitschirmfliegen"],["Skijanje","Skiing","Skifahren"],["Vožnja čamcem","Boat rides","Bootsfahrten"]];
   return (
     <main style={styles.page}>
       <div style={styles.hero}>
         <p style={styles.kicker}>MeetOutdoors</p>
 
         <h1 style={styles.title}>
-          Explore Outdoor Activities
+          {["Istraži aktivnosti u prirodi","Explore outdoor activities","Entdecke Outdoor-Aktivitäten"][index]}
         </h1>
 
         <p style={styles.subtitle}>
-          Discover adventures, sports and outdoor experiences.
+          {["Otkrij avanture, sportove i doživljaje u prirodi.","Discover adventures, sports and outdoor experiences.","Entdecke Abenteuer, Sport und Naturerlebnisse."][index]}
         </p>
       </div>
 
       <div style={styles.grid}>
-        {activities.map((activity) => (
+        {activities.map((activity,i) => (
           <div key={activity} style={styles.card}>
-            {activity}
+            {activity.split(" ")[0]} {names[i][index]}
           </div>
         ))}
       </div>

@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -627,7 +628,7 @@ export default function UserProfile() {
                   name="refresh"
                   size={16}
                 />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/">
@@ -635,7 +636,7 @@ export default function UserProfile() {
                   name="arrowLeft"
                   size={16}
                 />
-                Početna
+                <Localized text="Početna" />
               </Link>
             </div>
           </div>
@@ -697,8 +698,7 @@ export default function UserProfile() {
             <h1>{displayName}</h1>
 
             <p>
-              Outdoor profil sa stvarno posećenim mestima, GPS check-inovima,
-              fotografijama i sačuvanim lokacijama.
+              Svako mesto ima priču. Ovo je moja mapa uspomena.
             </p>
           </div>
 
@@ -2427,6 +2427,8 @@ function UserProfileStyles() {
         }
       }
 
-    `}</style>
+    
+body .userPassportPage{background:#f8faf8!important;padding-top:100px!important;color:#153d3c!important}body .userPassportPage .userPassportHero{min-height:440px!important;border-radius:24px!important}body .userPassportPage .userPassportHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(40px,7vw,86px)!important;color:white!important}body .userPassportPage .userPassportIdentityCard{background:white!important;border:1px solid #dce5e1!important;padding:26px!important;border-radius:22px!important}body .userPassportPage .userPassportAvatarWrap{width:110px!important;height:110px!important;flex-shrink:0!important}body .userPassportPage .userPassportAvatar{width:100%!important;height:100%!important;object-fit:cover}body .userPassportPage .userPassportIdentityCopy h2{font-family:Georgia,serif!important;font-size:32px!important;color:#153d3c!important}body .userPassportPage .userPassportStats article,body .userPassportPage .userPassportPanel,body .userPassportPage .timelineSection{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important}body .userPassportPage .userPassportStats strong{color:#087e82!important;font-size:30px!important}body .userPassportPage .panelHeader h3{font-family:Georgia,serif!important;font-size:28px!important;color:#153d3c!important}body .userPassportPage .userPassportSectionLabel{color:#087e82!important}body .userPassportPage .userPassportEdit{background:#153d3c!important;color:white!important}body .userPassportPage .activityChips span{background:#eaf5f2!important;color:#087e82!important}body .userPassportPage .userPassportGallery button{border-radius:16px!important;overflow:hidden} @media(max-width:760px){body .userPassportPage{padding-top:76px!important}body .userPassportPage .userPassportHero{min-height:300px!important;border-radius:18px!important}body .userPassportPage .userPassportIdentityCard{padding:18px!important}body .userPassportPage .userPassportAvatarWrap{width:76px!important;height:76px!important}body .userPassportPage .userPassportIdentityCopy h2{font-size:24px!important;overflow-wrap:anywhere}body .userPassportPage .userPassportStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}body .userPassportPage .userPassportStats strong{font-size:24px!important}body .userPassportPage .panelHeader h3{font-size:24px!important}}
+`}</style>
   );
 }

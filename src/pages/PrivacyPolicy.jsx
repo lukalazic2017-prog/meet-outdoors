@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
 
             <section><h2>6. Javni profil i javne ponude</h2><p>Podaci koje korisnik ili domaćin objavi na javnom profilu ili javnoj ponudi mogu biti dostupni drugim korisnicima i posetiocima. Domaćin može dobrovoljno objaviti kontakt i javnu lokaciju; preciznost prikaza lokacije zavisi od podataka koje domaćin unese.</p></section>
 
-            <section><h2>7. Direktan kontakt sa domaćinom</h2><p>MeetOutdoors omogućava otkrivanje domaćina i njihovih ponuda. Kada domaćin objavi kontakt podatke, korisnik može izabrati da ga kontaktira direktno putem dostupnog kanala. MeetOutdoors trenutno ne obrađuje rezervacije niti plaćanja između korisnika i domaćina.</p></section>
+            <section><h2>7. Rezervacije i privatni kontakti</h2><p>MeetOutdoors obrađuje podatke potrebne za zahteve za rezervaciju, termine, cenu, status, potvrdu realizacije, check-in i rešavanje sporova. Privatni kontakt podaci dele se sa ovlašćenim učesnicima nakon odobrenja rezervacije. Ovlašćena administracija može pristupiti potrebnim podacima radi rešavanja sporova i zaštite korisnika. Platforma evidentira provizije, fakture i uplate domaćina, ali ne obrađuje direktna plaćanja usluge između korisnika i domaćina.</p></section>
 
             <section><h2>8. Adventure Agent</h2><p>Adventure Agent može obrađivati tekst zahteva korisnika radi pružanja outdoor informacija i pronalaženja relevantnih MeetOutdoors domaćina. Ako ne postoji odgovarajući domaćin, zahtev se ne prosleđuje domaćinima bez potvrde korisnika. Kada korisnik potvrdi aktiviranje relevantnih domaćina, podaci potrebni za taj tok mogu biti obrađeni i prosleđeni u meri potrebnoj za funkciju.</p></section>
 

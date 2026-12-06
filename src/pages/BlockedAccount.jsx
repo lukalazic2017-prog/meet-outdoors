@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React from "react";
 import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -198,7 +199,7 @@ export default function BlockedAccount() {
               size={17}
             />
 
-            Odjavi se
+            <Localized text="Odjavi se" />
           </button>
         </section>
       </main>

@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React from "react";
 import { Link } from "react-router-dom";
 
@@ -11,10 +12,10 @@ export default function DeleteAccount() {
         <p className="lead">MeetOutdoors korisnik može trajno obrisati svoj nalog direktno iz aplikacije ili poslati zahtev emailom.</p>
 
         <div className="steps">
-          <div><b>1</b><p><strong>Prijavi se</strong><span>Otvori svoj MeetOutdoors profil.</span></p></div>
+          <div><b>1</b><p><strong><Localized text="Prijavi se" /></strong><span>Otvori svoj MeetOutdoors profil.</span></p></div>
           <div><b>2</b><p><strong>Otvori „Uredi profil”</strong><span>Na dnu stranice pronađi „Opasnu zonu”.</span></p></div>
           <div><b>3</b><p><strong>Izaberi „Obriši nalog”</strong><span>Unesi „OBRIŠI” kada aplikacija zatraži potvrdu.</span></p></div>
-          <div><b>4</b><p><strong>Potvrdi</strong><span>Nalog se trajno briše i bićeš odjavljen.</span></p></div>
+          <div><b>4</b><p><strong><Localized text="Potvrdi" /></strong><span>Nalog se trajno briše i bićeš odjavljen.</span></p></div>
         </div>
 
         <div className="request">

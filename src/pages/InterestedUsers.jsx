@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -268,7 +269,7 @@ export default function InterestedUsers() {
                   name="refresh"
                   size={16}
                 />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/events">
@@ -404,7 +405,7 @@ export default function InterestedUsers() {
                 name="refresh"
                 size={16}
               />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -423,7 +424,7 @@ export default function InterestedUsers() {
                 type="button"
                 onClick={loadInterestedUsers}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -1267,6 +1268,8 @@ function InterestedUsersStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .interestedUsersPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .interestedUsersPage .interestedUsersHero{border-radius:22px!important}body .interestedUsersPage .interestedUsersHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .interestedUsersPage .interestedUsersHero h1{overflow-wrap:anywhere}body .interestedUsersPage .interestedUserCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .interestedUsersPage .interestedUserBody{min-width:0!important}body .interestedUsersPage .interestedUserBody h2,body .interestedUsersPage .interestedUserBody h3{color:#153d3c!important;overflow-wrap:anywhere}@media(max-width:760px){body .interestedUsersPage{padding-inline:12px!important}body .interestedUsersPage .interestedUsersHero{border-radius:16px!important}body .interestedUsersPage .interestedUsersHero h1{font-size:32px!important}body .interestedUsersPage .interestedUsersGrid{grid-template-columns:minmax(0,1fr)!important}body .interestedUsersPage .interestedUserCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }

@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -281,7 +282,7 @@ function ReasonModal({
             className="secondary"
             onClick={onClose}
           >
-            Otkaži
+            <Localized text="Otkaži" />
           </button>
 
           <button
@@ -296,6 +297,169 @@ function ReasonModal({
       </section>
     </div>
   );
+}
+
+function AdminReviews() {
+  const [filter, setFilter] = useState("all");
+  const [offset, setOffset] = useState(0);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [action, setAction] = useState(null);
+  const [reason, setReason] = useState("");
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    supabase.rpc("admin_get_package_reviews", {p_status:filter,p_limit:50,p_offset:offset}).then(({data,error}) => {
+      if (!active) return;
+      if (error) throw error;
+      setRows(data || []);
+    }).catch(e => {if(active){setRows([]);setError(e.message || "Greška pri učitavanju.");}}).finally(() => {if(active)setLoading(false);});
+    return () => {active=false;};
+  }, [filter,offset,revision]);
+  function choose(row,target) {
+    setReason("");
+    setError("");
+    setAction({id:row.id,target,status:(target==="review"?row.moderation_status:row.host_reply_status)==="hidden"?"published":"hidden"});
+  }
+  async function moderate(e) {
+    e.preventDefault();
+    if (!action || busy || reason.trim().length<10) return;
+    setBusy(true);
+    setError("");
+    try {
+      const {error} = await supabase.rpc(action.target==="review"?"admin_moderate_package_review":"admin_moderate_host_reply",{p_review_id:action.id,p_status:action.status,p_reason:reason.trim()});
+      if(error) throw error;
+      setAction(null);
+      setRevision(n=>n+1);
+    } catch(e) {setError(e.message || "Izmena nije sačuvana.");}
+    finally {setBusy(false);}
+  }
+  return <section className="adminReviewsPanel">
+    <style>{`.adminReviewsPanel{display:grid;gap:16px}.adminReviewsPanel article,.adminReviewsPanel form{background:white;border:1px solid #dce5e1;border-radius:16px;padding:18px;display:grid;gap:12px;min-width:0}.adminReviewsPanel p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.adminReviewsPanel button,.adminReviewsPanel select{padding:10px 14px;border:1px solid #ccd9d4;border-radius:9px;background:#f5faf8;color:#153d3c;cursor:pointer;font:inherit}.adminReviewsPanel button:disabled{opacity:.5;cursor:not-allowed}.adminReviewsPanel textarea{width:100%;min-height:100px;padding:12px;border:1px solid #ccd9d4;border-radius:10px;font:inherit}.adminReviewsPanel .reviewActions{display:flex;flex-wrap:wrap;gap:8px}.adminReviewsPanel details{padding:10px;background:#f5f8f6;border-radius:8px}.adminReviewsPanel details p{margin:8px 0}.adminReviewsPanel [role=alert]{color:#a33b32}`}</style>
+    <div className="reviewActions"><label>Filter: <select value={filter} disabled={busy||!!action} onChange={e=>{setFilter(e.target.value);setOffset(0);}}><option value="all">Sve recenzije</option><option value="published">Objavljene</option><option value="hidden">Skrivene</option><option value="hidden_reply">Skriveni odgovori</option></select></label><button disabled={busy||!!action} onClick={()=>setRevision(n=>n+1)}>Osveži recenzije</button></div>
+    {error && <p role="alert">{error}</p>}
+    {action && <form onSubmit={moderate}><strong>{action.status==="hidden"?"Sakrij":"Ponovo objavi"} {action.target==="review"?"recenziju":"odgovor"} #{action.id}</strong><label>Obrazloženje (10–2000 karaktera)<textarea value={reason} maxLength={2000} minLength={10} required disabled={busy} onChange={e=>setReason(e.target.value)}/></label><div className="reviewActions"><button type="submit" disabled={busy||reason.trim().length<10}>{busy?"Čuvanje...":"Potvrdi odluku"}</button><button type="button" disabled={busy} onClick={()=>setAction(null)}><Localized text="Otkaži" /></button></div></form>}
+    {loading ? <p role="status">Učitavanje...</p> : <>
+      {!rows.length && <p>Nema recenzija na ovoj stranici.</p>}
+      {rows.map(r=><article key={r.id}><strong>#{r.id} · {r.user_name||r.user_username||"Korisnik"} → {r.host_name||r.host_username||"Domaćin"}</strong><span style={{color:"#a16b13"}}>{r.rating}/5 ★ · {r.is_verified?"Verifikovana":"Nije verifikovana"}</span><small>{formatDate(r.created_at)} · {r.moderation_status==="hidden"?"Skrivena":"Objavljena"}</small><p>{r.review||"Bez komentara"}</p>{r.host_reply && <div><strong>Odgovor domaćina · {r.host_reply_status==="hidden"?"Skriven":"Objavljen"}</strong><p>{r.host_reply}</p></div>}<div className="reviewActions"><button disabled={busy||!!action} onClick={()=>choose(r,"review")}>{r.moderation_status==="hidden"?"Objavi recenziju":"Sakrij recenziju"}</button>{r.host_reply && <button disabled={busy||!!action} onClick={()=>choose(r,"host_reply")}>{r.host_reply_status==="hidden"?"Objavi odgovor":"Sakrij odgovor"}</button>}</div><details><summary>Istorija moderacije ({(r.moderation_history||[]).length})</summary>{(r.moderation_history||[]).map((h,i)=><div key={i}><small>{formatDate(h.created_at)} · {h.target==="review"?"Recenzija":"Odgovor"} · {h.previous_status} → {h.new_status} · Admin: {h.admin_id}</small><p>{h.reason}</p></div>)}</details></article>)}
+      <div className="reviewActions"><button disabled={offset===0||busy||!!action} onClick={()=>setOffset(n=>Math.max(0,n-50))}>Prethodna</button><span>Strana {offset/50+1}</span><button disabled={rows.length<50||busy||!!action} onClick={()=>setOffset(n=>n+50)}>Sledeća</button></div>
+    </>}
+  </section>;
+}
+
+function AdminDisputes() {
+  const [rows,setRows]=useState([]);
+  const [details,setDetails]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [resolution,setResolution]=useState("");
+  const [notes,setNotes]=useState("");
+  const [filter,setFilter]=useState("active");
+  const rpc = useCallback(async (name,args)=>{const {data,error}=await supabase.rpc(name,args);if(error)throw error;return data;},[]);
+  const load = useCallback(async ()=>{setRows(await rpc("admin_get_booking_disputes") || []);},[rpc]);
+  const run = useCallback(async (fn)=>{setBusy(true);setError("");setNotice("");try{await fn();}catch(e){setError(e.message || "Operacija nije uspela.");}finally{setBusy(false);}},[]);
+  useEffect(()=>{run(load);},[run,load]);
+  const btn={padding:"10px 14px",background:"#153d3c",color:"white",border:0,borderRadius:8};
+  const status=s=>({open:"Otvoren",under_review:"U obradi",resolved:"Rešen",completed:"Realizovano",not_completed:"Nije realizovano"})[s] || s || "—";
+  const date=v=>v?new Date(v).toLocaleString("sr-RS"):"—";
+  return <section style={{padding:"16px 0",color:"#153d3c"}}>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+      <label>Prikaz <select value={filter} onChange={e=>setFilter(e.target.value)}><option value="active">Aktivni sporovi</option><option value="resolved">Rešeni</option><option value="all">Svi</option></select></label>
+      <button style={btn} disabled={busy} onClick={()=>run(load)}><Localized text="Osveži" /></button>
+    </div>
+    {error && <p role="alert" style={{color:"#a12424"}}>{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {busy && <p><Localized text="Učitavanje…" /></p>}
+    {rows.filter(i=>filter==="all" || (filter==="resolved"?i.dispute_status==="resolved":i.dispute_status!=="resolved")).map(i=><article key={i.dispute_id} style={{background:"white",border:"1px solid #dce5e1",borderRadius:14,padding:16,marginTop:12}}>
+      <h3>{i.host_name || i.host_username} / {i.user_name || i.user_username}</h3>
+      <p>{status(i.dispute_status)} · {i.dispute_type} · {i.total_amount} {i.currency}</p>
+      <p>Termin: {date(i.scheduled_start_at)} – {date(i.scheduled_end_at)}</p>
+      <p>Domaćin: {status(i.host_outcome)} · Korisnik: {status(i.user_outcome)} · QR: {date(i.qr_checked_in_at)}</p>
+      <button style={btn} disabled={busy} onClick={()=>{setDetails(null);setNotes("");setResolution("");run(async()=>setDetails(await rpc("admin_get_booking_dispute_details",{p_dispute_id:i.dispute_id})));}}>Detalji spora i kontakti</button>
+      {i.dispute_status!=="resolved" && i.dispute_status!=="under_review" && <button style={btn} disabled={busy} onClick={()=>run(async()=>{await rpc("admin_start_booking_dispute_review",{p_dispute_id:i.dispute_id});await load();setNotice("Spor je preuzet u obradu.");})}>Preuzmi u obradu</button>}
+      {details?.dispute?.id===i.dispute_id && <div style={{marginTop:12,padding:12,background:"#eff7f4",borderRadius:10}}>
+        <button type="button" onClick={()=>setDetails(null)}>Zatvori detalje</button>
+        {[["Domaćin",details.host],["Korisnik",details.user]].map(([label,p])=><div key={label}><h4>{label}: {p?.full_name || p?.username}</h4><p>Telefon: {p?.phone || "—"} {p?.booking_phone || ""}</p>{p?.email && <p>Email: {p.email}</p>}<p>Izjava: {status(p?.outcome)} · {p?.reason || "Bez obrazloženja"}</p><p>Potvrđeno: {date(p?.confirmed_at)}</p></div>)}
+        <p>QR verifikovan: {details.checkin?.verified?"Da":"Ne"}</p>
+        {i.dispute_status==="resolved" && <p>Odluka: {status(details.dispute.resolution)} · {details.dispute.admin_notes}</p>}
+        {i.dispute_status==="under_review" && <form style={{display:"grid",gap:10}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete konačnu odluku o sporu?"))return;run(async()=>{await rpc("admin_resolve_booking_dispute",{p_dispute_id:i.dispute_id,p_resolution:resolution,p_admin_notes:notes.trim()});setDetails(null);await load();setNotice("Spor je rešen.");});}}>
+          <label>Odluka <select required value={resolution} onChange={e=>setResolution(e.target.value)}><option value="">Izaberite odluku</option><option value="completed">Realizovano</option><option value="not_completed">Nije realizovano</option></select></label>
+          <label>Obrazloženje (20–5000 karaktera)<textarea style={{display:"block",width:"100%",boxSizing:"border-box"}} required minLength={20} maxLength={5000} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+          <button style={btn} disabled={busy || !resolution || notes.trim().length<20}>Reši spor</button>
+        </form>}
+      </div>}
+    </article>)}
+    {!busy && !rows.filter(i=>filter==="all" || (filter==="resolved"?i.dispute_status==="resolved":i.dispute_status!=="resolved")).length && <p>Nema sporova za izabrani prikaz.</p>}
+  </section>;
+}
+
+function AdminFinances() {
+  const [rows,setRows]=useState([]);
+  const [filter,setFilter]=useState("all"),[currencyFilter,setCurrencyFilter]=useState("all"),[search,setSearch]=useState("");
+  const labels={draft:"Nacrt",issued:"Izdata",paid:"Plaćena",overdue:"Dospela",partially_paid:"Delimično plaćena",cancelled:"Otkazana"};
+  const visible=rows.filter(i=>(filter==="all"||i.status===filter)&&(currencyFilter==="all"||i.currency===currencyFilter)&&[i.host_name,i.username,i.invoice_number,i.billing_month].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase())));
+  const totals={};for(const i of visible){if(["draft","cancelled"].includes(i.status))continue;const t=totals[i.currency]||(totals[i.currency]={commission:0,paid:0,remaining:0});t.commission+=Number(i.total_commission||0);t.paid+=Number(i.paid_amount||0);t.remaining+=Number(i.remaining_amount||0);}
+  const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+  const [selected,setSelected]=useState(null);
+  const [number,setNumber]=useState("");
+  const [amount,setAmount]=useState("");
+  const [reference,setReference]=useState("");
+  const [notes,setNotes]=useState("");
+  const load = useCallback(async ()=>{
+    const {data,error}=await supabase.rpc("admin_get_host_invoices");
+    if(error) throw error;
+    setRows(data || []);
+  },[]);
+  const run = useCallback(async (action,message)=>{
+    setBusy(true);setError("");setNotice("");
+    try {await action();setNotice(message);await load();}
+    catch(e){setError(e.message || "Operacija nije uspela.");}
+    finally{setBusy(false);}
+  },[load]);
+  useEffect(()=>{run(async()=>{},"");},[run]);
+  async function rpc(name,args){const {error}=await supabase.rpc(name,args);if(error)throw error;}
+  const money=(v,c)=>Number(v || 0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" "+c;
+  const buttonStyle={padding:"10px 14px",borderRadius:8,border:"1px solid #b7ceca",background:"#153d3c",color:"white",cursor:"pointer"};
+  const inputStyle={padding:10,border:"1px solid #b7ceca",borderRadius:8,width:"100%",boxSizing:"border-box"};
+  return <section style={{padding:"16px 0",color:"#153d3c"}}><div style={{background:"#153d3c",color:"white",padding:22,borderRadius:18,marginBottom:16}}><small><Localized text="FINANSIJSKA ADMINISTRACIJA" /></small><h2 style={{margin:"8px 0"}}><Localized text="Fakture i naplata provizije" /></h2><p>Generisanje obračuna, izdavanje faktura i evidencija uplata.</p></div>
+    <form style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}} onSubmit={e=>{e.preventDefault();if(window.confirm("Generisati fakture za "+month+"?"))run(()=>rpc("admin_generate_host_invoices",{p_month:month+"-01"}),"Fakture su generisane.");}}>
+      <label>Obračunski mesec<input style={inputStyle} type="month" required value={month} onChange={e=>setMonth(e.target.value)}/></label>
+      <button style={buttonStyle} disabled={busy}><Localized text="Generiši fakture" /></button>
+      <button style={buttonStyle} type="button" disabled={busy} onClick={()=>run(async()=>{},"")}><Localized text="Osveži" /></button>
+    </form>
+    {error && <p role="alert" style={{color:"#a12424"}}>{error}</p>}
+    {notice && <p role="status">{notice}</p>}
+    {busy && <p><Localized text="Učitavanje…" /></p>}
+    <div style={{display:"flex",flexWrap:"wrap",gap:10,marginTop:16}}><input aria-label="Pretraga faktura" placeholder="Domaćin, broj fakture, mesec…" value={search} onChange={e=>setSearch(e.target.value)} style={{...inputStyle,flex:"1 1 220px",width:"auto"}}/><select aria-label="Status fakture" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all"><Localized text="Svi statusi" /></option>{Object.entries(labels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select aria-label="Valuta" value={currencyFilter} onChange={e=>setCurrencyFilter(e.target.value)}><option value="all"><Localized text="Sve valute" /></option><option>EUR</option><option>RSD</option></select></div><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,220px),1fr))",gap:12,marginTop:16}}>{Object.entries(totals).map(([c,t])=><article key={c} style={{background:"#f2f6f3",borderRadius:14,padding:16}}><strong>{c} · Izdati obračuni</strong><p>Provizija: {money(t.commission,c)}</p><p>Uplaćeno: {money(t.paid,c)}</p><h3>Preostalo: {money(t.remaining,c)}</h3></article>)}</div>{!busy && !visible.length && <p><Localized text="Nema faktura za izabrani prikaz." /></p>}
+    <div style={{display:"grid",gap:12,marginTop:16}}>
+      {visible.map(i=><article key={i.invoice_id} style={{border:"1px solid #dce5e1",borderRadius:14,padding:16,background:"white"}}>
+        <h3>{i.host_name || i.username} · {i.billing_month?.slice(0,7)}</h3>
+        <p>{i.invoice_number || "Nacrt"} · <strong style={{background:i.status==="overdue"?"#f9e2d9":"#e2ebe5",padding:"5px 9px",borderRadius:20}}>{labels[i.status]||i.status}</strong></p>
+        <p>Promet: {money(i.total_booking_amount,i.currency)} · Provizija: {money(i.total_commission,i.currency)}</p>
+        <p>Uplaćeno: {money(i.paid_amount,i.currency)} · Preostalo: {money(i.remaining_amount,i.currency)}</p>
+        <p>Rok uplate: {i.due_date || "—"}</p>
+        {i.status==="draft" && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"issue"});setNumber("");}}><Localized text="Izdaj fakturu" /></button>}
+        {i.status!=="draft" && i.status!=="cancelled" && Number(i.remaining_amount)>0 && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"payment"});setAmount(String(i.remaining_amount));setReference("");setNotes("");}}><Localized text="Evidentiraj uplatu" /></button>}
+        {selected?.invoice_id===i.invoice_id && <form style={{display:"grid",gap:8,marginTop:12}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete ovu finansijsku operaciju?"))return;run(async()=>{if(selected.mode==="issue"){await rpc("admin_issue_host_invoice",{p_invoice_id:i.invoice_id,p_invoice_number:number.trim()});}else{await rpc("admin_record_invoice_payment",{p_invoice_id:i.invoice_id,p_amount:Number(amount),p_payment_reference:reference.trim(),p_notes:notes.trim() || null});}setSelected(null);},"Operacija uspešno sačuvana.");}}>
+          {selected.mode==="issue"?<label>Broj fakture<input style={inputStyle} required value={number} onChange={e=>setNumber(e.target.value)}/></label>:<>
+            <label>Iznos ({i.currency})<input style={inputStyle} type="number" min="0.01" max={i.remaining_amount} step="0.01" required value={amount} onChange={e=>setAmount(e.target.value)}/></label>
+            <label>Poziv na broj / referenca uplate<input style={inputStyle} required value={reference} onChange={e=>setReference(e.target.value)}/></label>
+            <label><Localized text="Napomena" /><input style={inputStyle} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
+          </>}
+          <button style={buttonStyle} disabled={busy || (selected.mode==="issue"?!number.trim():!reference.trim() || !(Number(amount)>0) || Number(amount)>Number(i.remaining_amount))}><Localized text="Potvrdi" /></button>
+          <button type="button" disabled={busy} onClick={()=>setSelected(null)}><Localized text="Odustani" /></button>
+        </form>}
+      </article>)}
+    </div>
+  </section>;
 }
 
 export default function AdminExplore() {
@@ -1536,6 +1700,9 @@ export default function AdminExplore() {
   }
 
   const tabs = [
+    {id:"disputes",label:"Sporovi",icon:"alert",eyebrow:"REZERVACIJE",title:"Upravljanje sporovima"},
+    {id:"finances",label:"Finansije",icon:"grid",eyebrow:"FINANSIJE",title:"Fakture i uplate"},
+    {id:"reviews",label:"Recenzije",icon:"log",eyebrow:"MODERACIJA RECENZIJA",title:"Verifikovane recenzije"},
     {
       id: "overview",
       label: "Pregled",
@@ -1714,9 +1881,7 @@ export default function AdminExplore() {
             </span>
 
             <h1>
-              Sve vidiš.
-              <br />
-              Ništa ne prolazi neprimećeno.
+              Kontrolni centar.
             </h1>
 
             <p>
@@ -1943,7 +2108,7 @@ export default function AdminExplore() {
                     <button type="button" onClick={() => setActiveTab("allplaces")}>
                       <span><Icon name="pin" size={19} /></span>
                       <strong>{places.length}</strong>
-                      <small>Lokacija</small>
+                      <small><Localized text="Lokacija" /></small>
                     </button>
                     <button type="button" onClick={() => setActiveTab("photos")}>
                       <span><Icon name="camera" size={19} /></span>
@@ -2430,6 +2595,10 @@ export default function AdminExplore() {
               </div>
             )}
 
+            {activeTab === "reviews" && <AdminReviews />}
+            {activeTab === "finances" && <AdminFinances />}
+            {activeTab === "disputes" && <AdminDisputes />}
+
             {activeTab === "allplaces" && (
               <div className="adminEntityGrid wide">
                 {filteredPlaces.length === 0 ? (
@@ -2774,7 +2943,7 @@ function SuspendModal({
 
         <footer>
           <button type="button" className="secondary" onClick={onClose}>
-            Otkaži
+            <Localized text="Otkaži" />
           </button>
           <button
             type="button"
@@ -2823,7 +2992,7 @@ function AccountCard({
 
       <div className="adminAccountMeta">
         <article><span>Uloga</span><strong>{host ? "Host" : "User"}</strong></article>
-        <article><span>Lokacija</span><strong>{[account.city, account.country].filter(Boolean).join(" · ") || "—"}</strong></article>
+        <article><span><Localized text="Lokacija" /></span><strong>{[account.city, account.country].filter(Boolean).join(" · ") || "—"}</strong></article>
         <article><span>Kreiran</span><strong>{formatDate(account.created_at)}</strong></article>
         <article><span>Status</span><strong>{account.account_status || "active"}</strong></article>
       </div>
@@ -2886,8 +3055,8 @@ function EventAdminCard({ event, working, onToggle }) {
         <UserBadge user={event.host} />
         <div className="adminContentMeta">
           <article><span>Početak</span><strong>{formatDate(event.start_date)}</strong></article>
-          <article><span>Kapacitet</span><strong>{event.capacity ?? "—"}</strong></article>
-          <article><span>Cena</span><strong>{event.price != null ? `${event.price}` : "—"}</strong></article>
+          <article><span><Localized text="Kapacitet" /></span><strong>{event.capacity ?? "—"}</strong></article>
+          <article><span><Localized text="Cena" /></span><strong>{event.price != null ? `${event.price}` : "—"}</strong></article>
         </div>
         <footer>
           <button type="button" className={event.is_active ? "reject" : "approve"} disabled={working} onClick={onToggle}>
@@ -2917,8 +3086,8 @@ function PackageAdminCard({ item, working, onToggle }) {
         <UserBadge user={item.host} />
         <div className="adminContentMeta">
           <article><span>Aktivnost</span><strong>{String(item.activity || "—")}</strong></article>
-          <article><span>Kapacitet</span><strong>{item.capacity ?? "—"}</strong></article>
-          <article><span>Cena</span><strong>{item.price != null ? `${item.price} ${item.currency || ""}` : "—"}</strong></article>
+          <article><span><Localized text="Kapacitet" /></span><strong>{item.capacity ?? "—"}</strong></article>
+          <article><span><Localized text="Cena" /></span><strong>{item.price != null ? `${item.price} ${item.currency || ""}` : "—"}</strong></article>
         </div>
         <footer>
           <button type="button" className={item.is_active ? "reject" : "approve"} disabled={working} onClick={onToggle}>
@@ -2950,15 +3119,15 @@ function BookingAdminCard({ booking, working, onStatus }) {
       <div className="adminContentMeta four">
         <article><span>Gosti</span><strong>{booking.guests ?? "—"}</strong></article>
         <article><span>Plaćanje</span><strong>{booking.payment_status || "—"}</strong></article>
-        <article><span>Email</span><strong>{booking.email || "—"}</strong></article>
-        <article><span>Telefon</span><strong>{booking.phone || "—"}</strong></article>
+        <article><span><Localized text="Email" /></span><strong>{booking.email || "—"}</strong></article>
+        <article><span><Localized text="Telefon" /></span><strong>{booking.phone || "—"}</strong></article>
       </div>
 
       <footer>
-        <button type="button" className="approve" disabled={working} onClick={() => onStatus("approved")}>Odobri</button>
+        <button type="button" className="approve" disabled={working} onClick={() => onStatus("approved")}><Localized text="Odobri" /></button>
         <button type="button" className="flag" disabled={working} onClick={() => onStatus("completed")}>Završi</button>
-        <button type="button" className="neutral" disabled={working} onClick={() => onStatus("cancelled")}>Otkaži</button>
-        <button type="button" className="reject" disabled={working} onClick={() => onStatus("rejected")}>Odbij</button>
+        <button type="button" className="neutral" disabled={working} onClick={() => onStatus("cancelled")}><Localized text="Otkaži" /></button>
+        <button type="button" className="reject" disabled={working} onClick={() => onStatus("rejected")}><Localized text="Odbij" /></button>
       </footer>
     </article>
   );
@@ -3001,8 +3170,8 @@ function PhotoAdminCard({ photo, working, onModerate }) {
         <UserBadge user={photo.profiles} />
         <small>{formatDate(photo.created_at)}</small>
         <footer>
-          <button type="button" className="approve" disabled={working} onClick={() => onModerate("approved")}>Odobri</button>
-          <button type="button" className="reject" disabled={working} onClick={() => onModerate("rejected")}>Odbij</button>
+          <button type="button" className="approve" disabled={working} onClick={() => onModerate("approved")}><Localized text="Odobri" /></button>
+          <button type="button" className="reject" disabled={working} onClick={() => onModerate("rejected")}><Localized text="Odbij" /></button>
         </footer>
       </div>
     </article>
@@ -3023,7 +3192,7 @@ function CommentAdminRow({ item, working, onReject, onDelete }) {
       </div>
       <div className="adminCommentActions">
         {onReject && <button type="button" className="reject" disabled={working} onClick={onReject}>Sakrij</button>}
-        {onDelete && <button type="button" className="reject" disabled={working} onClick={onDelete}>Obriši</button>}
+        {onDelete && <button type="button" className="reject" disabled={working} onClick={onDelete}><Localized text="Obriši" /></button>}
       </div>
     </article>
   );
@@ -3234,7 +3403,7 @@ function PlaceCard({
               name="check"
               size={15}
             />
-            Odobri
+            <Localized text="Odobri" />
           </button>
 
           {onFlag && (
@@ -3262,7 +3431,7 @@ function PlaceCard({
               name="close"
               size={15}
             />
-            Odbij
+            <Localized text="Odbij" />
           </button>
         </footer>
       </div>
@@ -3450,7 +3619,7 @@ function CheckinCard({
               name="check"
               size={15}
             />
-            Odobri
+            <Localized text="Odobri" />
           </button>
 
           <button
@@ -4011,6 +4180,28 @@ function AdminStyles() {
       @media(prefers-reduced-motion:reduce){
         *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
       }
-    `}</style>
+    
+
+body .adminExplore{background:#f2f6f5!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}
+body .adminExplore .adminHero{background:linear-gradient(115deg,#102f32,#176367)!important;border-radius:20px!important;padding:28px!important}
+body .adminExplore .adminHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,52px)!important;color:white!important}
+body .adminExplore .adminHeroCopy p{color:#d5e9e7!important}
+body .adminExplore .adminHeroStats article{background:#ffffff12!important;border:1px solid #ffffff35!important;border-radius:14px!important}
+body .adminExplore .adminHeroStats strong{font-size:32px!important;color:white!important}
+body .adminExplore .adminWorkspace{gap:18px!important;align-items:start!important}
+body .adminExplore .adminSidebar{background:#153d3c!important;border:1px solid #153d3c!important;border-radius:18px!important;padding:16px!important}
+body .adminExplore .adminSidebarTitle :is(span,strong),body .adminExplore .adminSidebar nav button{color:#e2f1ee!important}
+body .adminExplore .adminSidebar nav button{background:transparent!important;border-color:transparent!important;border-radius:10px!important;min-height:44px!important;text-align:left}
+body .adminExplore .adminSidebar nav button.active{background:#e4f5ef!important;color:#153d3c!important}
+body .adminExplore .adminSidebar nav button:hover:not(.active){background:#ffffff15!important}
+body .adminExplore .adminMain{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;min-width:0!important}
+body .adminExplore .adminMainHeader h2{font-family:Georgia,serif!important;font-size:30px!important;color:#153d3c!important}
+body .adminExplore :is(.adminGlobalGrid,.adminPriorityGrid)>article,body .adminExplore :is(.adminAccountCard,.adminContentCard,.adminBookingCard,.adminReportCard,.adminDocumentCard,.adminPlaceCard,.adminCheckinCard){border:1px solid #dce5e1!important;border-radius:16px!important;box-shadow:0 5px 18px #153d3c08!important;min-width:0!important}
+body .adminExplore .adminSearch input{font-size:16px!important;border-color:#dce5e1!important}
+body .adminExplore .adminGlobalGrid strong{font-size:30px!important;color:#087e82!important}
+body .adminExplore .adminAccountIdentity{min-width:0!important;overflow-wrap:anywhere}
+@media(max-width:760px){body .adminExplore .adminHero{padding:18px!important}body .adminExplore .adminHeroStats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}body .adminExplore .adminWorkspace{grid-template-columns:minmax(0,1fr)!important}body .adminExplore .adminSidebar{position:static!important;max-width:100%!important}body .adminExplore .adminSidebar nav{display:flex!important;overflow-x:auto!important;gap:8px!important}body .adminExplore .adminSidebar nav button{flex:0 0 auto!important;white-space:nowrap!important}body .adminExplore .adminEntityGrid{grid-template-columns:minmax(0,1fr)!important}body .adminExplore .adminMain{padding:14px!important}}
+
+`}</style>
   );
 }

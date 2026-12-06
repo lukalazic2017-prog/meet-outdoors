@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -296,40 +297,6 @@ function ContactItem({
 function DirectContactModal({ open, profile, onClose }) {
   if (!open || !profile) return null;
 
-  const phoneHref = profile.phone
-    ? `tel:${String(profile.phone).replace(/\s/g, "")}`
-    : "";
-
-  const contacts = [
-    phoneHref
-      ? {
-          key: "phone",
-          icon: "phone",
-          label: "Pozovi",
-          value: profile.phone,
-          href: phoneHref,
-        }
-      : null,
-    profile.instagram_url
-      ? {
-          key: "instagram",
-          icon: "instagram",
-          label: "Instagram",
-          value: "Otvori Instagram",
-          href: normalizeExternalUrl(profile.instagram_url),
-        }
-      : null,
-    profile.website_url
-      ? {
-          key: "website",
-          icon: "globe",
-          label: "Web-sajt",
-          value: "Poseti sajt",
-          href: normalizeExternalUrl(profile.website_url),
-        }
-      : null,
-  ].filter(Boolean);
-
   return (
     <div
       className="directContactBackdrop"
@@ -349,7 +316,7 @@ function DirectContactModal({ open, profile, onClose }) {
             <small>DIREKTAN KONTAKT</small>
             <h3>Kontaktiraj domaćina</h3>
             <p>
-              Dogovor nastavljate direktno sa domaćinom, van MeetOutdoors-a.
+              Kontakt podaci su zaštićeni do odobrenja zahteva.
             </p>
           </div>
 
@@ -363,31 +330,7 @@ function DirectContactModal({ open, profile, onClose }) {
           </button>
         </div>
 
-        {contacts.length > 0 ? (
-          <div className="directContactOptions">
-            {contacts.map((item) => (
-              <a
-                key={item.key}
-                href={item.href}
-                target={item.href.startsWith("tel:") ? undefined : "_blank"}
-                rel={item.href.startsWith("tel:") ? undefined : "noreferrer"}
-              >
-                <span>
-                  <Icon name={item.icon} size={19} />
-                </span>
-                <div>
-                  <small>{item.label}</small>
-                  <strong>{item.value}</strong>
-                </div>
-                <Icon name="external" size={15} />
-              </a>
-            ))}
-          </div>
-        ) : (
-          <div className="directContactEmpty">
-            Domaćin još nije dodao javne kontakt podatke.
-          </div>
-        )}
+        <div className="directContactEmpty">Izaberi avanturu, smeštaj ili ponudu ovog domaćina i pošalji zahtev. Kontakt se otključava nakon odobrenja.</div>
       </section>
     </div>
   );
@@ -556,7 +499,7 @@ function EventCard({
             onClick={() => onDelete?.(event)}
           >
             <Icon name="trash" size={14} />
-            Obriši
+            <Localized text="Obriši" />
           </button>
         </div>
       )}
@@ -676,7 +619,7 @@ function SingleAdventureFeature({
                 onClick={() => onDelete?.(event)}
               >
                 <Icon name="trash" size={15} />
-                <span>Obriši</span>
+                <span><Localized text="Obriši" /></span>
               </button>
             </div>
           </>
@@ -813,7 +756,7 @@ function OfferCard({
               aria-label="Obriši ponudu"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1142,7 +1085,7 @@ function OfferModal({
 
           <div className="offerModalActions">
             <button type="button" className="secondary" onClick={onClose}>
-              Odustani
+              <Localized text="Odustani" />
             </button>
             <button type="submit" className="primary" disabled={saving}>
               {saving
@@ -1217,7 +1160,7 @@ function SingleAccommodationFeature({
               aria-label="Obriši smeštaj"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1338,7 +1281,7 @@ function SingleOfferFeature({
               aria-label="Obriši ponudu"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1448,7 +1391,7 @@ function AccommodationCard({
               aria-label="Obriši smeštaj"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1716,7 +1659,7 @@ function AccommodationModal({
           {error && <div className="offerFormError">{error}</div>}
 
           <div className="offerModalActions">
-            <button type="button" className="secondary" onClick={onClose}>Odustani</button>
+            <button type="button" className="secondary" onClick={onClose}><Localized text="Odustani" /></button>
             <button type="submit" className="primary" disabled={saving}>
               {saving ? "Čuvanje..." : mode === "edit" ? "Sačuvaj izmene" : "Objavi smeštaj"}
             </button>
@@ -1728,6 +1671,80 @@ function AccommodationModal({
 }
 
 
+
+function HostReviewReply({ reviewId, onSaved }) {
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    if (busy || !reply.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.rpc("reply_to_package_review", { p_review_id: reviewId, p_reply: reply.trim() });
+      if (error) throw error;
+      onSaved();
+    } catch (err) {
+      setError(err.message || "Odgovor nije objavljen.");
+    } finally { setBusy(false); }
+  }
+  return <form className="hostReviewReplyForm" onSubmit={submit}>
+    <label>Odgovori korisniku<textarea value={reply} onChange={e => setReply(e.target.value)} maxLength={2000} disabled={busy} required /></label>
+    <small>{reply.length}/2000 · Jedan odgovor po recenziji.</small>
+    {error && <p role="alert">{error}</p>}
+    <button type="submit" className="sectionAction" disabled={busy || !reply.trim()}>{busy ? "Slanje..." : "Objavi odgovor"}</button>
+  </form>;
+}
+
+function VerifiedHostReviews({ hostId, isOwner }) {
+  const [summary, setSummary] = useState(null);
+  const [rows, setRows] = useState([]);
+  const limit = 20;
+  const [revision, setRevision] = useState(0);
+  const [offset, setOffset] = useState(0);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
+  useEffect(() => {
+    let active = true;
+    setBusy(true);
+    setError("");
+    Promise.all([
+      supabase.rpc("get_host_review_summary", { p_host_id: hostId }),
+      isOwner ? supabase.rpc("get_my_host_reviews", { p_limit: limit, p_offset: offset }) : supabase.rpc("get_host_verified_reviews", { p_host_id: hostId, p_limit: limit, p_offset: offset })
+    ]).then(([a,b]) => {
+      if (!active) return;
+      if (a.error || b.error) throw a.error || b.error;
+      setSummary(a.data?.[0] || null);
+      setRows(b.data || []);
+    }).catch(e => { if (active) setError(e.message || "Recenzije nisu dostupne."); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [hostId, limit, isOwner, revision, offset]);
+  const total = Number(summary?.total_reviews || 0);
+  return <section id="host-reviews" className="reviewFeedSection verifiedHostReviews">
+    <div className="reviewsIntro"><h2>{isOwner ? "Moje recenzije" : "Verifikovane recenzije"}</h2><p>Iskustva korisnika nakon realizovanih rezervacija.</p></div>
+    {busy && <p role="status">Učitavanje recenzija...</p>}
+    {error && <p role="alert">{error}</p>}
+    {!busy && !error && (total === 0 ? <p>Još nema verifikovanih recenzija.</p> : <>
+      <div className="overallRating"><strong>{Number(summary.average_rating).toFixed(1)}</strong><div><span style={{color:"#b47b19"}}>★ / 5</span><small>{total} recenzija</small></div></div>
+      <div className="reviewBars">{["five","four","three","two","one"].map((word,i) => {
+        const count = Number(summary[word + "_star_reviews"] || 0);
+        return <div key={word}><span>{5-i}</span><span>★</span><div><span style={{width:(count/total*100)+"%"}} /></div><small>{count}</small></div>;
+      })}</div>
+      <div className="reviewFeedGrid">{rows.map(r => <article className="reviewCard" key={r.review_id}>
+        <div className="reviewCardTop"><div className="reviewerIdentity"><img loading="lazy" src={r.reviewer_avatar_url || FALLBACK_AVATAR} alt="" /><div><strong>{r.reviewer_username ? "@"+r.reviewer_username : "Korisnik"}</strong></div></div><time>{r.created_at ? new Date(r.created_at).toLocaleDateString("sr-Latn-RS") : ""}</time></div>
+        <span className="reviewVerified"><Icon name="verified" size={14}/> Verifikovana rezervacija</span>
+        <div className="reviewStars" aria-label={r.rating+" od 5"}>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</div>
+        {r.review && <p>{r.review}</p>}
+        {r.host_reply && <div className="verifiedHostReply"><strong>Odgovor domaćina</strong>{isOwner && r.host_reply_status === "hidden" && <p role="status">Odgovor je sakrio administrator. Nije javno vidljiv.</p>}<p>{r.host_reply}</p></div>}
+        {isOwner && r.can_reply && <HostReviewReply reviewId={r.review_id} onSaved={() => setRevision(n => n+1)} />}
+      </article>)}</div>
+      {offset > 0 && <button type="button" className="sectionAction" onClick={() => setOffset(n => Math.max(0,n-limit))}>Prethodne</button>}
+      {offset + rows.length < total && rows.length > 0 && <button type="button" className="sectionAction" onClick={() => setOffset(n => n+limit)}>Sledeće</button>}
+    </>)}
+  </section>;
+}
 
 export default function HostProfile() {
   const { username } = useParams();
@@ -1801,7 +1818,7 @@ export default function HostProfile() {
         error: hostError,
       } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,host_purposes,latitude,longitude,public_location,is_verified,promo_video_url")
         .eq("username", username)
         .eq("role", "host")
         .single();
@@ -3056,14 +3073,7 @@ export default function HostProfile() {
               activities.length > 0
                 ? activities
                 : undefined,
-            sameAs: [
-              profile.instagram_url
-                ? normalizeExternalUrl(profile.instagram_url)
-                : null,
-              profile.website_url
-                ? normalizeExternalUrl(profile.website_url)
-                : null,
-            ].filter(Boolean),
+
           },
         }}
       />
@@ -3084,6 +3094,7 @@ export default function HostProfile() {
             />
 
             <div className="coverOverlay" />
+            <div className="premiumHostSignature">MEETOUTDOORS / LOKALNI DOMAĆINI</div>
             <div className="heroGlow" />
 
             {isOwnProfile && (
@@ -3092,7 +3103,7 @@ export default function HostProfile() {
                 className="heroEditButton heroEditFloating"
               >
                 <Icon name="edit" size={15} />
-                Uredi profil
+                <Localized text="Uredi profil" />
               </Link>
             )}
 
@@ -3120,21 +3131,21 @@ export default function HostProfile() {
                 {hasAccommodation && (
                   <span className="identityType">
                     <Icon name="home" size={12} />
-                    Smeštaj
+                    <Localized text="Smeštaj" />
                   </span>
                 )}
 
                 {hasAdventures && (
                   <span className="identityType">
                     <Icon name="calendar" size={12} />
-                    Avanture
+                    <Localized text="Avanture" />
                   </span>
                 )}
 
                 {serviceOffers.length > 0 && (
                   <span className="identityType">
                     <Icon name="sparkle" size={12} />
-                    Usluge
+                    <Localized text="Usluge" />
                   </span>
                 )}
 
@@ -3456,7 +3467,7 @@ export default function HostProfile() {
               >
                 <div className="listingHeader">
                   <div>
-                    <span className="sectionKicker">Usluge</span>
+                    <span className="sectionKicker"><Localized text="Usluge" /></span>
                     <h2>Usluge ovog domaćina</h2>
                     <p>
                       Pogledaj usluge koje domaćin nudi i dogovori detalje direktno.
@@ -3709,7 +3720,7 @@ export default function HostProfile() {
                   <div className="sectionHeading compact">
                     <div>
                       <span className="sectionKicker">
-                        Kontakt
+                        <Localized text="Kontakt" />
                       </span>
 
                       <h2>
@@ -3719,48 +3730,7 @@ export default function HostProfile() {
                   </div>
 
                   <div className="contactList">
-                    <ContactItem
-                      icon="phone"
-                      title="Telefon"
-                      value={profile.phone}
-                      href={
-                        profile.phone
-                          ? `tel:${profile.phone.replace(
-                              /\s/g,
-                              ""
-                            )}`
-                          : ""
-                      }
-                      mutedText="Telefon nije dodat"
-                    />
-
-                    <ContactItem
-                      icon="instagram"
-                      title="Instagram"
-                      value={
-                        profile.instagram_url
-                          ? "Otvori Instagram profil"
-                          : ""
-                      }
-                      href={
-                        profile.instagram_url
-                      }
-                      mutedText="Instagram nije dodat"
-                    />
-
-                    <ContactItem
-                      icon="globe"
-                      title="Web-sajt"
-                      value={
-                        profile.website_url
-                          ? "Poseti web-sajt"
-                          : ""
-                      }
-                      href={
-                        profile.website_url
-                      }
-                      mutedText="Web-sajt nije dodat"
-                    />
+                    <p>Telefon, Instagram i veb-sajt dostupni su nakon odobrenja zahteva.</p>
 
                     <ContactItem
                       icon="video"
@@ -3905,6 +3875,8 @@ export default function HostProfile() {
 
 
 
+            <VerifiedHostReviews key={profile.id + ":" + isOwnProfile} hostId={profile.id} isOwner={isOwnProfile} />
+
             {hasMapContent && (
             <section
               id="host-map"
@@ -4037,6 +4009,8 @@ export default function HostProfile() {
 function HostProfileStyles() {
   return (
     <style>{`
+      .verifiedHostReviews .reviewCard p,.verifiedHostReviews .verifiedHostReply p{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.verifiedHostReviews .reviewerIdentity strong{font-size:13px}.verifiedHostReviews .reviewVerified{font-size:11px}.verifiedHostReviews .reviewStars{font-size:20px}.verifiedHostReviews .reviewBars{margin:16px 0;max-width:440px}.hostReviewReplyForm{display:grid;gap:8px;margin-top:14px}.hostReviewReplyForm label{display:grid;gap:8px;font-size:13px;font-weight:700}.hostReviewReplyForm textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid #ccd9d4;border-radius:10px;font:inherit}.hostReviewReplyForm button:disabled{opacity:.5;cursor:not-allowed}.verifiedHostReply{margin-top:14px;padding:12px;border-left:3px solid #087e82;background:#edf5f3;border-radius:8px}.verifiedHostReviews time{font-size:11px}.verifiedHostReviews .sectionAction{margin-top:16px;cursor:pointer}
+
       *{box-sizing:border-box}
       html,body,#root{min-height:100%}
       body{margin:0;background:#eef2eb}
@@ -8900,7 +8874,9 @@ function HostProfileStyles() {
       }
 
 
-    `}
+    
+body .hostProfilePage{background:#f8faf8!important;padding-top:100px!important}body .hostProfilePage .profileHero{height:460px!important;min-height:460px!important;border-radius:24px!important;overflow:hidden;position:relative}body .hostProfilePage .coverImage{width:100%;height:100%;object-fit:cover}body .hostProfilePage .premiumHostSignature{position:absolute;bottom:30px;left:30px;color:white;font-size:11px;font-weight:800;letter-spacing:.16em;text-shadow:0 1px 8px #000;pointer-events:none}body .hostProfilePage .profileIdentityCard{background:white!important;border:1px solid #dce5e1!important;border-radius:22px!important;padding:26px!important}body .hostProfilePage .identityAvatar{width:116px!important;height:116px!important;object-fit:cover;border-radius:50%!important;flex-shrink:0!important}body .hostProfilePage .identityCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,58px)!important;color:#153d3c!important;overflow-wrap:anywhere}body .hostProfilePage .identityVerified,body .hostProfilePage .identityType,body .hostProfilePage .identityActivities span{background:#eaf5f2!important;color:#087e82!important;border-color:#dce5e1!important}body .hostProfilePage .identityContactButton{background:#153d3c!important;color:white!important;min-height:48px!important;font-size:14px!important;border-radius:12px!important}body .hostProfilePage .hostCategoryShowcase,body .hostProfilePage .listingSection{border-radius:22px!important;border-color:#dce5e1!important}body .hostProfilePage .hostCategoryCard{border-radius:18px!important;min-height:180px!important}body .hostProfilePage .listingHeader h2,body .hostProfilePage .priorityHeading h2,body .hostProfilePage .hostCategoryShowcaseHead h2{font-family:Georgia,serif!important;font-size:clamp(26px,4vw,44px)!important;color:#153d3c!important}body .hostProfilePage .sectionKicker{color:#087e82!important}body .hostProfilePage .hostListingCard,body .hostProfilePage .stayCard,body .hostProfilePage .offerCard{border-radius:18px!important;border-color:#dce5e1!important} @media(max-width:760px){body .hostProfilePage{padding-top:76px!important}body .hostProfilePage .profileHero{height:290px!important;min-height:290px!important;border-radius:18px!important}body .hostProfilePage .premiumHostSignature{bottom:18px;left:16px;font-size:9px}body .hostProfilePage .profileIdentityCard{padding:18px!important}body .hostProfilePage .identityAvatar{width:80px!important;height:80px!important}body .hostProfilePage .identityCopy h1{font-size:28px!important}body .hostProfilePage .identityActions{flex-wrap:wrap!important}body .hostProfilePage .identityContactButton{flex:1 1 auto!important}body .hostProfilePage .hostCategoryCard{min-height:150px!important}}
+`}
 
 
 </style>

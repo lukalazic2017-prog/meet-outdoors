@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -302,6 +303,7 @@ export default function EditEvent() {
     location: "",
     country: "",
     price: "",
+    currency: "EUR", booking_mode: "on_request", duration_minutes: "",
     min_participants: "",
     capacity: "",
     start_date: "",
@@ -367,6 +369,7 @@ export default function EditEvent() {
           data.location || "",
         country:
           data.country || "",
+        currency: data.currency || "EUR", booking_mode: data.booking_mode || "on_request", duration_minutes: String(data.duration_minutes ?? ""),
         price:
           data.price === null ||
           data.price === undefined
@@ -668,6 +671,8 @@ export default function EditEvent() {
         );
       }
 
+      if (form.booking_mode === "fixed" && (!startDate || !endDate || new Date(endDate)<=new Date(startDate))) throw new Error("Unesi početak i završetak fiksnog termina.");
+      if (form.booking_mode === "on_request" && (!Number.isInteger(Number(form.duration_minutes)) || Number(form.duration_minutes)<1 || Number(form.duration_minutes)>2147483647)) throw new Error("Unesi trajanje u minutima.");
       const uploaded = await uploadNewPhotos();
       const uploadedUrls = uploaded.map((item) => item.url);
       const allPhotoUrls = [...existingPhotos, ...uploadedUrls].slice(0, 8);
@@ -701,6 +706,7 @@ export default function EditEvent() {
           country:
             form.country.trim(),
           price,
+          currency: form.currency, booking_mode: form.booking_mode, duration_minutes: form.booking_mode === "on_request" ? Number(form.duration_minutes) : null,
           min_participants: minParticipants,
           capacity,
           start_date: startDate,
@@ -842,7 +848,7 @@ export default function EditEvent() {
                   name="refresh"
                   size={16}
                 />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/dashboard">
@@ -899,7 +905,7 @@ export default function EditEvent() {
 
             <article>
               <strong>
-                €{form.price || 0}
+                {form.price || 0} {form.currency}
               </strong>
               <span>
                 trenutna cena
@@ -955,7 +961,7 @@ export default function EditEvent() {
                     <Icon name="check" size={19} />
                   </span>
                   <div>
-                    <small>Aktivnosti</small>
+                    <small><Localized text="Aktivnosti" /></small>
                     <h2>Izaberi jednu ili više.</h2>
                   </div>
                 </div>
@@ -1015,7 +1021,7 @@ export default function EditEvent() {
                     }}
                     placeholder="Npr. Kupanje na vodopadu"
                   />
-                  <button type="button" onClick={addCustomIncludedItem}>Dodaj</button>
+                  <button type="button" onClick={addCustomIncludedItem}><Localized text="Dodaj" /></button>
                 </div>
 
                 {includedItems.length > 0 && (
@@ -1070,7 +1076,7 @@ export default function EditEvent() {
                   </label>
 
                   <label className="editEventField full">
-                    <span>Opis</span>
+                    <span><Localized text="Opis" /></span>
 
                     <textarea
                       value={
@@ -1111,7 +1117,7 @@ export default function EditEvent() {
                 <div className="editEventFields">
                   <label className="editEventField">
                     <span>
-                      Lokacija
+                      <Localized text="Lokacija" />
                     </span>
 
                     <input
@@ -1129,7 +1135,7 @@ export default function EditEvent() {
                   </label>
 
                   <label className="editEventField">
-                    <span>Država</span>
+                    <span><Localized text="Država" /></span>
 
                     <input
                       value={
@@ -1146,7 +1152,7 @@ export default function EditEvent() {
                   </label>
 
                   <label className="editEventField">
-                    <span>Cena</span>
+                    <span>Cena ({form.currency})</span>
 
                     <div className="editEventInputIcon">
                       <Icon
@@ -1253,14 +1259,17 @@ export default function EditEvent() {
                       Početak i završetak.
                     </h2>
                     <p>
-                      Ostavi prazno ako je termin po dogovoru.
+                      Kod termina po dogovoru datumi predstavljaju opcioni period dostupnosti.
                     </p>
                   </div>
                 </div>
 
                 <div className="editEventFields">
                   <label className="editEventField">
-                    <span>
+                    <span>Vrsta rezervacije</span><select value={form.booking_mode} onChange={e=>updateField("booking_mode",e.target.value)}><option value="on_request">Termin po dogovoru</option><option value="fixed">Fiksni termin</option></select></label>
+                  <label className="editEventField"><span>Valuta</span><select value={form.currency} onChange={e=>updateField("currency",e.target.value)}><option value="EUR">EUR</option><option value="RSD">RSD</option></select></label>
+                  {form.booking_mode === "on_request" && <label className="editEventField"><span>Trajanje (minuti)</span><input type="number" min="1" step="1" value={form.duration_minutes} onChange={e=>updateField("duration_minutes",e.target.value)} required /></label>}
+                  <label className="editEventField"><span>
                       Datum početka
                     </span>
 
@@ -1477,9 +1486,9 @@ export default function EditEvent() {
 
                   <div className="editEventPreviewFacts">
                     <article>
-                      <span>Cena</span>
+                      <span><Localized text="Cena" /></span>
                       <strong>
-                        €{form.price || 0}
+                        {form.price || 0} {form.currency}
                       </strong>
                     </article>
 
@@ -3116,6 +3125,8 @@ function EditEventStyles() {
         }
       }
 
-      `}</style>
+      
+body .editEventPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;color:#153d3c!important}body .editEventPage .editEventPanel{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 6px 22px #153d3c08!important}body .editEventPage .editEventHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .editEventPage .editEventField :is(input:not([type=checkbox]):not([type=radio]):not([type=file]),textarea,select){font-size:16px!important;min-width:0!important}body .editEventPage .editEventField label{font-size:14px!important}body .editEventPage .editEventSubmitBar button{background:#087e82!important;color:white!important;min-height:48px!important;border-radius:12px!important}body .editEventPage .editEventHero{background:linear-gradient(120deg,#153d3c,#176367)!important;border-radius:22px!important}body .editEventPage .editEventHeroCopy h1{color:white!important}body .editEventPage .editEventPanelHeader h2{font-family:Georgia,serif!important;color:#153d3c!important}@media(max-width:760px){body .editEventPage .editEventPanel{border-radius:16px!important;padding:16px!important}body .editEventPage .editEventHeroCopy h1{font-size:32px!important}body .editEventPage .editEventFields{grid-template-columns:minmax(0,1fr)!important}body .editEventPage .editEventLayout{grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }

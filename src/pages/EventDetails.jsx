@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -10,6 +11,70 @@ import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import ShareSheet from "../components/ShareSheet";
 import SeoHead from "../seo/SeoHead";
+
+
+function EventBooking({eventId, profile}) {
+  const [details,setDetails]=useState(null);
+  const [start,setStart]=useState("");
+  const [guests,setGuests]=useState(1);
+  const [availability,setAvailability]=useState(null);
+  const [message,setMessage]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [done,setDone]=useState(false);
+  useEffect(()=>{
+    let active=true;
+    setDetails(null); setAvailability(null); setDone(false); setMessage("");
+    supabase.rpc("get_event_booking_details",{p_event_id:eventId}).then(({data,error})=>{
+      if(active){setDetails(data?.[0] || null); if(error)setMessage(error.message);}
+    });
+    return ()=>{active=false;};
+  },[eventId]);
+  useEffect(()=>{
+    let active=true;
+    setAvailability(null);
+    if(!details?.booking_enabled || (details.booking_mode==="on_request" && !start)) return;
+    const date=details.booking_mode==="on_request"?new Date(start):null;
+    if(date && !Number.isFinite(date.getTime())) return;
+    supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString() || null}).then(({data,error})=>{
+      if(active){setAvailability(data?.[0] || null);setMessage(error?error.message:!data?.length?"Termin nije dostupan.":"");}
+    });
+    return ()=>{active=false;};
+  },[eventId,details,start]);
+  async function submit(e){
+    e.preventDefault();
+    if(busy || done || !profile?.id || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity)return;
+    setBusy(true);setMessage("");
+    try{
+      const {data:{user},error:authError}=await supabase.auth.getUser();
+      if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
+      const {data:contacts,error:contactError}=await supabase.rpc("get_my_private_contacts");
+      if(contactError)throw contactError;
+      const phone=(Array.isArray(contacts)?contacts[0]:contacts)?.phone;
+      const names=(profile.full_name || "").trim().split(/\s+/);
+      if(!phone || names.length<2)throw new Error("Dopuni ime, prezime i telefon na profilu.");
+      const {error}=await supabase.rpc("create_package_booking",{
+        target_package_id:details.package_id,booking_first_name:names[0],booking_last_name:names.slice(1).join(" "),booking_email:user.email,booking_phone:phone,booking_guests:guests,booking_note:null,booking_start_at:availability.scheduled_start_at
+      });
+      if(error)throw error;
+      setDone(true);
+    }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
+  }
+  return <section id="event-booking" className="eventPanel" style={{scrollMarginTop:110}}>
+    <span className="eventPanelKicker">REZERVACIJA</span>
+    <h2>Rezerviši avanturu</h2>
+    {details && <h3>{Number(details.price).toLocaleString("sr-RS")} {details.currency} / osoba</h3>}
+    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings"><Localized text="Moje rezervacije" /></Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
+      {details.booking_mode==="on_request"?<label>Željeni datum i vreme<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+      {availability && <p>Slobodno mesta: {availability.available_capacity} · Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</p>}
+      <label>Broj učesnika<input style={{display:"block",width:"100%",padding:10}} type="number" min="1" max={availability?.available_capacity || details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
+      <small>Minimalan broj za realizaciju grupe: {details.min_participants}</small>
+      <strong>Ukupno: {(Number(details.price)*guests).toLocaleString("sr-RS")} {details.currency}</strong>
+      <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
+      {profile?.id?<button className="eventJoinButton" disabled={busy || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity}>{busy?"Slanje…":"Pošalji zahtev"}</button>:<Link to="/login">Prijavi se za rezervaciju</Link>}
+    </form>}
+    {message && <p role="alert">{message}</p>}
+  </section>;
+}
 
 const FALLBACK_COVER =
   "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?w=1600&auto=format&fit=crop";
@@ -181,32 +246,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-function normalizeExternalUrl(value) {
-  if (!value) return "";
 
-  const trimmed = String(value).trim();
-  if (!trimmed) return "";
-
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
-
-function normalizeInstagramUrl(value) {
-  if (!value) return "";
-
-  const trimmed = String(value).trim();
-  if (!trimmed) return "";
-
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-
-  const username = trimmed
-    .replace(/^@/, "")
-    .replace(/^instagram\.com\//i, "")
-    .replace(/^www\.instagram\.com\//i, "")
-    .split(/[/?#]/)[0];
-
-  return username ? `https://instagram.com/${username}` : "";
-}
 
 function LoadingState() {
   return (
@@ -239,7 +279,6 @@ export default function EventDetails() {
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
-  const [contactOpen, setContactOpen] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
 
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -302,7 +341,7 @@ export default function EventDetails() {
         supabase
           .from("profiles")
           .select(
-            "id, username, full_name, avatar_url, role, phone, instagram_url, website_url"
+            "id, username, full_name, avatar_url, role"
           )
           .eq("id", data.host_id)
           .single(),
@@ -584,18 +623,6 @@ export default function EventDetails() {
       profile.id === event.host_id
   );
 
-  const phoneHref = host?.phone
-    ? `tel:${String(host.phone).replace(/[^\d+]/g, "")}`
-    : "";
-
-  const instagramHref = normalizeInstagramUrl(host?.instagram_url);
-  const websiteHref = normalizeExternalUrl(host?.website_url);
-  const hasDirectContact = Boolean(phoneHref || instagramHref || websiteHref);
-
-  const hostProfileHref = host?.username
-    ? `/h/${host.username}`
-    : "";
-
   if (loading) {
     return <LoadingState />;
   }
@@ -624,7 +651,7 @@ export default function EventDetails() {
                 onClick={() => void loadEvent()}
               >
                 <Icon name="refresh" size={16} />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/events">
@@ -685,7 +712,7 @@ export default function EventDetails() {
             "@type": "Offer",
             url: `https://www.meetoutdoors.app/event/${event.id}`,
             price: Number(event.price || 0),
-            priceCurrency: "EUR",
+            priceCurrency: event.currency || "EUR",
             availability: "https://schema.org/InStock",
           },
           url: `https://www.meetoutdoors.app/event/${event.id}`,
@@ -701,121 +728,6 @@ export default function EventDetails() {
               <Icon name="check" size={17} />
             </span>
             <p>{actionMessage}</p>
-          </div>
-        )}
-
-        {contactOpen && host && (
-          <div
-            className="eventFinishModalBackdrop"
-            role="presentation"
-            onMouseDown={(mouseEvent) => {
-              if (mouseEvent.target === mouseEvent.currentTarget) {
-                setContactOpen(false);
-              }
-            }}
-          >
-            <section
-              className="eventFinishModal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="eventContactModalTitle"
-            >
-              <button
-                type="button"
-                className="eventFinishModalClose"
-                onClick={() => setContactOpen(false)}
-                aria-label="Zatvori kontakt"
-              >
-                <Icon name="x" size={18} />
-              </button>
-
-              <span className="eventFinishModalKicker">
-                DIREKTAN KONTAKT
-              </span>
-              <h2 id="eventContactModalTitle">
-                Kontaktiraj domaćina.
-              </h2>
-              <p className="eventFinishModalIntro">
-                MeetOutdoors prikazuje ponudu i povezuje te direktno sa domaćinom.
-                Dalji dogovor, dostupnost i komunikacija odvijaju se van MeetOutdoors-a.
-              </p>
-
-              <div className="eventFinishChoices">
-                {phoneHref && (
-                  <a
-                    className="eventFinishChoice primary"
-                    href={phoneHref}
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon">
-                      <Icon name="phone" size={19} />
-                    </span>
-                    <span>
-                      <strong>Pozovi domaćina</strong>
-                      <small>{host.phone}</small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </a>
-                )}
-
-                {instagramHref && (
-                  <a
-                    className="eventFinishChoice"
-                    href={instagramHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon muted">
-                      <Icon name="instagram" size={19} />
-                    </span>
-                    <span>
-                      <strong>Instagram</strong>
-                      <small>Otvori profil domaćina</small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </a>
-                )}
-
-                {websiteHref && (
-                  <a
-                    className="eventFinishChoice"
-                    href={websiteHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon muted">
-                      <Icon name="globe" size={19} />
-                    </span>
-                    <span>
-                      <strong>Website</strong>
-                      <small>Poseti sajt domaćina</small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </a>
-                )}
-
-                {hostProfileHref && (
-                  <Link
-                    className="eventFinishChoice"
-                    to={hostProfileHref}
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon muted">
-                      <Icon name="eye" size={19} />
-                    </span>
-                    <span>
-                      <strong>Profil domaćina</strong>
-                      <small>
-                        Avanture, smeštaj, recenzije i informacije
-                      </small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </Link>
-                )}
-              </div>
-            </section>
           </div>
         )}
 
@@ -951,7 +863,7 @@ export default function EventDetails() {
             <div className="eventHeroJoinLine">
               <span className="eventHeroLiveDot" />
               <strong>
-                Kontaktiraj domaćina za dostupnost
+                Rezerviši avanturu za dostupnost
               </strong>
             </div>
           </div>
@@ -963,7 +875,7 @@ export default function EventDetails() {
             <article>
               <span className="eventDecisionIcon"><Icon name="mapPin" size={18} /></span>
               <div>
-                <small>Lokacija</small>
+                <small><Localized text="Lokacija" /></small>
                 <strong>{location}</strong>
               </div>
             </article>
@@ -993,8 +905,8 @@ export default function EventDetails() {
             <article>
               <span className="eventDecisionIcon"><Icon name="sparkle" size={18} /></span>
               <div>
-                <small>Cena</small>
-                <strong>€{event.price || 0}</strong>
+                <small><Localized text="Cena" /></small>
+                <strong>{event.price || 0} {event.currency || "EUR"}</strong>
               </div>
             </article>
           </section>
@@ -1002,16 +914,15 @@ export default function EventDetails() {
           <div className="eventActionBar">
             <div className="eventActionLeft">
               <span className="eventActionLabel">
-                Direktan kontakt
+                Rezervacija avanture
               </span>
 
               <strong>
-                Zanima te ova avantura? Javi se domaćinu direktno.
+                Zanima te ova avantura? Pošalji zahtev za rezervaciju.
               </strong>
 
               <small>
-                MeetOutdoors služi za pronalazak ponude i direktan kontakt.
-                Dalji dogovor i komunikacija odvijaju se van platforme.
+                Kontakt podaci se otključavaju nakon odobrenja rezervacije.
               </small>
             </div>
 
@@ -1021,9 +932,7 @@ export default function EventDetails() {
                 title={event.title || "Outdoor avantura"}
                 image={eventPhotos[0] || FALLBACK_COVER}
                 location={location}
-                subtitle={`${formatDate(event.start_date)} · €${
-                  event.price || 0
-                }`}
+                subtitle={`${formatDate(event.start_date)} · ${event.price || 0} ${event.currency || "EUR"}`}
                 url={`https://www.meetoutdoors.app/event/${event.id}`}
                 triggerClassName="eventShareButton"
                 triggerEyebrow="PODELI"
@@ -1034,11 +943,11 @@ export default function EventDetails() {
                 <button
                   type="button"
                   className="eventJoinButton"
-                  onClick={() => setContactOpen(true)}
+                  onClick={() => document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}
                   disabled={!host}
                 >
                   <Icon name="phone" size={18} />
-                  Kontaktiraj domaćina
+                  Rezerviši avanturu
                 </button>
               )}
 
@@ -1231,6 +1140,7 @@ export default function EventDetails() {
             </div>
 
             <aside className="eventSidebar">
+              {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile}/>}
               {host && (
                 <section className="eventPanel eventHostCard">
                   <span className="eventPanelKicker">
@@ -1278,11 +1188,11 @@ export default function EventDetails() {
                     <button
                       type="button"
                       className="eventJoinButton"
-                      onClick={() => setContactOpen(true)}
-                      disabled={!hasDirectContact && !hostProfileHref}
+                      onClick={() => document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}
+                      
                     >
                       <Icon name="phone" size={17} />
-                      Kontaktiraj domaćina
+                      Rezerviši avanturu
                     </button>
                   )}
                 </section>
@@ -1298,7 +1208,7 @@ export default function EventDetails() {
                     <Icon name="mapPin" size={18} />
 
                     <div>
-                      <span>Lokacija</span>
+                      <span><Localized text="Lokacija" /></span>
                       <strong>{location}</strong>
                     </div>
                   </article>
@@ -1334,8 +1244,8 @@ export default function EventDetails() {
                     <Icon name="sparkle" size={18} />
 
                     <div>
-                      <span>Cena</span>
-                      <strong>€{event.price || 0}</strong>
+                      <span><Localized text="Cena" /></span>
+                      <strong>{event.price || 0} {event.currency || "EUR"}</strong>
                     </div>
                   </article>
                 </div>
@@ -5171,6 +5081,17 @@ function EventDetailsStyles() {
         }
       }
 
-    `}</style>
+    
+body .eventPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;padding-top:96px!important;color:#153d3c!important}
+body .eventPage .eventHero{border-radius:24px!important;overflow:hidden!important;min-height:460px!important}
+body .eventPage .eventHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(36px,6vw,76px)!important;line-height:1.08!important;letter-spacing:-.045em!important;color:white!important;overflow-wrap:anywhere}
+body .eventPage .eventPanel,body .eventPage .eventDecisionStrip,body .eventPage .eventActionBar{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 8px 28px #153d3c0a!important}
+body .eventPage .eventMainGrid{gap:24px!important}
+body .eventPage .eventPanel h2,body .eventPage .eventDecisionStrip h2,body .eventPage .eventActionBar h2{font-family:Georgia,serif!important;font-size:clamp(23px,3vw,36px)!important;color:#153d3c!important;letter-spacing:-.025em!important}
+body .eventPage .eventJoinButton{background:#153d3c!important;color:white!important;border-radius:12px!important;min-height:44px!important}
+body .eventPage :is(.eventDescription,.description,.infoBlock p){font-size:15px!important;line-height:1.75!important;overflow-wrap:anywhere}
+body .eventPage :is(.eventSectionLabel,.eventPanelKicker,.eyebrow,.smallLabel){color:#087e82!important}
+@media(max-width:760px){body .eventPage{padding-top:76px!important}body .eventPage .eventHero{min-height:300px!important;border-radius:16px!important}body .eventPage .eventHeroCopy h1{font-size:clamp(30px,8vw,46px)!important}body .eventPage .eventMainGrid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}body .eventPage .eventPanel,body .eventPage .eventDecisionStrip,body .eventPage .eventActionBar{border-radius:16px!important;min-width:0!important}body .eventPage :is(.eventDescription,.description,.infoBlock p){font-size:14px!important}}
+`}</style>
   );
 }

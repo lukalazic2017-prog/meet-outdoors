@@ -1,3 +1,5 @@
+import { Localized } from "../i18n";
+import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -18,17 +20,9 @@ function money(value, suffix = "") {
   }).format(number)}${suffix}`;
 }
 
-function normalizeUrl(value) {
-  if (!value) return "";
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-}
 
 function ContactPanel({ profile }) {
-  const phone = profile?.phone
-    ? `tel:${String(profile.phone).replace(/\s/g, "")}`
-    : "";
-  const instagram = normalizeUrl(profile?.instagram_url);
-  const website = normalizeUrl(profile?.website_url);
+
 
   return (
     <aside className="contactPanel">
@@ -42,11 +36,7 @@ function ContactPanel({ profile }) {
         </div>
       </div>
 
-      <div className="contactActions">
-        {phone && <a href={phone}>Pozovi</a>}
-        {instagram && <a href={instagram} target="_blank" rel="noreferrer">Instagram</a>}
-        {website && <a href={website} target="_blank" rel="noreferrer">Web-sajt</a>}
-      </div>
+      <div className="contactActions"><p>🔒 Pošalji zahtev za rezervaciju. Kontakt domaćina se otključava nakon odobrenja.</p></div>
 
       {profile?.username && (
         <Link to={`/h/${profile.username}`} className="hostProfileLink">
@@ -242,7 +232,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
           </label>
 
           <label>
-            Opis
+            <Localized text="Opis" />
             <textarea
               rows={4}
               value={form.description}
@@ -312,7 +302,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
           {error && <div className="errorBox">{error}</div>}
 
           <div className="modalActions">
-            <button type="button" className="secondary" onClick={onClose}>Odustani</button>
+            <button type="button" className="secondary" onClick={onClose}><Localized text="Odustani" /></button>
             <button type="submit" className="primary" disabled={saving}>
               {saving ? "Čuvanje..." : "Sačuvaj"}
             </button>
@@ -562,7 +552,7 @@ export default function AccommodationDetails() {
             <section className="detailsContent">
               <div className="stayFacts">
                 <div className="stayFact">
-                  <span>Kapacitet</span>
+                  <span><Localized text="Kapacitet" /></span>
                   <strong>
                     {Number(accommodation.max_guests || 0) > 0
                       ? `Do ${accommodation.max_guests} gostiju`
@@ -571,7 +561,7 @@ export default function AccommodationDetails() {
                 </div>
 
                 <div className="stayFact">
-                  <span>Cena</span>
+                  <span><Localized text="Cena" /></span>
                   <strong>
                     {accommodation.price_on_request
                       ? "Cena na upit"
@@ -681,10 +671,10 @@ export default function AccommodationDetails() {
                                     setEditorOpen(true);
                                   }}
                                 >
-                                  Izmeni
+                                  <Localized text="Izmeni" />
                                 </button>
                                 <button type="button" onClick={() => deleteUnit(unit)}>
-                                  Obriši
+                                  <Localized text="Obriši" />
                                 </button>
                               </div>
                             )}
@@ -699,6 +689,7 @@ export default function AccommodationDetails() {
               )}
             </section>
 
+            {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} />}
             <ContactPanel profile={profile} />
           </div>
         </div>
@@ -1785,7 +1776,18 @@ export default function AccommodationDetails() {
             grid-template-columns: repeat(2, 1fr);
           }
         }
-      `}</style>
+      
+body .detailsPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;padding-top:96px!important;color:#153d3c!important}
+body .detailsPage .stayHero{border-radius:24px!important;overflow:hidden!important;min-height:460px!important}
+body .detailsPage .stayHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(36px,6vw,76px)!important;line-height:1.08!important;letter-spacing:-.045em!important;color:white!important;overflow-wrap:anywhere}
+body .detailsPage .infoBlock,body .detailsPage .unitCard,body .detailsPage .contactPanel,body .detailsPage .stayFact{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 8px 28px #153d3c0a!important}
+body .detailsPage .detailsGrid{gap:24px!important}
+body .detailsPage .infoBlock h2,body .detailsPage .unitCard h2,body .detailsPage .contactPanel h2,body .detailsPage .stayFact h2{font-family:Georgia,serif!important;font-size:clamp(23px,3vw,36px)!important;color:#153d3c!important;letter-spacing:-.025em!important}
+body .detailsPage .hostProfileLink{background:#153d3c!important;color:white!important;border-radius:12px!important;min-height:44px!important}
+body .detailsPage :is(.eventDescription,.description,.infoBlock p){font-size:15px!important;line-height:1.75!important;overflow-wrap:anywhere}
+body .detailsPage :is(.eventSectionLabel,.eventPanelKicker,.eyebrow,.smallLabel){color:#087e82!important}
+@media(max-width:760px){body .detailsPage{padding-top:76px!important}body .detailsPage .stayHero{min-height:300px!important;border-radius:16px!important}body .detailsPage .stayHeroCopy h1{font-size:clamp(30px,8vw,46px)!important}body .detailsPage .detailsGrid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}body .detailsPage .infoBlock,body .detailsPage .unitCard,body .detailsPage .contactPanel,body .detailsPage .stayFact{border-radius:16px!important;min-width:0!important}body .detailsPage :is(.eventDescription,.description,.infoBlock p){font-size:14px!important}}
+`}</style>
     </>
   );
 }

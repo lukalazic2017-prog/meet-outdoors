@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -1390,7 +1391,7 @@ export default function ExploreMap() {
                   setCategoryId("all")
                 }
               >
-                Sve
+                <Localized text="Sve" />
               </button>
 
               {categories
@@ -1815,13 +1816,13 @@ export default function ExploreMap() {
 
               <div className="moHostCapabilities">
                 {selectedHost.capabilities?.adventures && (
-                  <span><Icon name="compass" size={12} />Avanture</span>
+                  <span><Icon name="compass" size={12} /><Localized text="Avanture" /></span>
                 )}
                 {selectedHost.capabilities?.accommodation && (
-                  <span><Icon name="mapPin" size={12} />Smeštaj</span>
+                  <span><Icon name="mapPin" size={12} /><Localized text="Smeštaj" /></span>
                 )}
                 {selectedHost.capabilities?.services && (
-                  <span><Icon name="sparkle" size={12} />Usluge</span>
+                  <span><Icon name="sparkle" size={12} /><Localized text="Usluge" /></span>
                 )}
                 {selectedHost.capabilities?.rental && (
                   <span><Icon name="layers" size={12} />Iznajmljivanje</span>
@@ -3709,6 +3710,31 @@ function ExploreStyles() {
         }
       }
 
-    `}</style>
+    
+body .moExplore{font-family:Manrope,Arial,sans-serif!important}body .moExplore .moMapShade{background:linear-gradient(90deg,#102f3233,transparent 65%)!important}body .moExplore :is(.moCommand,.moBrand,.moPlaceSheet,.moHostSheet,.moResultsDrawer>section){background:#153d3cfa!important;border-color:#ffffff30!important;color:white!important}body .moExplore .moCommand h1{font-family:Georgia,serif!important;font-size:clamp(30px,4vw,48px)!important;line-height:1.06!important;letter-spacing:-.04em!important}body .moExplore .moCommand h1 em{color:#bce8df!important}body .moExplore .moCommandIntro p{font-size:13px!important;color:#e1efec!important}body .moExplore .moSearch{background:white!important;color:#153d3c!important}body .moExplore .moSearch input{color:#153d3c!important;font-size:16px!important}body .moExplore .moSearch input::placeholder{color:#657d79!important}body .moExplore :is(.moLayerFilters,.moQuickFilters) button{font-size:12px!important;min-height:36px!important}body .moExplore .moHeaderActions :is(button,a){font-size:12px!important;background:#153d3c!important;color:white!important}body .moExplore .moHeaderActions .moHeaderDiscover,body .moExplore :is(.moOpenPlace,.moOpenHost){background:#d9f3eb!important;color:#153d3c!important;font-size:13px!important}body .moExplore .moBrand strong{font-size:12px!important}body .moExplore .moBrand small{font-size:10px!important;color:#d4e8e3!important}body .moExplore .moPlaceSheetDescription{font-size:14px!important;line-height:1.6!important;color:#e1efec!important}body .moExplore :is(.moPlaceSheetBody,.moHostSheetIdentity) h2{font-family:Georgia,serif!important;font-size:26px!important}body .moExplore :is(.moNearMeList,.moDrawerList) strong{font-size:13px!important}body .moExplore :is(.moNearMeList,.moDrawerList) small{font-size:11px!important} @media(max-width:760px){body .moExplore .moCommand h1{font-size:30px!important}body .moExplore .moCommand.open{max-height:55dvh!important;overflow-y:auto!important}body .moExplore .moQuickFilters button{font-size:11px!important;min-height:34px!important}body .moExplore .moHeaderActions :is(button,a){font-size:11px!important;min-height:40px!important}}
+
+body .moExplore{background:#f8faf8!important;color:#153d3c!important}
+body .moExplore .moMapShade,body .moExplore .moMapVignette{background:none!important;box-shadow:none!important}
+body .moExplore :is(.moCommand,.moBrand,.moPlaceSheet,.moHostSheet,.moResultsDrawer>section){background:#fffffff5!important;color:#153d3c!important;border:1px solid #dce5e1!important;box-shadow:0 12px 40px #153d3c20!important}
+body .moExplore :is(.moCommand,.moBrand,.moPlaceSheetBody,.moHostSheet,.moResultsDrawer) :is(h1,h2,h3,strong,p,small){color:#153d3c!important}
+body .moExplore .moCommand h1 em{color:#087e82!important}
+body .moExplore .moCommandGlow{display:none!important}
+body .moExplore :is(.moCommandBadge,.moCommandCollapse,.moSearchIcon,.moLayerFilters button,.moQuickFilters button,.moNearMeList button,.moDrawerList button,.moPassportHud,.moFloatingDiscover){background:#edf5f2!important;color:#153d3c!important;border-color:#dce5e1!important}
+body .moExplore :is(.moLayerFilters,.moQuickFilters) button:is(.active,[aria-pressed="true"]){background:#087e82!important;color:white!important}
+body .moExplore :is(.moCommandBadge,.moPlaceSheetMeta,.moPlaceSheetStats,.moHostCapabilities,.moCommandFooter,.moNearMeHead,.moProtectedNote){color:#365c58!important}
+body .moExplore :is(.moPlaceSheetClose,.moHostSheetClose){background:white!important;color:#153d3c!important}
+body .moExplore .moHeaderActions :is(button,a){background:white!important;color:#153d3c!important;border:1px solid #dce5e1!important}
+body .moExplore .moHeaderActions .moHeaderDiscover,body .moExplore :is(.moOpenPlace,.moOpenHost){background:#087e82!important;color:white!important}
+body .moExplore .moBrand>span{background:#e4f5ef!important;color:#087e82!important}
+body .moExplore .moSearch{border:1px solid #dce5e1!important;background:#f8faf8!important}
+body .moExplore .moPlaceSheetDescription{color:#365c58!important}
+
+/* Drawer wrapper covers the viewport; only its inner panel may have a background. */
+body .moExplore .moResultsDrawer{background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+body .moExplore .moResultsDrawer:not(.open){visibility:hidden!important;pointer-events:none!important}
+body .moExplore .moResultsDrawer.open{visibility:visible!important}
+body .moExplore .moResultsDrawer>section{background:#fff!important;color:#153d3c!important}
+body .moExplore .moResultsDrawer header>button{background:#edf5f2!important;color:#153d3c!important}
+`}</style>
   );
 }

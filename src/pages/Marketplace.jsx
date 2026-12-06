@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -63,7 +64,22 @@ export default function Marketplace() {
       ]);
       if (market.error) throw market.error;
       if (hidden.error) throw hidden.error;
-      const rows = market.data || [];
+      const rawRows = market.data || [];
+      // Only use identities returned by the existing authorized demand APIs.
+      const rows = await Promise.all(rawRows.map(async (row) => {
+        let detail = row;
+        if (!row.user_id && !row.requester_id) {
+          const result = await supabase.rpc("get_host_adventure_demand", { p_intent_id: row.id });
+          if (!result.error && result.data) detail = result.data;
+        }
+        const requesterId = detail.user_id || detail.requester_id;
+        let requester = null;
+        if (requesterId) {
+          const result = await supabase.from("profiles").select("id,full_name,username,avatar_url").eq("id", requesterId).maybeSingle();
+          if (!result.error) requester = result.data;
+        }
+        return {...row, requester, requestDescription: detail.description || detail.notes || row.description || ""};
+      }));
       setItems((old) => append ? [...old, ...rows.filter((r) => !old.some((x) => x.id === r.id))] : rows);
       setDismissed((hidden.data || []).map((x) => x.intent_id));
       setHasMore(rows.length === PAGE_SIZE);
@@ -152,11 +168,11 @@ export default function Marketplace() {
         </header>
         <div className="mo-overview"><div><span className="mo-overview-icon"><Icon name="mountain" size={19}/></span><div><small>UČITANE POTRAŽNJE</small><strong>{items.length}<em>{hasMore ? "+" : ""}</em></strong></div></div><div><span className="mo-overview-icon"><Icon name="check" size={19}/></span><div><small>ODGOVORENO U LISTI</small><strong>{items.filter((r) => r.already_responded).length}</strong></div></div><div><span className="mo-overview-icon"><Icon name="eyeoff" size={19}/></span><div><small>SAKRIVENI ZAHTEVI</small><strong>{dismissed.length}</strong></div></div><div className="mo-overview-note"><span className="mo-live-dot"/> Novi zahtevi stižu direktno od korisnika <Icon name="arrow" size={17}/></div></div>
         {!authLoading && !canUse ? <section className="mo-empty"><Icon name="mountain" size={30}/><h2>Marketplace je za hostove</h2><p>Prijavi se na host nalog da vidiš potražnje i pošalješ ponudu.</p><Link to={user ? "/" : "/login"}>{user ? "Nazad na početnu" : "Prijavi se"} <Icon name="arrow" size={16}/></Link></section> : <>
-          <section className="mo-toolbar" id="mo-market-results"><div className="mo-toolbar-heading"><div><span className="mo-kicker">AKTUELNA POTRAŽNJA</span><h2>Aktuelne potražnje<span className="mo-heading-dot">.</span></h2></div><button className="mo-refresh" onClick={() => load(0)} disabled={loading} title="Osveži"><Icon name="refresh" size={17}/> Osveži</button></div>
+          <section className="mo-toolbar" id="mo-market-results"><div className="mo-toolbar-heading"><div><span className="mo-kicker">AKTUELNA POTRAŽNJA</span><h2>Aktuelne potražnje<span className="mo-heading-dot">.</span></h2></div><button className="mo-refresh" onClick={() => load(0)} disabled={loading} title="Osveži"><Icon name="refresh" size={17}/> <Localized text="Osveži" /></button></div>
             <div className="mo-controls"><div className="mo-search"><Icon name="search" size={19}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Pretraži aktivnost ili lokaciju..." aria-label="Pretraga učitanih potražnji"/></div><div className="mo-select-wrap"><Icon name="sliders" size={16}/><select value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sortiranje"><option value="newest">Najnovije</option><option value="oldest">Najstarije</option><option value="budget">Najveći budžet</option></select></div></div>
             <div className="mo-filterbar"><div className="mo-tabs">{Object.entries(TYPES).map(([key, label]) => <button key={key} className={type === key ? "active" : ""} onClick={() => setType(key)}>{label}</button>)}</div><div className="mo-view-switch"><button className={view === "active" ? "selected" : ""} onClick={() => setView("active")}>Aktivno</button><button className={view === "hidden" ? "selected" : ""} onClick={() => setView("hidden")}>Sakriveno <span>{dismissed.length}</span></button></div></div>
           </section>
-          {error && <div className="mo-error" role="alert">{error} <button onClick={() => load(0)}>Pokušaj ponovo</button></div>}
+          {error && <div className="mo-error" role="alert">{error} <button onClick={() => load(0)}><Localized text="Pokušaj ponovo" /></button></div>}
           {view === "active" ? <>
             <div className="mo-results-meta"><span>{loading && !items.length ? "Učitavamo..." : `${filtered.length} prikazanih potražnji`}</span><span>Budžet je prikazan po osobi, kada je naveden</span></div>
             <div className="mo-cards">{filtered.map((r) => {
@@ -165,6 +181,10 @@ export default function Marketplace() {
               const title = r.activity || (kind === "accommodation" ? "Potraga za smeštajem" : kind === "mixed" ? "Kompletan outdoor doživljaj" : "Outdoor avantura");
               const hasBudget = r.budget_per_person !== null && r.budget_per_person !== undefined;
               return <article className={`mo-card mo-card--${kind} ${responded ? "mo-card--responded" : ""}`} key={r.id}>
+                <div className="mo-requester">
+                  <span className="mo-requester-avatar">{r.requester?.avatar_url ? <img src={r.requester.avatar_url} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = "none"; }}/> : null}<span>{(r.requester?.full_name || r.requester?.username || "?").slice(0,1).toUpperCase()}</span></span>
+                  <div><strong>{r.requester?.full_name || r.requester?.username || "MeetOutdoors korisnik"}</strong><small>{r.created_at ? new Date(r.created_at).toLocaleDateString("sr-Latn-RS") : "Objavljena potražnja"}</small></div>
+                </div>
                 <DemandArtwork demand={r} className="mo-card-photo" />
                 <div className="mo-card-top">
                   <span className={`mo-type mo-type-${kind}`}><Icon name={kind === "accommodation" ? "house" : kind === "mixed" ? "spark" : "mountain"} size={14}/>{TYPE_LABELS[kind] || "Avantura"}</span>
@@ -174,9 +194,10 @@ export default function Marketplace() {
                   <h3 title={title}>{title}</h3>
                   <div className="mo-location"><Icon name="pin" size={16}/><span>{r.location_text || "Lokacija po dogovoru"}</span></div>
                 </div>
+                {r.requestDescription && <p className="mo-request-description">{r.requestDescription}</p>}
                 <div className="mo-card-facts">
                   <div className="mo-fact"><span className="mo-fact-icon"><Icon name="calendar" size={17}/></span><div><small>TERMIN</small><strong>{period(r.start_date, r.end_date)}</strong></div></div>
-                  <div className="mo-fact"><span className="mo-fact-icon"><Icon name="users" size={17}/></span><div><small>BROJ OSOBA</small><strong>{r.people_count || 1} {Number(r.people_count) === 1 ? "osoba" : "osoba"}</strong></div></div>
+                  <div className="mo-fact"><span className="mo-fact-icon"><Icon name="users" size={17}/></span><div><small>BROJ OSOBA</small><strong>{r.people_count ?? "—"} {Number(r.people_count) === 1 ? "osoba" : "osoba"}</strong></div></div>
                 </div>
                 <div className="mo-card-bottom">
                   <div className="mo-budget"><small>{hasBudget ? "BUDŽET PO OSOBI" : "PLANIRANI BUDŽET"}</small><strong>{money(r.budget_per_person, r.currency)}</strong></div>
@@ -266,5 +287,38 @@ const styles = `
 @media(max-width:1130px){.mo-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.mo-card-main{min-height:106px}}
 @media(max-width:700px){.mo-cards{grid-template-columns:1fr;gap:12px}.mo-card{min-height:0}.mo-card-top{padding:16px 17px 0}.mo-card-main{padding:15px 17px 0;min-height:0}.mo-card-main h3{font-size:21px!important}.mo-card-facts{margin:16px 17px 0;padding:12px 0}.mo-card-bottom{padding:16px 17px 17px!important}.mo-budget strong{font-size:19px!important}.mo-offer-link{padding:0 14px!important}}
 @media(max-width:370px){.mo-card-facts{gap:6px}.mo-fact{gap:6px}.mo-fact-icon{width:29px;height:29px}.mo-fact strong{font-size:10px}.mo-card-bottom{flex-wrap:wrap}.mo-card-actions{width:100%}.mo-offer-link{flex:1}}
+
+
+.mo-marketplace{--bg:#f8faf8;--forest:#153d3c;--green:#087e82;--lime:#bce8df;--line:#dce5e1;background:var(--bg);color:#153d3c;font-family:Manrope,Arial,sans-serif;padding-top:100px}
+.mo-marketplace .mo-hero{min-height:360px;background:linear-gradient(110deg,#123d3c 10%,#153d3cbb 55%,#153d3c22),url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1900&q=85") center/cover;border-radius:22px;box-shadow:none}
+.mo-marketplace .mo-hero-art{display:none}
+.mo-marketplace .mo-hero h1{font-family:Georgia,serif;font-size:clamp(38px,5vw,72px);letter-spacing:-.045em}
+.mo-marketplace .mo-hero h1 em,.mo-marketplace .mo-eyebrow{color:#bce8df}
+.mo-marketplace .mo-hero p{display:block!important;color:#fff;font-size:15px}
+.mo-marketplace .mo-hero-actions button{background:#d2ebe5;color:#153d3c}
+.mo-marketplace .mo-overview>div{background:#fff;border-color:#dce5e1}
+.mo-marketplace .mo-overview-icon{background:#eaf5f2;color:#087e82}
+.mo-marketplace .mo-toolbar h2{font-family:Georgia,serif;font-size:clamp(30px,4vw,48px)}
+.mo-marketplace .mo-kicker,.mo-marketplace .mo-heading-dot{color:#087e82}
+.mo-marketplace .mo-tabs button.active,.mo-marketplace .mo-offer-link{background:#153d3c!important}
+.mo-marketplace .mo-cards{gap:20px}
+.mo-marketplace .mo-card{border-color:#dce5e1!important;border-radius:20px!important;box-shadow:0 8px 24px #153d3c08!important}
+.mo-requester{display:flex;align-items:center;gap:12px;padding:18px 20px;background:#fff}
+.mo-requester-avatar{width:48px;height:48px;flex:0 0 48px;position:relative;display:grid;place-items:center;background:#d2ebe5;color:#153d3c;border-radius:50%;overflow:hidden;font-size:20px;font-weight:800}
+.mo-requester-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.mo-requester>div{min-width:0}
+.mo-requester strong,.mo-requester small{display:block;overflow-wrap:anywhere}
+.mo-requester strong{font-size:15px;color:#153d3c}
+.mo-requester small{font-size:11px;color:#526b68;margin-top:4px}
+.mo-marketplace .mo-card-photo{height:155px;margin:0}
+.mo-marketplace .mo-card-main h3{color:#153d3c!important}
+.mo-marketplace .mo-type{background:#eaf5f2!important;color:#087e82!important}
+.mo-marketplace .mo-fact-icon{background:#eaf5f2;color:#087e82}
+.mo-request-description{margin:8px 21px 12px;color:#526b68;font-size:13px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mo-marketplace .mo-card-bottom{flex-wrap:wrap;background:#f8faf8}
+.mo-marketplace .mo-card-actions{width:100%}
+.mo-marketplace .mo-offer-link{flex:1;min-height:44px;font-size:13px!important}
+.mo-marketplace .mo-budget strong{color:#153d3c!important;font-size:23px!important}
+@media(max-width:700px){.mo-marketplace{padding:82px 12px 50px}.mo-marketplace .mo-hero{min-height:330px;padding:26px 22px}.mo-marketplace .mo-hero h1{font-size:38px!important}.mo-marketplace .mo-cards{grid-template-columns:minmax(0,1fr);gap:16px}.mo-marketplace .mo-card{width:100%;max-width:none;margin:0}.mo-marketplace .mo-card-photo{height:140px!important}.mo-marketplace .mo-overview{grid-template-columns:repeat(3,minmax(0,1fr))}.mo-marketplace .mo-overview small{font-size:9px}.mo-marketplace .mo-card-main{min-height:0}.mo-marketplace .mo-tabs button{font-size:11px}}
 
 `;

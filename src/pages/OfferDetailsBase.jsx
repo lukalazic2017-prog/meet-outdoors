@@ -1,3 +1,5 @@
+import { Localized } from "../i18n";
+import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -8,10 +10,6 @@ const FALLBACK =
 
 const MAX_VARIANT_PHOTOS = 6;
 
-function normalizeUrl(value) {
-  if (!value) return "";
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-}
 
 function money(value) {
   const number = Number(value || 0);
@@ -319,7 +317,7 @@ function VariantEditor({
           </label>
 
           <label>
-            Opis
+            <Localized text="Opis" />
             <textarea
               rows={4}
               value={form.description}
@@ -368,7 +366,7 @@ function VariantEditor({
 
             {kind === "rental" && (
               <label>
-                Količina
+                <Localized text="Količina" />
                 <input
                   type="number"
                   min="0"
@@ -470,7 +468,7 @@ function VariantEditor({
               className="secondary"
               onClick={onClose}
             >
-              Odustani
+              <Localized text="Odustani" />
             </button>
 
             <button
@@ -622,12 +620,7 @@ export default function OfferDetailsBase({ kind }) {
     ? variants
     : variants.filter((variant) => variant.is_active !== false);
 
-  const phone = profile?.phone
-    ? `tel:${String(profile.phone).replace(/\s/g, "")}`
-    : "";
 
-  const instagram = normalizeUrl(profile?.instagram_url);
-  const website = normalizeUrl(profile?.website_url);
 
   const deleteVariant = async (variant) => {
     if (!isOwner) return;
@@ -796,7 +789,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
 
                 <div className="offerFact">
-                  <span>Cena</span>
+                  <span><Localized text="Cena" /></span>
                   <strong>
                     {offer.price_on_request
                       ? "Cena na upit"
@@ -805,7 +798,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
 
                 <div className="offerFact">
-                  <span>Lokacija</span>
+                  <span><Localized text="Lokacija" /></span>
                   <strong>{offer.location || "Po dogovoru"}</strong>
                 </div>
               </div>
@@ -963,7 +956,7 @@ export default function OfferDetailsBase({ kind }) {
                                     setEditorOpen(true);
                                   }}
                                 >
-                                  Izmeni
+                                  <Localized text="Izmeni" />
                                 </button>
 
                                 <button
@@ -984,7 +977,7 @@ export default function OfferDetailsBase({ kind }) {
                                     deleteVariant(variant)
                                   }
                                 >
-                                  Obriši
+                                  <Localized text="Obriši" />
                                 </button>
                               </div>
                             )}
@@ -1038,31 +1031,10 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
               </div>
 
+              {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} />}
               {!isOwner && (
                 <>
-                  <div className="contactActions">
-                    {phone && <a href={phone}>Pozovi</a>}
-
-                    {instagram && (
-                      <a
-                        href={instagram}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Instagram
-                      </a>
-                    )}
-
-                    {website && (
-                      <a
-                        href={website}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Web-sajt
-                      </a>
-                    )}
-                  </div>
+                  <div className="contactActions"><p>🔒 Pošalji zahtev za rezervaciju. Kontakt domaćina se otključava nakon odobrenja.</p></div>
 
                   {profile?.username && (
                     <Link
@@ -2439,7 +2411,18 @@ export default function OfferDetailsBase({ kind }) {
           .offerLightboxNext { right: 7px; }
         }
 
-      `}</style>
+      
+body .offerDetailsPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;padding-top:96px!important;color:#153d3c!important}
+body .offerDetailsPage .offerHero{border-radius:24px!important;overflow:hidden!important;min-height:460px!important}
+body .offerDetailsPage .offerHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(36px,6vw,76px)!important;line-height:1.08!important;letter-spacing:-.045em!important;color:white!important;overflow-wrap:anywhere}
+body .offerDetailsPage .mainCard,body .offerDetailsPage .contactCard,body .offerDetailsPage .offerFact{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 8px 28px #153d3c0a!important}
+body .offerDetailsPage .offerGrid{gap:24px!important}
+body .offerDetailsPage .mainCard h2,body .offerDetailsPage .contactCard h2,body .offerDetailsPage .offerFact h2{font-family:Georgia,serif!important;font-size:clamp(23px,3vw,36px)!important;color:#153d3c!important;letter-spacing:-.025em!important}
+body .offerDetailsPage .profileLink{background:#153d3c!important;color:white!important;border-radius:12px!important;min-height:44px!important}
+body .offerDetailsPage :is(.eventDescription,.description,.infoBlock p){font-size:15px!important;line-height:1.75!important;overflow-wrap:anywhere}
+body .offerDetailsPage :is(.eventSectionLabel,.eventPanelKicker,.eyebrow,.smallLabel){color:#087e82!important}
+@media(max-width:760px){body .offerDetailsPage{padding-top:76px!important}body .offerDetailsPage .offerHero{min-height:300px!important;border-radius:16px!important}body .offerDetailsPage .offerHeroCopy h1{font-size:clamp(30px,8vw,46px)!important}body .offerDetailsPage .offerGrid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}body .offerDetailsPage .mainCard,body .offerDetailsPage .contactCard,body .offerDetailsPage .offerFact{border-radius:16px!important;min-width:0!important}body .offerDetailsPage :is(.eventDescription,.description,.infoBlock p){font-size:14px!important}}
+`}</style>
     </>
   );
 }

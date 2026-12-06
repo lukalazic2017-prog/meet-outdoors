@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -7,6 +8,52 @@ import React, {
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
+
+import { supportsWebPush, enableWebPush, disableWebPush } from "../webPush";
+
+function PushSettings({ userId }) {
+  const [enabled, setEnabled] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [message, setMessage] = useState("");
+  const supported = supportsWebPush();
+  const configured = Boolean(process.env.REACT_APP_VAPID_PUBLIC_KEY);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        if (!supported) return;
+        const registration = await navigator.serviceWorker.getRegistration("/");
+        const subscription = await registration?.pushManager.getSubscription();
+        if (!subscription) return;
+        const { data, error } = await supabase.from("web_push_subscriptions").select("id").eq("user_id", userId).eq("endpoint", subscription.endpoint).maybeSingle();
+        if (error) throw error;
+        if (active) setEnabled(Boolean(data));
+      } catch {
+        if (active) setMessage("Status obaveštenja trenutno nije dostupan.");
+      } finally {
+        if (active) setBusy(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [userId, supported]);
+  async function toggle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      if (enabled) await disableWebPush();
+      else await enableWebPush();
+      setEnabled(!enabled);
+    } catch (error) {
+      setMessage(error.message === "PUSH_PERMISSION_DENIED" ? "Dozvoli obaveštenja u podešavanjima uređaja." : "Promena nije uspela. Pokušaj ponovo.");
+    } finally { setBusy(false); }
+  }
+  return <section aria-label="Push obaveštenja" style={{background:"#fff",border:"1px solid #dce5e1",borderRadius:18,padding:18,marginBottom:18,display:"flex",flexWrap:"wrap",alignItems:"center",gap:14}}>
+    <span style={{color:"#087e82"}}><Icon name="bell" size={24}/></span>
+    <div style={{flex:"1 1 200px"}}><strong>Obaveštenja na uređaju</strong><p style={{margin:"5px 0",fontSize:14,color:"#52635d"}}>{!supported ? "Ovaj uređaj ili pregledač ne podržava push obaveštenja." : !configured ? "Telefonska obaveštenja uskoro će biti dostupna." : "Primaj novosti i kada aplikacija nije otvorena."}</p>{message && <p role="status">{message}</p>}</div>
+    <button type="button" aria-pressed={enabled} disabled={busy || !supported || (!configured && !enabled)} onClick={toggle} style={{border:0,borderRadius:12,padding:"12px 16px",background:enabled?"#e8f1ed":"#153d3c",color:enabled?"#153d3c":"#fff",fontWeight:700,opacity:busy||!supported||(!configured&&!enabled)?0.55:1}}>{busy?"Učitavanje…":enabled?"Isključi":"Uključi"}</button>
+  </section>;
+}
 
 function Icon({ name, size = 20, strokeWidth = 2 }) {
   const paths = {
@@ -157,6 +204,9 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  if (notification.type === "package_review_reply") return {icon:"star",label:"Odgovor domaćina",tone:"gold",actionLabel:"Pogledaj odgovor",priority:"info"};
+  if (notification.type === "new_package_review") return {icon:"star",label:"Nova recenzija",tone:"gold",actionLabel:"Moje recenzije",priority:"action"};
+
   const text = [
     notification.type,
     notification.title,
@@ -348,11 +398,16 @@ function notificationMeta(notification) {
 function NotificationCard({
   notification,
   onOpen,
+  profile,
 }) {
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type === "adventure_demand" &&
+  notification.type === "package_review_reply" && notification.booking_id
+    ? `/my-bookings#booking-${notification.booking_id}`
+    : notification.type === "new_package_review" && profile?.role === "host" && profile?.username
+    ? `/h/${encodeURIComponent(profile.username)}?section=reviews#host-reviews`
+    : notification.type === "adventure_demand" &&
   notification.adventure_intent_id
     ? `/host/demand/${notification.adventure_intent_id}`
 
@@ -930,23 +985,24 @@ export default function Notifications() {
       <main className="notificationsPage ntFinal">
         <div className="ntShell">
           <header className="ntHeader">
-            <div><span className="ntEyebrow">MEETOUTDOORS</span><h1>Obaveštenja</h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
+            <div><span className="ntEyebrow">MEETOUTDOORS</span><h1><Localized text="Obaveštenja" /></h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
             <button type="button" className="ntRefresh" onClick={loadNotifications} aria-label="Osveži obaveštenja"><Icon name="refresh" size={19}/></button>
           </header>
+          {profile?.id && <PushSettings key={profile.id} userId={profile.id} />}
           <div className="ntOverview">
             <div><strong>{unreadCount}</strong><span>Nepročitano</span></div>
-            <div><strong>{notifications.length}</strong><span>Ukupno</span></div>
+            <div><strong>{notifications.length}</strong><span><Localized text="Ukupno" /></span></div>
             {unreadCount > 0 && <button type="button" onClick={markAllAsRead} disabled={markingAll}><Icon name="check" size={16}/> {markingAll ? "Označavanje..." : "Označi sve"}</button>}
           </div>
           {notifications.length > 0 && <div className="ntTabs" role="group" aria-label="Vrsta obaveštenja">
             {[["all","Sve",notifications.length],["personal","Za mene",categoryCounts.personal],["agent","Potražnje",categoryCounts.agent],["applications","Prijave",categoryCounts.applications],["messages","Poruke",categoryCounts.messages],["interactions","Ostalo",categoryCounts.interactions]].map(([key,label,count])=><button key={key} type="button" className={filter===key?"active":""} onClick={()=>setFilter(key)} aria-pressed={filter===key}>{label}<span>{count}</span></button>)}
           </div>}
-          {error && <div className="ntError" role="alert"><Icon name="alert" size={17}/><span>Nije moguće učitati obaveštenja.</span><button onClick={loadNotifications} type="button">Pokušaj ponovo</button></div>}
-          {!profile?.id ? <div className="ntEmpty"><Icon name="user" size={27}/><h2>Prijavi se</h2><p>Prijavi se da vidiš svoja obaveštenja.</p><Link to="/login">Prijavi se <Icon name="arrowRight" size={16}/></Link></div>
+          {error && <div className="ntError" role="alert"><Icon name="alert" size={17}/><span>Nije moguće učitati obaveštenja.</span><button onClick={loadNotifications} type="button"><Localized text="Pokušaj ponovo" /></button></div>}
+          {!profile?.id ? <div className="ntEmpty"><Icon name="user" size={27}/><h2><Localized text="Prijavi se" /></h2><p>Prijavi se da vidiš svoja obaveštenja.</p><Link to="/login"><Localized text="Prijavi se" /> <Icon name="arrowRight" size={16}/></Link></div>
           : notifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema obaveštenja</h2><p>Kada stigne nova aktivnost, videćeš je ovde.</p></div>
           : filteredNotifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema rezultata</h2><button onClick={()=>setFilter("all")} type="button">Prikaži sve</button></div>
           : <section className="ntList" aria-label="Lista obaveštenja">
-            {visibleNotifications.map(notification=><NotificationCard key={notification.id} notification={notification} onOpen={markAsRead}/>)}
+            {visibleNotifications.map(notification=><NotificationCard key={notification.id} notification={notification} onOpen={markAsRead} profile={profile}/>)}
             {hasMore && <button className="ntMore" type="button" onClick={()=>setVisibleCount(n=>n+8)}>Prikaži još <Icon name="arrowRight" size={16}/></button>}
           </section>}
         </div>

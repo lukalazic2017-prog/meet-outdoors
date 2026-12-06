@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -212,6 +213,8 @@ function LoadingState() {
   );
 }
 
+function bookingCategoryLabel(category) { return ({adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"})[category] || "Rezervacija"; }
+
 export default function BookingRequests() {
   const {
     profile,
@@ -251,6 +254,12 @@ export default function BookingRequests() {
           package_id,
           user_id,
           guests,
+          quantity,
+          booking_category,
+          total_amount,
+          currency,
+          scheduled_start_at,
+          scheduled_end_at,
           note,
           status,
           created_at,
@@ -259,6 +268,11 @@ export default function BookingRequests() {
           rejected_at,
           packages:package_id (
             id,
+              event_id,
+              accommodation_id,
+              accommodation_unit_id,
+              offer_id,
+              offer_variant_id,
             title,
             cover_url,
             location,
@@ -612,7 +626,7 @@ export default function BookingRequests() {
                 name="refresh"
                 size={16}
               />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -634,7 +648,7 @@ export default function BookingRequests() {
                 type="button"
                 onClick={loadBookings}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -775,12 +789,12 @@ export default function BookingRequests() {
 
                           <div>
                             <span>
-                              Broj gostiju
+                              <Localized text="Broj gostiju" />
                             </span>
 
                             <strong>
                               {booking.guests ||
-                                1}
+                                1} {booking.booking_category !== "adventure" && booking.booking_category && <small style={{display:"block"}}>{bookingCategoryLabel(booking.booking_category)} · Količina: {booking.quantity ?? 1}</small>}
                             </strong>
                           </div>
                         </article>
@@ -793,12 +807,11 @@ export default function BookingRequests() {
 
                           <div>
                             <span>
-                              Cena paketa
+                              Ukupna ugovorena cena
                             </span>
 
                             <strong>
-                              €{pack?.price ||
-                                0}
+                              {booking.total_amount == null ? "Nije navedena" : Number(booking.total_amount).toLocaleString("sr-RS") + " " + (booking.currency || "EUR")}
                             </strong>
                           </div>
                         </article>
@@ -1985,6 +1998,8 @@ function BookingRequestsStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .bookingRequestsPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .bookingRequestsPage .bookingRequestsHero{border-radius:22px!important}body .bookingRequestsPage .bookingRequestsHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .bookingRequestsPage .bookingRequestsHero h1{overflow-wrap:anywhere}body .bookingRequestsPage .bookingRequestCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .bookingRequestsPage .bookingRequestBody{min-width:0!important}body .bookingRequestsPage .bookingRequestBody h2,body .bookingRequestsPage .bookingRequestBody h3{color:#153d3c!important;overflow-wrap:anywhere}body .bookingRequestsPage .bookingRequestActions .approve{background:#087e82!important;color:white!important;min-height:44px!important}@media(max-width:760px){body .bookingRequestsPage{padding-inline:12px!important}body .bookingRequestsPage .bookingRequestsHero{border-radius:16px!important}body .bookingRequestsPage .bookingRequestsHero h1{font-size:32px!important}body .bookingRequestsPage .bookingRequestsList{grid-template-columns:minmax(0,1fr)!important}body .bookingRequestsPage .bookingRequestCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
+`}</style>
   );
 }

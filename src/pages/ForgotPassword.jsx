@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -62,6 +63,10 @@ function Icon({ name, size = 20, strokeWidth = 2 }) {
 }
 
 export default function ForgotPassword() {
+ const {language}=useLanguage();
+ const translations={"Unesi email adresu.":["Enter your email address.","Gib deine E-Mail-Adresse ein."],"Greška prilikom slanja linka.":["Could not send the link.","Der Link konnte nicht gesendet werden."],"Proveri email":["Check your email","Prüfe deine E-Mails"],"Pošalji ponovo":["Send again","Erneut senden"],"Nazad na prijavu":["Back to login","Zurück zur Anmeldung"],"Oporavak naloga":["Account recovery","Kontowiederherstellung"],"Zaboravio si lozinku?":["Forgot your password?","Passwort vergessen?"],"Email adresa":["Email address","E-Mail-Adresse"],"Pošalji link za reset":["Send reset link","Link zum Zurücksetzen senden"],"Nova lozinka mora imati najmanje 8 karaktera.":["The new password must have at least 8 characters.","Das neue Passwort muss mindestens 8 Zeichen haben."],"Lozinke se ne poklapaju.":["Passwords do not match.","Die Passwörter stimmen nicht überein."],"Nova lozinka mora biti drugačija od prethodne.":["The new password must differ from the previous one.","Das neue Passwort muss sich vom bisherigen unterscheiden."],"Link za promenu lozinke je istekao ili više nije važeći.":["The password reset link has expired or is invalid.","Der Link zum Zurücksetzen ist abgelaufen oder ungültig."],"Promena lozinke nije uspela. Pokušaj ponovo.":["Password change failed. Try again.","Passwortänderung fehlgeschlagen. Versuche es erneut."],"Lozinka promenjena":["Password changed","Passwort geändert"],"Idi na prijavu":["Go to login","Zur Anmeldung"],"Nevažeći link":["Invalid link","Ungültiger Link"],"Ovaj link više ne važi.":["This link is no longer valid.","Dieser Link ist nicht mehr gültig."],"Pošalji novi link":["Send a new link","Neuen Link senden"],"Nova lozinka":["New password","Neues Passwort"],"Zaštiti svoj nalog.":["Protect your account.","Schütze dein Konto."],"Ponovi novu lozinku":["Repeat new password","Neues Passwort wiederholen"],"Sačuvaj novu lozinku":["Save new password","Neues Passwort speichern"],"Čuvanje...":["Saving...","Wird gespeichert..."],"Sakrij lozinku":["Hide password","Passwort ausblenden"],"Prikaži lozinku":["Show password","Passwort anzeigen"],"Postavi novu lozinku koju ne koristiš na drugim servisima.":["Choose a new password you do not use on other services.","Wähle ein neues Passwort, das du bei keinem anderen Dienst verwendest."],"Nova lozinka je sačuvana. Sada se prijavi sa novim podacima.":["Your new password is saved. Log in with your new credentials.","Dein neues Passwort wurde gespeichert. Melde dich mit den neuen Daten an."]};
+ const tr=v=>language==="sr"?v:translations[v]?.[language==="de"?1:0]??v;
+
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -73,7 +78,7 @@ export default function ForgotPassword() {
     const normalizedEmail = email.trim().toLowerCase();
 
     if (!normalizedEmail) {
-      setError("Unesi email adresu.");
+      setError(tr("Unesi email adresu."));
       return;
     }
 
@@ -109,7 +114,7 @@ export default function ForgotPassword() {
               <Icon name="check" size={25} />
             </span>
 
-            <span className="recoveryKicker">Proveri email</span>
+            <span className="recoveryKicker">{tr("Proveri email")}</span>
             <h1>Link je poslat.</h1>
 
             <p>
@@ -134,11 +139,11 @@ export default function ForgotPassword() {
                 setError("");
               }}
             >
-              Pošalji ponovo
+              {tr("Pošalji ponovo")}
             </button>
 
             <Link to="/login" className="primaryButton">
-              Nazad na prijavu
+              {tr("Nazad na prijavu")}
               <Icon name="arrowRight" size={18} />
             </Link>
           </section>
@@ -155,15 +160,15 @@ export default function ForgotPassword() {
         <section className="recoveryCard">
           <Link to="/login" className="backLink">
             <Icon name="arrowLeft" size={17} />
-            Nazad na prijavu
+            {tr("Nazad na prijavu")}
           </Link>
 
           <span className="recoveryIcon">
             <Icon name="lock" size={24} />
           </span>
 
-          <span className="recoveryKicker">Oporavak naloga</span>
-          <h1>Zaboravio si lozinku?</h1>
+          <span className="recoveryKicker">{tr("Oporavak naloga")}</span>
+          <h1>{tr("Zaboravio si lozinku?")}</h1>
           <p className="recoveryLead">
             Unesi email adresu svog MeetOutdoors naloga. Poslaćemo ti siguran
             link preko kog možeš da postaviš novu lozinku.
@@ -171,7 +176,7 @@ export default function ForgotPassword() {
 
           <form className="recoveryForm" onSubmit={handleSubmit}>
             <label>
-              <span>Email adresa</span>
+              <span>{tr("Email adresa")}</span>
               <div className="inputWrap">
                 <Icon name="mail" size={18} />
                 <input
@@ -208,7 +213,7 @@ export default function ForgotPassword() {
                 </>
               ) : (
                 <>
-                  Pošalji link za reset
+                  {tr("Pošalji link za reset")}
                   <Icon name="arrowRight" size={18} />
                 </>
               )}
@@ -325,6 +330,26 @@ function ForgotPasswordStyles() {
         .recoveryPage{padding:18px 12px}
         .recoveryCard{padding:25px 20px;border-radius:22px}
         .backLink{margin-bottom:28px}
+      }
+
+      .recoveryPage{position:relative;isolation:isolate;min-height:100svh;background:#f6f4ed;grid-template-columns:52% 48%;padding:32px 0;color:#233d32}
+      .recoveryPage::before{content:"";position:absolute;inset:0 48% 0 0;background:linear-gradient(0deg,#10291dc9,transparent 80%),url('/auth/login-bg.jpg') center/cover;z-index:-1}
+      .recoveryPage::after{content:"MeetOutdoors";position:absolute;top:32px;left:36px;color:white;font-size:24px;font-weight:750;letter-spacing:-1px}
+      .recoveryPage .recoveryCard{grid-column:2;width:min(440px,100%);padding:32px 30px;background:transparent;border:0;box-shadow:none;backdrop-filter:none}
+      .recoveryPage .recoveryCard h1{font-size:36px;line-height:1.15;letter-spacing:-1.5px;font-weight:650}
+      .recoveryPage .primaryButton{background:#233d32;border-radius:9px;font-size:14px;min-height:48px}
+      .recoveryPage .inputWrap{border-radius:9px;min-height:48px}
+      .recoveryPage .inputWrap input{font-size:16px;min-height:46px}
+      .recoveryPage .recoveryCard label>span{font-size:13px}
+      @media(max-width:760px){
+        .recoveryPage{display:flex;justify-content:center;align-items:center;padding:90px 20px 28px;background:#142b22}
+        .recoveryPage::before{inset:0;background:linear-gradient(180deg,#10291d55,#10291d99),url('/auth/login-bg.jpg') center/cover}
+        .recoveryPage::after{top:20px;left:22px;font-size:20px}
+        .recoveryPage .recoveryCard{padding:24px;background:rgba(19,39,31,.68);border:1px solid #ffffff40;border-radius:24px;backdrop-filter:blur(18px);color:white}
+        .recoveryPage .recoveryCard h1{font-size:30px;color:white}
+        .recoveryPage .recoveryCard>p,.recoveryPage .recoveryCard label>span,.recoveryPage .backLink,.recoveryPage .textLink,.recoveryPage .recoveryCard>p strong,.recoveryPage .strengthRow small{color:#e3eadc}
+        .recoveryPage .recoveryCard [class$="Kicker"]{color:#dce5cc}
+        .recoveryPage .primaryButton{background:#e1e8d4;color:#233d32}
       }
     `}</style>
   );
