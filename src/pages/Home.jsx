@@ -886,7 +886,7 @@ function EventCards({ events = [] }) {
             className="eventCard eventCardClean"
           >
             <div className="eventCardCleanMedia">
-              <img
+              <img loading="lazy" decoding="async"
                 src={event.cover_url || HOME_FALLBACK_COVER}
                 alt={event.title || "Outdoor događaj"}
               />
@@ -975,7 +975,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                   className="homeHostCard"
                 >
                   <div className="homeHostCover">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={host.cover_url || HOME_FALLBACK_COVER}
                       alt=""
                     />
@@ -993,7 +993,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                   </div>
 
                   <div className="homeHostIdentity">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={host.avatar_url || HOME_FALLBACK_AVATAR}
                       alt={host.full_name || host.username || "Host"}
                     />
@@ -1054,7 +1054,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                   className="homePackageCard"
                 >
                   <div className="homePackageImage">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.cover_url || HOME_FALLBACK_COVER}
                       alt={item.title || "Smeštaj u prirodi"}
                     />
