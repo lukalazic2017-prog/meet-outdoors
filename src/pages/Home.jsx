@@ -1112,11 +1112,7 @@ function GuestHome({ platformStats, discovery }) {
         <div className="heroMedia guestHeroBackground" />
         <div className="heroOverlay" />
 
-        <div className="heroTopBar pageContainer">
-
-
-         
-        </div>
+        <div className="premiumHeroIndex" aria-hidden="true"><span>MEETOUTDOORS / SRBIJA</span><i /><span>01 — ISTRAŽI</span></div>
 
         <div className="pageContainer guestHeroContent">
           <div className="guestCopy">
@@ -1149,9 +1145,10 @@ function GuestHome({ platformStats, discovery }) {
 
           </div>
         </div>
+        <div className="premiumHeroSignature" aria-hidden="true"><Icon name="compass" size={30} strokeWidth={1} /><span>PRIRODA NEMA GRANICE.</span></div>
       </section>
 
-      <div className="guestSearchWrap pageContainer">
+      <div id="premium-discover" className="guestSearchWrap pageContainer">
         <AdventureSearch />
       </div>
 
@@ -1175,7 +1172,7 @@ function GuestHome({ platformStats, discovery }) {
             </div></div>
       <section className="featuredSection pageContainer firstSection">
         <SectionHeader
-          kicker="Najnovije avanture"
+          kicker="01 / Doživljaji"
           title="Uspomene počinju ovde."
           description="Najnovije aktivne avanture koje su domaćini objavili na platformi."
           linkTo="/events"
@@ -1185,6 +1182,7 @@ function GuestHome({ platformStats, discovery }) {
         <EventCards events={discovery.events} />
       </section>
 
+      <section className="premiumManifesto pageContainer"><span>02 / VAN UOBIČAJENIH PUTEVA</span><h2>Ne moraš daleko.<br/><em>Samo kreni.</em></h2><div><p>Od planinskih staza do mirnih jutara kraj reke. Pronađi ljude koji poznaju prirodu i mesta koja ćeš pamtiti.</p><Link to="/hosts">Upoznaj domaćine <Icon name="arrowRight" size={18}/></Link></div></section>
       <HomeDiscoveryShowcase discovery={discovery} />
 
       <section className="trustStrip pageContainer">
@@ -1221,7 +1219,7 @@ function GuestHome({ platformStats, discovery }) {
 
       <section className="roleChoice pageContainer">
         <SectionHeader
-          kicker="Jedna platforma, dve uloge"
+          kicker="03 / Zajednica"
           title="Doživi prirodu ili je pretvori u posao."
           description="MeetOutdoors radi i za ljude koji traže iskustva i za domaćine koji ih kreiraju."
         />
@@ -5907,6 +5905,31 @@ function HomeStyles() {
         .premiumGuest .eventCardCleanMedia{height:220px;flex-basis:220px}
       }
       @media(prefers-reduced-motion:reduce){.premiumGuest .guestCopy{animation:none}}
+
+      .premiumGuest .guestHero{isolation:isolate;overflow:hidden;min-height:clamp(720px,94svh,1020px)}
+      .premiumGuest .guestHeroBackground{transform:scale(1.035);animation:premiumLandscape 16s ease-out both}
+      @keyframes premiumLandscape{from{transform:scale(1.09)}to{transform:scale(1.035)}}
+      .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(9,23,17,.78),rgba(9,23,17,.22) 72%,transparent),linear-gradient(0deg,rgba(9,23,17,.65),transparent 38%)}
+      .premiumGuest .premiumHeroIndex{position:absolute;right:clamp(24px,4vw,70px);top:30%;display:flex;align-items:center;gap:18px;writing-mode:vertical-rl;color:#fff;font-size:10px;letter-spacing:.24em}
+      .premiumGuest .premiumHeroIndex i{height:80px;width:1px;background:#ffffff80}
+      .premiumGuest .premiumHeroSignature{position:absolute;right:5%;bottom:100px;display:flex;align-items:center;gap:12px;color:#fff;font-size:10px;letter-spacing:.2em}
+      .premiumGuest .guestCopy h1{font-size:clamp(64px,8.5vw,126px);max-width:1050px}
+      .premiumGuest .guestSearchWrap{margin-top:-82px}
+      .premiumGuest .searchCard{border-radius:12px;padding:32px;box-shadow:0 28px 85px #152c2029}
+      .premiumGuest .searchTop>div>span,.premiumGuest .sectionHeading>div>span{letter-spacing:.18em;font-size:11px;color:#526b55}
+      .premiumGuest .sectionHeading{padding-top:22px;border-top:1px solid #d5d9cd}
+      .premiumGuest .sectionLink{border-radius:6px}
+      .premiumGuest .premiumManifesto{display:grid;grid-template-columns:1fr 1fr;gap:22px 60px;align-items:end;padding:clamp(32px,6vw,80px);margin:60px auto;background:#233d32;color:#f8f7f2;border-radius:6px}
+      .premiumGuest .premiumManifesto>span{grid-column:1/-1;font-size:11px;letter-spacing:.2em;color:#d3dec5}
+      .premiumGuest .premiumManifesto h2{font-family:Georgia,serif;font-size:clamp(38px,5.5vw,76px);font-weight:400;line-height:1.03;margin:0;letter-spacing:-.04em}
+      .premiumGuest .premiumManifesto h2 em{color:#d3dec5;font-weight:400}
+      .premiumGuest .premiumManifesto p{font-size:16px;line-height:1.7;color:#e1e7dc;margin:0 0 20px}
+      .premiumGuest .premiumManifesto a{display:inline-flex;gap:12px;align-items:center;color:#fff;border-bottom:1px solid #d3dec5;padding-bottom:8px;font-size:14px}
+      .premiumGuest .eventCard.eventCardClean,.premiumGuest .homePackageCard,.premiumGuest .homeHostCard{border-radius:8px}
+      .premiumGuest .eventCardCleanMedia img{transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+      .premiumGuest .eventCardClean:hover .eventCardCleanMedia img{transform:scale(1.055)}
+      @media(max-width:760px){.premiumGuest .guestHero{min-height:max(580px,85svh)}.premiumGuest .premiumHeroIndex,.premiumGuest .premiumHeroSignature{display:none}.premiumGuest .guestCopy h1{font-size:clamp(43px,10vw,72px)}.premiumGuest .guestSearchWrap{margin-top:-42px}.premiumGuest .searchCard{padding:18px}.premiumGuest .premiumManifesto{grid-template-columns:1fr;margin:36px auto;padding:30px 24px;gap:20px}.premiumGuest .premiumManifesto p{font-size:14px}}
+      @media(prefers-reduced-motion:reduce){.premiumGuest .guestHeroBackground{animation:none;transform:none}}
     `}</style>
   );
 }
