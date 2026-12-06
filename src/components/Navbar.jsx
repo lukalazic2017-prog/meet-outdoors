@@ -8,6 +8,8 @@ import { supabase } from "../supabaseClient";
 
 
 
+import { useLanguage } from "../i18n";
+
 function Icon({ name, size = 20, strokeWidth = 2 }) {
 
   const icons = {
@@ -256,6 +258,12 @@ function Icon({ name, size = 20, strokeWidth = 2 }) {
 
 export default function Navbar() {
 
+  const { language, setLanguage, t } = useLanguage();
+  const labels = {
+    sr: ["Istraži","Moje potražnje","Mapa","Avanture","Usluge","Iznajmljivanje","Moj profil","Uredi profil","Kreiraj nalog"],
+    en: ["Explore","My requests","Map","Adventures","Services","Rentals","My profile","Edit profile","Create account"],
+    de: ["Entdecken","Meine Anfragen","Karte","Abenteuer","Dienstleistungen","Vermietung","Mein Profil","Profil bearbeiten","Konto erstellen"]
+  }[language];
   const navigate = useNavigate();
 
   const location = useLocation();
@@ -458,23 +466,23 @@ export default function Navbar() {
 
   const links = [
 
-    { to: "/", label: "Istraži", icon: "compass" },
+    { to: "/", label: labels[0], icon: "compass" },
 
     { to: "/agent", label: "Agent", icon: "sparkle" },
-    ...(profile?.role === "host" ? [{ to: "/marketplace", label: "Potražnje", icon: "calendar" }] : []),
-    ...(profile?.role === "user" ? [{ to: "/my-requests", label: "Moje potražnje", icon: "calendar" }] : []),
+    ...(profile?.role === "host" ? [{ to: "/marketplace", label: t("marketplace"), icon: "calendar" }] : []),
+    ...(profile?.role === "user" ? [{ to: "/my-requests", label: labels[1], icon: "calendar" }] : []),
 
-    { to: "/explore", label: "Mapa", icon: "map" },
+    { to: "/explore", label: labels[2], icon: "map" },
 
-    { to: "/events", label: "Avanture", icon: "calendar" },
+    { to: "/events", label: labels[3], icon: "calendar" },
 
-    { to: "/stays", label: "Smeštaj", icon: "home" },
+    { to: "/stays", label: t("stays"), icon: "home" },
 
-    { to: "/hosts?offer=service", label: "Usluge", icon: "tool" },
+    { to: "/hosts?offer=service", label: labels[4], icon: "tool" },
 
-    { to: "/hosts?offer=rental", label: "Iznajmljivanje", icon: "package" },
+    { to: "/hosts?offer=rental", label: labels[5], icon: "package" },
 
-    { to: "/hosts", label: "Domaćini", icon: "users" },
+    { to: "/hosts", label: t("hosts"), icon: "users" },
 
   ];
 
@@ -622,7 +630,7 @@ export default function Navbar() {
 
               className="moBell"
 
-              aria-label="Obaveštenja"
+              aria-label={t("notifications")}
 
             >
 
@@ -670,7 +678,7 @@ export default function Navbar() {
 
             <Link to="/login" className="moLogin">
 
-              Prijavi se
+              {t("login")}
 
             </Link>
 
@@ -686,6 +694,12 @@ export default function Navbar() {
 
         <div className="moMenuPanel" onClick={(event) => event.stopPropagation()}>
 
+          <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 16px"}}>
+            {t("language")}
+            <select value={language} onChange={event => setLanguage(event.target.value)} style={{padding:8,borderRadius:8,border:"1px solid #dce5e1"}}>
+              <option value="sr">Srpski</option><option value="en">English</option><option value="de">Deutsch</option>
+            </select>
+          </label>
           <nav className="moMenuLinks" aria-label="Mobilna navigacija">
 
             {links.map((link) => (
@@ -764,7 +778,7 @@ export default function Navbar() {
 
                   <Icon name="user" size={17} />
 
-                  Moj profil
+                  {labels[6]}
 
                 </Link>
 
@@ -774,7 +788,7 @@ export default function Navbar() {
 
                   <Icon name="edit" size={17} />
 
-                  Uredi profil
+                  {labels[7]}
 
                 </Link>
 
@@ -783,7 +797,7 @@ export default function Navbar() {
                 {profile.role === "user" && (
                   <Link to="/my-requests">
                     <Icon name="calendar" size={17} />
-                    Moje potražnje
+                    {labels[1]}
                   </Link>
                 )}
 
@@ -805,7 +819,7 @@ export default function Navbar() {
 
                   <Icon name="logout" size={17} />
 
-                  Odjavi se
+                  {t("logout")}
 
                 </button>
 
@@ -821,11 +835,11 @@ export default function Navbar() {
 
             <div className="moGuestActions">
 
-              <Link to="/login">Prijavi se</Link>
+              <Link to="/login">{t("login")}</Link>
 
               <Link to="/signup" className="primary">
 
-                Kreiraj nalog
+                {labels[8]}
 
               </Link>
 
