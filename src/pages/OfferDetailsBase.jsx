@@ -1033,7 +1033,7 @@ export default function OfferDetailsBase({ kind }) {
               {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} />}
               {!isOwner && (
                 <>
-                  <div className="contactActions"><p>Direktan kontakt je zaključan. Slanje zahteva za ovu kategoriju biće dostupno uskoro.</p></div>
+                  <div className="contactActions"><p>🔒 Pošalji zahtev za rezervaciju. Kontakt domaćina se otključava nakon odobrenja.</p></div>
 
                   {profile?.username && (
                     <Link
