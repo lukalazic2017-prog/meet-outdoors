@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -984,20 +985,20 @@ export default function Notifications() {
       <main className="notificationsPage ntFinal">
         <div className="ntShell">
           <header className="ntHeader">
-            <div><span className="ntEyebrow">MEETOUTDOORS</span><h1>Obaveštenja</h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
+            <div><span className="ntEyebrow">MEETOUTDOORS</span><h1><Localized text="Obaveštenja" /></h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
             <button type="button" className="ntRefresh" onClick={loadNotifications} aria-label="Osveži obaveštenja"><Icon name="refresh" size={19}/></button>
           </header>
           {profile?.id && <PushSettings key={profile.id} userId={profile.id} />}
           <div className="ntOverview">
             <div><strong>{unreadCount}</strong><span>Nepročitano</span></div>
-            <div><strong>{notifications.length}</strong><span>Ukupno</span></div>
+            <div><strong>{notifications.length}</strong><span><Localized text="Ukupno" /></span></div>
             {unreadCount > 0 && <button type="button" onClick={markAllAsRead} disabled={markingAll}><Icon name="check" size={16}/> {markingAll ? "Označavanje..." : "Označi sve"}</button>}
           </div>
           {notifications.length > 0 && <div className="ntTabs" role="group" aria-label="Vrsta obaveštenja">
             {[["all","Sve",notifications.length],["personal","Za mene",categoryCounts.personal],["agent","Potražnje",categoryCounts.agent],["applications","Prijave",categoryCounts.applications],["messages","Poruke",categoryCounts.messages],["interactions","Ostalo",categoryCounts.interactions]].map(([key,label,count])=><button key={key} type="button" className={filter===key?"active":""} onClick={()=>setFilter(key)} aria-pressed={filter===key}>{label}<span>{count}</span></button>)}
           </div>}
-          {error && <div className="ntError" role="alert"><Icon name="alert" size={17}/><span>Nije moguće učitati obaveštenja.</span><button onClick={loadNotifications} type="button">Pokušaj ponovo</button></div>}
-          {!profile?.id ? <div className="ntEmpty"><Icon name="user" size={27}/><h2>Prijavi se</h2><p>Prijavi se da vidiš svoja obaveštenja.</p><Link to="/login">Prijavi se <Icon name="arrowRight" size={16}/></Link></div>
+          {error && <div className="ntError" role="alert"><Icon name="alert" size={17}/><span>Nije moguće učitati obaveštenja.</span><button onClick={loadNotifications} type="button"><Localized text="Pokušaj ponovo" /></button></div>}
+          {!profile?.id ? <div className="ntEmpty"><Icon name="user" size={27}/><h2><Localized text="Prijavi se" /></h2><p>Prijavi se da vidiš svoja obaveštenja.</p><Link to="/login"><Localized text="Prijavi se" /> <Icon name="arrowRight" size={16}/></Link></div>
           : notifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema obaveštenja</h2><p>Kada stigne nova aktivnost, videćeš je ovde.</p></div>
           : filteredNotifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema rezultata</h2><button onClick={()=>setFilter("all")} type="button">Prikaži sve</button></div>
           : <section className="ntList" aria-label="Lista obaveštenja">
