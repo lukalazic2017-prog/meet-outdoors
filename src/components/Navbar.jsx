@@ -397,6 +397,13 @@ export default function Navbar() {
 
 
 
+  useEffect(() => {
+    if (!open) return;
+    const closeOnEscape = (event) => { if (event.key === "Escape") setOpen(false); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [open]);
+
   async function handleLogout() {
 
     await logout();
@@ -542,7 +549,7 @@ export default function Navbar() {
 
           type="button"
 
-          className="moMobileMenu"
+          className="moMobileMenu" aria-controls="moNavigationMenu"
 
           onClick={() => setOpen((value) => !value)}
 
@@ -590,6 +597,7 @@ export default function Navbar() {
 
               to={link.to}
 
+              aria-current={isActive(link.to) ? "page" : undefined}
               className={isActive(link.to) ? "active" : ""}
 
             >
@@ -674,9 +682,9 @@ export default function Navbar() {
 
 
 
-      <div className={`moMenu ${open ? "open" : ""}`} aria-hidden={!open}>
+      <div id="moNavigationMenu" className={`moMenu ${open ? "open" : ""}`} aria-hidden={!open} onClick={() => setOpen(false)}>
 
-        <div className="moMenuPanel">
+        <div className="moMenuPanel" onClick={(event) => event.stopPropagation()}>
 
           <nav className="moMenuLinks" aria-label="Mobilna navigacija">
 
@@ -689,7 +697,7 @@ export default function Navbar() {
                 to={link.to}
 
                 className={isActive(link.to) ? "active" : ""}
-
+                onClick={() => setOpen(false)}
               >
 
                 <span className="moMenuIcon">
@@ -4020,6 +4028,55 @@ function NavbarStyles() {
 
 
 
+
+      /* Premium navigation: one consistent visual system. */
+      .moNav,.moMenu{font-family:Manrope,Inter,Arial,sans-serif}
+      .moNav{position:fixed;top:12px;left:18px;right:18px;width:auto;max-width:1500px;margin-inline:auto;min-height:64px;display:flex;align-items:center;gap:16px;padding:8px 14px;background:rgba(255,255,255,.96);border:1px solid #dce5e1;border-radius:18px;box-shadow:0 8px 32px #153d3c18;backdrop-filter:blur(20px);color:#153d3c}
+      .moNav::before,.moNav::after,.moBrand::before,.moBrand::after,.moBrandMark::after,.moMenuPanel::before{display:none}
+      .moNav .moBrand{position:static;display:flex;align-items:center;gap:9px;flex-shrink:0;color:#153d3c!important;font-size:19px;font-weight:800;letter-spacing:-.055em;text-shadow:none;white-space:nowrap;transform:none}
+      .moBrandMark{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;background:#153d3c;color:#bce8df;border:0;border-radius:10px;box-shadow:none;animation:none}
+      .moBrandMark svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+      .moDesktopLinks{margin-inline:auto;display:flex;gap:2px;padding:0;border:0;background:none;white-space:nowrap}
+      .moDesktopLinks a{color:#496461;font-size:12px;font-weight:700;padding:10px 9px;border-radius:9px}
+      .moDesktopLinks a:hover,.moDesktopLinks a.active{color:#087e82;background:#eaf5f2;box-shadow:none}
+      .moActions{margin-left:auto;gap:8px;flex-shrink:0}
+      .moNav .moBell,.moNav .moAvatar,.moNav .moMobileMenu{width:42px;height:42px;border:1px solid #dce5e1;border-radius:50%;background:#f4f8f6;color:#153d3c!important;box-shadow:none;padding:0}
+      .moNav .moAvatar img,.moNav .moAvatar>span{border-radius:50%}
+      .moNav .moAvatar>span,.moAccountAvatar>span{background:#d2ebe5;color:#153d3c;font-size:13px}
+      .moNav .moBell>span{background:#087e82;color:white;border-color:white;font-size:9px;box-shadow:none}
+      .moNav .moLogin{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 17px;border:0;border-radius:999px;background:#153d3c;color:white!important;font-size:12px;box-shadow:none}
+      .moMenu{background:#153d3c66;visibility:hidden}
+      .moMenu.open{visibility:visible}
+      .moMenu .moMenuPanel{top:88px;left:auto;right:18px;bottom:auto;width:min(440px,calc(100% - 36px));max-height:calc(100dvh - 105px);padding:22px;background:#fff;color:#153d3c;border:1px solid #dce5e1;border-radius:20px;box-shadow:0 18px 60px #153d3c26}
+      .moMenuLinks a,.moMenuLinks a:first-child{min-height:51px;padding:8px 12px;border:0;border-radius:10px;color:#153d3c;gap:10px}
+      .moMenuLinks a.active,.moMenuLinks a:hover{background:#eaf5f2;color:#087e82}
+      .moMenuLinks strong{font-size:16px;font-weight:700;letter-spacing:-.02em}
+      .moMenuIcon,.moMenuLinks a.active .moMenuIcon{color:#087e82}
+      .moMenu .moAccount{border-top:1px solid #dce5e1;margin-top:18px;padding-top:18px}
+      .moMenu .moAccountIdentity strong{color:#153d3c}
+      .moMenu .moAccountIdentity small{color:#526b68}
+      .moMenu .moAccountLinks a,.moMenu .moAccountLinks button,.moMenu .moGuestActions a{background:#f4f8f6;color:#153d3c;border:1px solid #dce5e1;box-shadow:none;font-size:13px}
+      .moMenu .moGuestActions a.primary{background:#153d3c;color:#fff;border-color:#153d3c}
+      .moNav a:focus-visible,.moNav button:focus-visible,.moMenu a:focus-visible,.moMenu button:focus-visible{outline:2px solid #087e82;outline-offset:3px}
+      @media(min-width:1281px){.moNav .moMobileMenu{display:grid;place-items:center;order:4;flex-shrink:0}}
+      @media(max-width:1280px){
+        .moNav{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px}
+        .moNav .moDesktopLinks{display:none}
+        .moNav .moMobileMenu{display:grid;place-items:center}
+        .moNav .moBrand{justify-self:center}
+      }
+      @media(max-width:760px){
+        .moNav{top:0;left:0;right:0;min-height:calc(64px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) 12px 0;border:0;border-bottom:1px solid #dce5e1;border-radius:0;gap:6px}
+        .moNav .moBrand{font-size:17px;gap:6px}
+        .moBrandMark{width:28px;height:28px;flex-basis:28px}
+        .moBrandMark svg{width:19px;height:19px}
+        .moNav .moBell,.moNav .moAvatar,.moNav .moMobileMenu{width:38px;height:38px}
+        .moActions{gap:5px}
+        .moNav .moLogin{padding:0 12px;min-height:38px;font-size:11px}
+        .moMenu .moMenuPanel{top:calc(72px + env(safe-area-inset-top,0px));left:10px;right:10px;width:auto;max-height:calc(100dvh - 90px - env(safe-area-inset-top,0px));padding:16px}
+      }
+      @media(max-width:360px){.moNav .moBrand{font-size:15px}.moNav .moBrandMark{display:none}.moNav{padding-inline:8px}}
+      @media(prefers-reduced-motion:reduce){.moNav *,.moMenu,.moMenuPanel{transition:none!important;animation:none!important}}
     `}</style>
 
   );
