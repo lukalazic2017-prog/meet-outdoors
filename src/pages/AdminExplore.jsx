@@ -298,6 +298,58 @@ function ReasonModal({
   );
 }
 
+function AdminReviews() {
+  const [filter, setFilter] = useState("all");
+  const [offset, setOffset] = useState(0);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [action, setAction] = useState(null);
+  const [reason, setReason] = useState("");
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    supabase.rpc("admin_get_package_reviews", {p_status:filter,p_limit:50,p_offset:offset}).then(({data,error}) => {
+      if (!active) return;
+      if (error) throw error;
+      setRows(data || []);
+    }).catch(e => {if(active){setRows([]);setError(e.message || "Greška pri učitavanju.");}}).finally(() => {if(active)setLoading(false);});
+    return () => {active=false;};
+  }, [filter,offset,revision]);
+  function choose(row,target) {
+    setReason("");
+    setError("");
+    setAction({id:row.id,target,status:(target==="review"?row.moderation_status:row.host_reply_status)==="hidden"?"published":"hidden"});
+  }
+  async function moderate(e) {
+    e.preventDefault();
+    if (!action || busy || reason.trim().length<10) return;
+    setBusy(true);
+    setError("");
+    try {
+      const {error} = await supabase.rpc(action.target==="review"?"admin_moderate_package_review":"admin_moderate_host_reply",{p_review_id:action.id,p_status:action.status,p_reason:reason.trim()});
+      if(error) throw error;
+      setAction(null);
+      setRevision(n=>n+1);
+    } catch(e) {setError(e.message || "Izmena nije sačuvana.");}
+    finally {setBusy(false);}
+  }
+  return <section className="adminReviewsPanel">
+    <style>{`.adminReviewsPanel{display:grid;gap:16px}.adminReviewsPanel article,.adminReviewsPanel form{background:white;border:1px solid #dce5e1;border-radius:16px;padding:18px;display:grid;gap:12px;min-width:0}.adminReviewsPanel p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.adminReviewsPanel button,.adminReviewsPanel select{padding:10px 14px;border:1px solid #ccd9d4;border-radius:9px;background:#f5faf8;color:#153d3c;cursor:pointer;font:inherit}.adminReviewsPanel button:disabled{opacity:.5;cursor:not-allowed}.adminReviewsPanel textarea{width:100%;min-height:100px;padding:12px;border:1px solid #ccd9d4;border-radius:10px;font:inherit}.adminReviewsPanel .reviewActions{display:flex;flex-wrap:wrap;gap:8px}.adminReviewsPanel details{padding:10px;background:#f5f8f6;border-radius:8px}.adminReviewsPanel details p{margin:8px 0}.adminReviewsPanel [role=alert]{color:#a33b32}`}</style>
+    <div className="reviewActions"><label>Filter: <select value={filter} disabled={busy||!!action} onChange={e=>{setFilter(e.target.value);setOffset(0);}}><option value="all">Sve recenzije</option><option value="published">Objavljene</option><option value="hidden">Skrivene</option><option value="hidden_reply">Skriveni odgovori</option></select></label><button disabled={busy||!!action} onClick={()=>setRevision(n=>n+1)}>Osveži recenzije</button></div>
+    {error && <p role="alert">{error}</p>}
+    {action && <form onSubmit={moderate}><strong>{action.status==="hidden"?"Sakrij":"Ponovo objavi"} {action.target==="review"?"recenziju":"odgovor"} #{action.id}</strong><label>Obrazloženje (10–2000 karaktera)<textarea value={reason} maxLength={2000} minLength={10} required disabled={busy} onChange={e=>setReason(e.target.value)}/></label><div className="reviewActions"><button type="submit" disabled={busy||reason.trim().length<10}>{busy?"Čuvanje...":"Potvrdi odluku"}</button><button type="button" disabled={busy} onClick={()=>setAction(null)}>Otkaži</button></div></form>}
+    {loading ? <p role="status">Učitavanje...</p> : <>
+      {!rows.length && <p>Nema recenzija na ovoj stranici.</p>}
+      {rows.map(r=><article key={r.id}><strong>#{r.id} · {r.user_name||r.user_username||"Korisnik"} → {r.host_name||r.host_username||"Domaćin"}</strong><span style={{color:"#a16b13"}}>{r.rating}/5 ★ · {r.is_verified?"Verifikovana":"Nije verifikovana"}</span><small>{formatDate(r.created_at)} · {r.moderation_status==="hidden"?"Skrivena":"Objavljena"}</small><p>{r.review||"Bez komentara"}</p>{r.host_reply && <div><strong>Odgovor domaćina · {r.host_reply_status==="hidden"?"Skriven":"Objavljen"}</strong><p>{r.host_reply}</p></div>}<div className="reviewActions"><button disabled={busy||!!action} onClick={()=>choose(r,"review")}>{r.moderation_status==="hidden"?"Objavi recenziju":"Sakrij recenziju"}</button>{r.host_reply && <button disabled={busy||!!action} onClick={()=>choose(r,"host_reply")}>{r.host_reply_status==="hidden"?"Objavi odgovor":"Sakrij odgovor"}</button>}</div><details><summary>Istorija moderacije ({(r.moderation_history||[]).length})</summary>{(r.moderation_history||[]).map((h,i)=><div key={i}><small>{formatDate(h.created_at)} · {h.target==="review"?"Recenzija":"Odgovor"} · {h.previous_status} → {h.new_status} · Admin: {h.admin_id}</small><p>{h.reason}</p></div>)}</details></article>)}
+      <div className="reviewActions"><button disabled={offset===0||busy||!!action} onClick={()=>setOffset(n=>Math.max(0,n-50))}>Prethodna</button><span>Strana {offset/50+1}</span><button disabled={rows.length<50||busy||!!action} onClick={()=>setOffset(n=>n+50)}>Sledeća</button></div>
+    </>}
+  </section>;
+}
+
 export default function AdminExplore() {
   const { user, profile, loading: authLoading } = useAuth();
 
@@ -1536,6 +1588,7 @@ export default function AdminExplore() {
   }
 
   const tabs = [
+    {id:"reviews",label:"Recenzije",icon:"log",eyebrow:"MODERACIJA RECENZIJA",title:"Verifikovane recenzije"},
     {
       id: "overview",
       label: "Pregled",
@@ -2427,6 +2480,8 @@ export default function AdminExplore() {
                 )}
               </div>
             )}
+
+            {activeTab === "reviews" && <AdminReviews />}
 
             {activeTab === "allplaces" && (
               <div className="adminEntityGrid wide">
