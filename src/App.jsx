@@ -1,10 +1,11 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import {
   BrowserRouter,
   Routes,
   Route,
   Navigate,
   useLocation,
+  Link,
 } from "react-router-dom";
 
 import {
@@ -13,6 +14,8 @@ import {
 } from "./context/AuthContext";
 
 import Navbar from "./components/Navbar";
+import { supabase } from "./supabaseClient";
+import { useLanguage } from "./i18n";
 
 import Home from "./pages/Home";
 import Signup from "./pages/Signup";
@@ -64,6 +67,34 @@ const AddPlace = lazy(() => import("./pages/AddPlace"));
 const AdminExplore = lazy(() => import("./pages/AdminExplore"));
 const Agent = lazy(() => import("./pages/Agent"));
 
+function LegalConsentGate({profile}) {
+  const {reloadAuth,logout}=useAuth();
+  const {language}=useLanguage();
+  const [accepted,setAccepted]=useState(false);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const host=profile.role==="host";
+  const tr=(sr,en,de)=>language==="de"?de:language==="en"?en:sr;
+  async function submit(e){
+    e.preventDefault(); if(!accepted||busy)return;
+    setBusy(true);setError("");
+    try{
+      const {error}=await supabase.rpc("accept_my_legal_terms",{accepted_terms:true,accepted_privacy:true,accepted_host_terms:host,accepted_safety_rules:host});
+      if(error)throw error;
+      await reloadAuth();
+    }catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"#eef1ec",color:"#20352a"}}>
+    <form onSubmit={submit} style={{width:"100%",maxWidth:480,boxSizing:"border-box",background:"white",padding:28,borderRadius:18,display:"grid",gap:18}}>
+      <strong>MEETOUTDOORS</strong><h1>{tr("Potvrdi uslove korišćenja","Confirm the terms","Nutzungsbedingungen bestätigen")}</h1>
+      <p>{tr("Pre nastavka pročitaj i prihvati dokumente.","Read and accept the documents before continuing.","Lies und akzeptiere die Dokumente, bevor du fortfährst.")}</p>
+      <label style={{display:"flex",gap:12,alignItems:"flex-start"}}><input type="checkbox" required checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>{tr("Prihvatam","I accept","Ich akzeptiere")} <Link to="/terms" target="_blank" rel="noopener">{tr("Uslove korišćenja","Terms of use","Nutzungsbedingungen")}</Link> · <Link to="/privacy" target="_blank" rel="noopener">{tr("Politiku privatnosti","Privacy policy","Datenschutzrichtlinie")}</Link>{host&&<> · <Link to="/host-terms" target="_blank" rel="noopener">{tr("Uslove za domaćine","Host terms","Gastgeberbedingungen")}</Link> · <Link to="/safety" target="_blank" rel="noopener">{tr("Bezbednosna pravila","Safety rules","Sicherheitsregeln")}</Link></>}</span></label>
+      {error&&<p role="alert">{error}</p>}
+      <button disabled={!accepted||busy} style={{padding:14,background:"#234b37",color:"white",border:0,borderRadius:9}}>{tr("Prihvati i nastavi","Accept and continue","Akzeptieren und weiter")}</button>
+      <button type="button" onClick={logout}>{tr("Odjavi se","Sign out","Abmelden")}</button>
+    </form></main>;
+}
+
 function AppRoutes() {
   const {
     loading,
@@ -92,6 +123,12 @@ function AppRoutes() {
   if (!loading && profile?.onboarding_required && !isBanned && !isSuspended &&
       !["/signup", "/terms", "/privacy", "/host-terms", "/safety", "/delete-account"].includes(location.pathname)) {
     return <Navigate to="/signup" replace />;
+  }
+
+  if (!loading && profile && !profile.onboarding_required && !isBanned && !isSuspended &&
+      (!profile.terms_accepted || !profile.privacy_accepted || !profile.legal_consent_at || (profile.role==="host" && (!profile.host_terms_accepted || !profile.safety_rules_accepted))) &&
+      !["/terms","/privacy","/host-terms","/safety","/cookies","/delete-account","/reset-password"].includes(location.pathname)) {
+    return <LegalConsentGate profile={profile}/>;
   }
 
   // Jedina nova zaštita: nepotpuni host mora prvo da završi profil.
