@@ -1729,10 +1729,37 @@ function AccommodationModal({
 
 
 
-function VerifiedHostReviews({ hostId }) {
+function HostReviewReply({ reviewId, onSaved }) {
+  const [reply, setReply] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    if (busy || !reply.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.rpc("reply_to_package_review", { p_review_id: reviewId, p_reply: reply.trim() });
+      if (error) throw error;
+      onSaved();
+    } catch (err) {
+      setError(err.message || "Odgovor nije objavljen.");
+    } finally { setBusy(false); }
+  }
+  return <form className="hostReviewReplyForm" onSubmit={submit}>
+    <label>Odgovori korisniku<textarea value={reply} onChange={e => setReply(e.target.value)} maxLength={2000} disabled={busy} required /></label>
+    <small>{reply.length}/2000 · Jedan odgovor po recenziji.</small>
+    {error && <p role="alert">{error}</p>}
+    <button type="submit" className="sectionAction" disabled={busy || !reply.trim()}>{busy ? "Slanje..." : "Objavi odgovor"}</button>
+  </form>;
+}
+
+function VerifiedHostReviews({ hostId, isOwner }) {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
-  const [limit, setLimit] = useState(20);
+  const limit = 20;
+  const [revision, setRevision] = useState(0);
+  const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(true);
   useEffect(() => {
@@ -1741,7 +1768,7 @@ function VerifiedHostReviews({ hostId }) {
     setError("");
     Promise.all([
       supabase.rpc("get_host_review_summary", { p_host_id: hostId }),
-      supabase.rpc("get_host_verified_reviews", { p_host_id: hostId, p_limit: limit, p_offset: 0 })
+      isOwner ? supabase.rpc("get_my_host_reviews", { p_limit: limit, p_offset: offset }) : supabase.rpc("get_host_verified_reviews", { p_host_id: hostId, p_limit: limit, p_offset: offset })
     ]).then(([a,b]) => {
       if (!active) return;
       if (a.error || b.error) throw a.error || b.error;
@@ -1750,10 +1777,10 @@ function VerifiedHostReviews({ hostId }) {
     }).catch(e => { if (active) setError(e.message || "Recenzije nisu dostupne."); })
       .finally(() => { if (active) setBusy(false); });
     return () => { active = false; };
-  }, [hostId, limit]);
+  }, [hostId, limit, isOwner, revision, offset]);
   const total = Number(summary?.total_reviews || 0);
   return <section id="host-reviews" className="reviewFeedSection verifiedHostReviews">
-    <div className="reviewsIntro"><h2>Verifikovane recenzije</h2><p>Iskustva korisnika nakon realizovanih rezervacija.</p></div>
+    <div className="reviewsIntro"><h2>{isOwner ? "Moje recenzije" : "Verifikovane recenzije"}</h2><p>Iskustva korisnika nakon realizovanih rezervacija.</p></div>
     {busy && <p role="status">Učitavanje recenzija...</p>}
     {error && <p role="alert">{error}</p>}
     {!busy && !error && (total === 0 ? <p>Još nema verifikovanih recenzija.</p> : <>
@@ -1767,10 +1794,11 @@ function VerifiedHostReviews({ hostId }) {
         <span className="reviewVerified"><Icon name="verified" size={14}/> Verifikovana rezervacija</span>
         <div className="reviewStars" aria-label={r.rating+" od 5"}>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</div>
         {r.review && <p>{r.review}</p>}
-        {r.host_reply && <div className="verifiedHostReply"><strong>Odgovor domaćina</strong><p>{r.host_reply}</p></div>}
+        {r.host_reply && <div className="verifiedHostReply"><strong>Odgovor domaćina</strong>{isOwner && r.host_reply_status === "hidden" && <p role="status">Odgovor je sakrio administrator. Nije javno vidljiv.</p>}<p>{r.host_reply}</p></div>}
+        {isOwner && r.can_reply && <HostReviewReply reviewId={r.review_id} onSaved={() => setRevision(n => n+1)} />}
       </article>)}</div>
-      {rows.length < total && limit < 100 && <button type="button" className="sectionAction" onClick={() => setLimit(n => Math.min(100,n+20))}>Prikaži još</button>}
-      {rows.length < total && limit >= 100 && <p>Prikazano je 100 najnovijih recenzija.</p>}
+      {offset > 0 && <button type="button" className="sectionAction" onClick={() => setOffset(n => Math.max(0,n-limit))}>Prethodne</button>}
+      {offset + rows.length < total && rows.length > 0 && <button type="button" className="sectionAction" onClick={() => setOffset(n => n+limit)}>Sledeće</button>}
     </>)}
   </section>;
 }
@@ -3952,7 +3980,7 @@ export default function HostProfile() {
 
 
 
-            <VerifiedHostReviews key={profile.id} hostId={profile.id} />
+            <VerifiedHostReviews key={profile.id + ":" + isOwnProfile} hostId={profile.id} isOwner={isOwnProfile} />
 
             {hasMapContent && (
             <section
@@ -4086,7 +4114,7 @@ export default function HostProfile() {
 function HostProfileStyles() {
   return (
     <style>{`
-      .verifiedHostReviews .reviewCard p,.verifiedHostReviews .verifiedHostReply p{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.verifiedHostReviews .reviewerIdentity strong{font-size:13px}.verifiedHostReviews .reviewVerified{font-size:11px}.verifiedHostReviews .reviewStars{font-size:20px}.verifiedHostReviews .reviewBars{margin:16px 0;max-width:440px}.verifiedHostReply{margin-top:14px;padding:12px;border-left:3px solid #087e82;background:#edf5f3;border-radius:8px}.verifiedHostReviews time{font-size:11px}.verifiedHostReviews .sectionAction{margin-top:16px;cursor:pointer}
+      .verifiedHostReviews .reviewCard p,.verifiedHostReviews .verifiedHostReply p{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.verifiedHostReviews .reviewerIdentity strong{font-size:13px}.verifiedHostReviews .reviewVerified{font-size:11px}.verifiedHostReviews .reviewStars{font-size:20px}.verifiedHostReviews .reviewBars{margin:16px 0;max-width:440px}.hostReviewReplyForm{display:grid;gap:8px;margin-top:14px}.hostReviewReplyForm label{display:grid;gap:8px;font-size:13px;font-weight:700}.hostReviewReplyForm textarea{width:100%;min-height:100px;resize:vertical;padding:12px;border:1px solid #ccd9d4;border-radius:10px;font:inherit}.hostReviewReplyForm button:disabled{opacity:.5;cursor:not-allowed}.verifiedHostReply{margin-top:14px;padding:12px;border-left:3px solid #087e82;background:#edf5f3;border-radius:8px}.verifiedHostReviews time{font-size:11px}.verifiedHostReviews .sectionAction{margin-top:16px;cursor:pointer}
 
       *{box-sizing:border-box}
       html,body,#root{min-height:100%}
