@@ -8,6 +8,52 @@ import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 
+import { supportsWebPush, enableWebPush, disableWebPush } from "../webPush";
+
+function PushSettings({ userId }) {
+  const [enabled, setEnabled] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [message, setMessage] = useState("");
+  const supported = supportsWebPush();
+  const configured = Boolean(process.env.REACT_APP_VAPID_PUBLIC_KEY);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        if (!supported) return;
+        const registration = await navigator.serviceWorker.getRegistration("/");
+        const subscription = await registration?.pushManager.getSubscription();
+        if (!subscription) return;
+        const { data, error } = await supabase.from("web_push_subscriptions").select("id").eq("user_id", userId).eq("endpoint", subscription.endpoint).maybeSingle();
+        if (error) throw error;
+        if (active) setEnabled(Boolean(data));
+      } catch {
+        if (active) setMessage("Status obaveštenja trenutno nije dostupan.");
+      } finally {
+        if (active) setBusy(false);
+      }
+    }
+    load();
+    return () => { active = false; };
+  }, [userId, supported]);
+  async function toggle() {
+    setBusy(true);
+    setMessage("");
+    try {
+      if (enabled) await disableWebPush();
+      else await enableWebPush();
+      setEnabled(!enabled);
+    } catch (error) {
+      setMessage(error.message === "PUSH_PERMISSION_DENIED" ? "Dozvoli obaveštenja u podešavanjima uređaja." : "Promena nije uspela. Pokušaj ponovo.");
+    } finally { setBusy(false); }
+  }
+  return <section aria-label="Push obaveštenja" style={{background:"#fff",border:"1px solid #dce5e1",borderRadius:18,padding:18,marginBottom:18,display:"flex",flexWrap:"wrap",alignItems:"center",gap:14}}>
+    <span style={{color:"#087e82"}}><Icon name="bell" size={24}/></span>
+    <div style={{flex:"1 1 200px"}}><strong>Obaveštenja na uređaju</strong><p style={{margin:"5px 0",fontSize:14,color:"#52635d"}}>{!supported ? "Ovaj uređaj ili pregledač ne podržava push obaveštenja." : !configured ? "Telefonska obaveštenja uskoro će biti dostupna." : "Primaj novosti i kada aplikacija nije otvorena."}</p>{message && <p role="status">{message}</p>}</div>
+    <button type="button" aria-pressed={enabled} disabled={busy || !supported || (!configured && !enabled)} onClick={toggle} style={{border:0,borderRadius:12,padding:"12px 16px",background:enabled?"#e8f1ed":"#153d3c",color:enabled?"#153d3c":"#fff",fontWeight:700,opacity:busy||!supported||(!configured&&!enabled)?0.55:1}}>{busy?"Učitavanje…":enabled?"Isključi":"Uključi"}</button>
+  </section>;
+}
+
 function Icon({ name, size = 20, strokeWidth = 2 }) {
   const paths = {
     bell: (
@@ -941,6 +987,7 @@ export default function Notifications() {
             <div><span className="ntEyebrow">MEETOUTDOORS</span><h1>Obaveštenja</h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
             <button type="button" className="ntRefresh" onClick={loadNotifications} aria-label="Osveži obaveštenja"><Icon name="refresh" size={19}/></button>
           </header>
+          {profile?.id && <PushSettings key={profile.id} userId={profile.id} />}
           <div className="ntOverview">
             <div><strong>{unreadCount}</strong><span>Nepročitano</span></div>
             <div><strong>{notifications.length}</strong><span>Ukupno</span></div>
