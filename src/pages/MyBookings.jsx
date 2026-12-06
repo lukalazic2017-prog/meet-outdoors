@@ -132,6 +132,8 @@ function statusMeta(status) {
     };
   }
 
+  if (normalized === "completed") return {label:"Realizovano",tone:"success",icon:"check"};
+  if (normalized === "not_completed" || normalized === "expired") return {label:normalized === "expired" ? "Isteklo" : "Nerealizovano",tone:"danger",icon:"x"};
   if (normalized === "rejected" || normalized === "cancelled") {
     return {
       label: normalized === "cancelled" ? "Otkazano" : "Odbijeno",
@@ -145,6 +147,38 @@ function statusMeta(status) {
     tone: "pending",
     icon: "clock",
   };
+}
+
+function BookingReview({ bookingId, onSubmitted }) {
+  const [rating, setRating] = useState(0);
+  const [review, setReview] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(e) {
+    e.preventDefault();
+    if (!rating || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const { error } = await supabase.rpc("submit_verified_package_review", {
+        p_booking_id: bookingId, p_rating: rating, p_review: review.trim() || null
+      });
+      if (error) throw error;
+      onSubmitted(bookingId);
+    } catch (err) {
+      setError(err.message || "Recenzija nije poslata.");
+    } finally { setBusy(false); }
+  }
+  return <form className="bookingReview" onSubmit={submit}>
+    <h3>Oceni iskustvo</h3>
+    <p>Podeli svoje iskustvo sa drugim avanturistima.</p>
+    <div role="group" aria-label="Ocena">
+      {[1,2,3,4,5].map(n => <button key={n} type="button" aria-label={n + " od 5"} aria-pressed={rating === n} disabled={busy} onClick={() => setRating(n)} style={{color:n <= rating ? "#b47b19" : "#687b76"}}>{n <= rating ? "★" : "☆"}</button>)}
+    </div>
+    <textarea aria-label="Recenzija" placeholder="Tvoje iskustvo (opciono)" maxLength={3000} value={review} disabled={busy} onChange={e => setReview(e.target.value)} />
+    {error && <p role="alert">{error}</p>}
+    <button className="bookingPackageLink" type="submit" disabled={!rating || busy}>{busy ? "Slanje..." : "Objavi recenziju"}</button>
+  </form>;
 }
 
 function LoadingState() {
@@ -167,6 +201,8 @@ export default function MyBookings() {
   const { profile, loading } = useAuth();
 
   const [bookings, setBookings] = useState([]);
+  const [reviewable, setReviewable] = useState([]);
+  const [submitted, setSubmitted] = useState([]);
   const [pageLoading, setPageLoading] = useState(true);
   const [message, setMessage] = useState("");
 
@@ -219,6 +255,9 @@ export default function MyBookings() {
       setBookings(data || []);
     }
 
+    const eligibility = await supabase.rpc("get_my_reviewable_bookings");
+    setReviewable(eligibility.error ? [] : (eligibility.data || []).map(r => r.booking_id));
+    if (eligibility.error) setMessage("Nije moguće učitati rezervacije za ocenjivanje: " + eligibility.error.message);
     setPageLoading(false);
   }, [profile?.id]);
 
@@ -243,7 +282,7 @@ export default function MyBookings() {
             result.confirmed += 1;
           } else if (
             status === "rejected" ||
-            status === "cancelled"
+            ["cancelled","completed","not_completed","expired"].includes(status)
           ) {
             result.closed += 1;
           } else {
@@ -516,6 +555,7 @@ export default function MyBookings() {
                         </div>
                       )}
 
+                      {submitted.includes(booking.id) ? <p role="status">Hvala! Recenzija je objavljena.</p> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setSubmitted(prev => [...prev,id]); setReviewable(prev => prev.filter(x => x !== id));}} />}
                       <div className="bookingFooter">
                         {host ? (
                           <Link
@@ -1405,6 +1445,7 @@ function MyBookingsStyles() {
       }
     
 body .bookingsPage{background:#f8faf8!important;color:#153d3c!important;font-family:Manrope,Arial,sans-serif!important}body .bookingsPage .bookingsHero{border-radius:22px!important}body .bookingsPage .bookingsHero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .bookingsPage .bookingsHero h1{overflow-wrap:anywhere}body .bookingsPage .bookingCard{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;box-shadow:0 6px 22px #153d3c08!important;min-width:0!important}body .bookingsPage .bookingBody{min-width:0!important}body .bookingsPage .bookingBody h2,body .bookingsPage .bookingBody h3{color:#153d3c!important;overflow-wrap:anywhere}body .bookingsPage .bookingPackageLink{background:#087e82!important;color:white!important;min-height:44px!important}@media(max-width:760px){body .bookingsPage{padding-inline:12px!important}body .bookingsPage .bookingsHero{border-radius:16px!important}body .bookingsPage .bookingsHero h1{font-size:32px!important}body .bookingsPage .bookingsList{grid-template-columns:minmax(0,1fr)!important}body .bookingsPage .bookingCard{max-width:100%!important;grid-template-columns:minmax(0,1fr)!important}}
+.bookingReview{margin-top:20px;padding:18px;border:1px solid #dce5e1;border-radius:16px;background:#f8faf8}.bookingReview h3{margin:0;font-size:20px}.bookingReview p{font-size:13px}.bookingReview [role=group]{display:flex;gap:4px}.bookingReview [role=group] button{background:none;border:0;font-size:30px;min-width:44px;min-height:44px;cursor:pointer}.bookingReview textarea{display:block;width:100%;min-height:90px;padding:12px;margin:12px 0;border:1px solid #ccd9d4;border-radius:10px;font:inherit;resize:vertical}.bookingReview button:disabled{opacity:.55;cursor:not-allowed}
 `}</style>
   );
 }
