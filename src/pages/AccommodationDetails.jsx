@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -231,7 +232,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
           </label>
 
           <label>
-            Opis
+            <Localized text="Opis" />
             <textarea
               rows={4}
               value={form.description}
@@ -301,7 +302,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
           {error && <div className="errorBox">{error}</div>}
 
           <div className="modalActions">
-            <button type="button" className="secondary" onClick={onClose}>Odustani</button>
+            <button type="button" className="secondary" onClick={onClose}><Localized text="Odustani" /></button>
             <button type="submit" className="primary" disabled={saving}>
               {saving ? "Čuvanje..." : "Sačuvaj"}
             </button>
@@ -551,7 +552,7 @@ export default function AccommodationDetails() {
             <section className="detailsContent">
               <div className="stayFacts">
                 <div className="stayFact">
-                  <span>Kapacitet</span>
+                  <span><Localized text="Kapacitet" /></span>
                   <strong>
                     {Number(accommodation.max_guests || 0) > 0
                       ? `Do ${accommodation.max_guests} gostiju`
@@ -560,7 +561,7 @@ export default function AccommodationDetails() {
                 </div>
 
                 <div className="stayFact">
-                  <span>Cena</span>
+                  <span><Localized text="Cena" /></span>
                   <strong>
                     {accommodation.price_on_request
                       ? "Cena na upit"
@@ -670,10 +671,10 @@ export default function AccommodationDetails() {
                                     setEditorOpen(true);
                                   }}
                                 >
-                                  Izmeni
+                                  <Localized text="Izmeni" />
                                 </button>
                                 <button type="button" onClick={() => deleteUnit(unit)}>
-                                  Obriši
+                                  <Localized text="Obriši" />
                                 </button>
                               </div>
                             )}
