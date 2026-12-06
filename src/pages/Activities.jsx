@@ -36,8 +36,8 @@ export default function Activities() {
 
       <div style={styles.grid}>
         {activities.map((activity,i) => (
-          <div key={activity.split(" ")[0]} {names[i][index]} style={styles.card}>
-            {activity}
+          <div key={activity} style={styles.card}>
+            {activity.split(" ")[0]} {names[i][index]}
           </div>
         ))}
       </div>
