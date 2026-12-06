@@ -29,7 +29,7 @@ import EditEvent from "./pages/EditEvent";
 import InterestedUsers from "./pages/InterestedUsers";
 import MyInterestedEvents from "./pages/MyInterestedEvents";
 import Notifications from "./pages/Notifications";
-import BookingRequests from "./pages/BookingRequests";
+
 import MyBookings from "./pages/MyBookings";
 import PlaceDetails from "./pages/PlaceDetails";
 import AdminLogin from "./pages/AdminLogin";
@@ -58,6 +58,7 @@ import RentalDetails from "./pages/RentalDetails";
 const HostDashboard = lazy(() => import("./pages/HostDashboard"));
 const EditPackageGallery = lazy(() => import("./pages/EditPackageGallery"));
 const HostBookings = lazy(() => import("./pages/HostBookings"));
+function LegacyBookingRedirect(){const location=useLocation();return <Navigate replace to={{pathname:"/host-bookings",search:location.search,hash:location.hash}} />;}
 const ExploreMap = lazy(() => import("./pages/ExploreMap"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
 const AdminExplore = lazy(() => import("./pages/AdminExplore"));
@@ -388,7 +389,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/host/demand/:id" element={<HostDemandDetails />} />
         <Route path="/agent/request/:id" element={<AdventureRequestDetails />} />
-        <Route path="/booking-requests" element={<BookingRequests />} />
+        <Route path="/booking-requests" element={<LegacyBookingRedirect />} />
         <Route path="/my-bookings" element={<MyBookings />} />
         <Route
   path="/create-request"
