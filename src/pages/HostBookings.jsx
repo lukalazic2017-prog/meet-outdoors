@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -322,7 +323,7 @@ function ConfirmModal({
             onClick={onCancel}
             disabled={loading}
           >
-            Odustani
+            <Localized text="Odustani" />
           </button>
 
           <button
@@ -861,7 +862,7 @@ export default function HostBookings() {
             </span>
 
             <h1>
-              Rezervacije
+              <Localized text="Rezervacije" />
               <br />
               bez čekanja.
             </h1>
@@ -974,7 +975,7 @@ export default function HostBookings() {
               onClick={() => void loadBookings()}
             >
               <Icon name="refresh" size={16} />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -1019,7 +1020,7 @@ export default function HostBookings() {
               )}
             </label>
 
-            <div className="hostBookingsSort"><select aria-label="Kategorija rezervacije" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">Sve kategorije</option><option value="adventure">Avanture</option><option value="accommodation">Smeštaj</option><option value="service">Usluge</option><option value="rental">Oprema</option></select></div>
+            <div className="hostBookingsSort"><select aria-label="Kategorija rezervacije" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all"><Localized text="Sve kategorije" /></option><option value="adventure"><Localized text="Avanture" /></option><option value="accommodation"><Localized text="Smeštaj" /></option><option value="service"><Localized text="Usluge" /></option><option value="rental"><Localized text="Oprema" /></option></select></div>
             <div className="hostBookingsSort">
               <Icon name="filter" size={16} />
 
@@ -1030,10 +1031,10 @@ export default function HostBookings() {
                 }
                 aria-label="Sortiraj rezervacije"
               >
-                <option value="newest">Najnovije prvo</option>
-                <option value="oldest">Najstarije prvo</option>
-                <option value="guests">Najviše gostiju</option>
-                <option value="value">Najveća vrednost</option>
+                <option value="newest"><Localized text="Najnovije prvo" /></option>
+                <option value="oldest"><Localized text="Najstarije prvo" /></option>
+                <option value="guests"><Localized text="Najviše gostiju" /></option>
+                <option value="value"><Localized text="Najveća vrednost" /></option>
               </select>
             </div>
 
@@ -1043,7 +1044,7 @@ export default function HostBookings() {
               </span>
 
               <div>
-                <small>Odobrena vrednost</small>
+                <small><Localized text="Odobrena vrednost" /></small>
                 <strong>
                   {displayTotals("approved")}
                 </strong>
@@ -1063,7 +1064,7 @@ export default function HostBookings() {
                 type="button"
                 onClick={() => void loadBookings()}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -1094,12 +1095,12 @@ export default function HostBookings() {
                     setSearchTerm("");setCategoryFilter("all");
                   }}
                 >
-                  Prikaži sve rezervacije
+                  <Localized text="Prikaži sve rezervacije" />
                   <Icon name="arrowRight" size={16} />
                 </button>
               ) : (
                 <Link to="/dashboard">
-                  Nazad na dashboard
+                  <Localized text="Nazad na dashboard" />
                   <Icon name="arrowRight" size={16} />
                 </Link>
               )}
@@ -1275,7 +1276,7 @@ export default function HostBookings() {
 
                       <div className="hostBookingContact">
                         <div>
-                          <span>Kontakt</span>
+                          <span><Localized text="Kontakt" /></span>
                           <strong>
                             {["approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta je otključan." : "Kontakt se otključava nakon odobrenja."}
                           </strong>
@@ -1368,7 +1369,7 @@ export default function HostBookings() {
                               to={bookingOfferPath(pack, booking.booking_category)}
                             >
                               <Icon name="package" size={15} />
-                              Otvori ponudu
+                              <Localized text="Otvori ponudu" />
                             </Link>
                           )}
                         </div>
@@ -1408,7 +1409,7 @@ export default function HostBookings() {
                                 }
                               >
                                 <Icon name="x" size={16} />
-                                Odbij
+                                <Localized text="Odbij" />
                               </button>
                             </>
                           )}
