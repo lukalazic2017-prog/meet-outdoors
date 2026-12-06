@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -702,7 +703,7 @@ export default function AdventureRequestDetails() {
 
             <button className="backBtn" onClick={() => navigate(-1)} type="button">
 
-              <Icon name="arrowLeft" size={17}/> Nazad
+              <Icon name="arrowLeft" size={17}/> <Localized text="Nazad" />
 
             </button>
 
@@ -742,7 +743,7 @@ export default function AdventureRequestDetails() {
 
           <button className="backBtn" onClick={() => navigate(-1)} type="button">
 
-            <Icon name="arrowLeft" size={17}/> Nazad
+            <Icon name="arrowLeft" size={17}/> <Localized text="Nazad" />
 
           </button>
 
@@ -808,9 +809,9 @@ export default function AdventureRequestDetails() {
 
                 <button type="button" onClick={() => setEditMode((v) => !v)}>{editMode ? "Odustani" : "Uredi"}</button>
 
-                <button type="button" disabled={savingRequest} onClick={() => manageRequest("close")}>Zatvori</button>
+                <button type="button" disabled={savingRequest} onClick={() => manageRequest("close")}><Localized text="Zatvori" /></button>
 
-                <button type="button" className="danger" disabled={savingRequest} onClick={() => manageRequest("delete")}>Obriši</button>
+                <button type="button" className="danger" disabled={savingRequest} onClick={() => manageRequest("delete")}><Localized text="Obriši" /></button>
 
               </div>
 
@@ -822,11 +823,11 @@ export default function AdventureRequestDetails() {
 
             <form className="moEditRequest" onSubmit={(e) => { e.preventDefault(); manageRequest("edit"); }}>
 
-              <label>Vrsta zahteva<select value={editForm.intent_type} onChange={(e) => setEditForm({ ...editForm, intent_type: e.target.value })}><option value="adventure">Avantura</option><option value="accommodation">Smeštaj</option><option value="mixed">Kombinovano</option></select></label>
+              <label>Vrsta zahteva<select value={editForm.intent_type} onChange={(e) => setEditForm({ ...editForm, intent_type: e.target.value })}><option value="adventure">Avantura</option><option value="accommodation"><Localized text="Smeštaj" /></option><option value="mixed">Kombinovano</option></select></label>
 
               <label>Aktivnost / naslov<input required value={editForm.activity} onChange={(e) => setEditForm({ ...editForm, activity: e.target.value })}/></label>
 
-              <label>Lokacija<input value={editForm.location_text} onChange={(e) => setEditForm({ ...editForm, location_text: e.target.value })}/></label>
+              <label><Localized text="Lokacija" /><input value={editForm.location_text} onChange={(e) => setEditForm({ ...editForm, location_text: e.target.value })}/></label>
 
               <label>Broj osoba<input type="number" min="1" required value={editForm.people_count} onChange={(e) => setEditForm({ ...editForm, people_count: e.target.value })}/></label>
 
@@ -852,7 +853,7 @@ export default function AdventureRequestDetails() {
 
           <section className="summaryPanel">
 
-            <div className="summaryItem"><span><Icon name="mapPin" size={18}/></span><div><small>Lokacija</small><strong>{request?.location_text || "Nije navedeno"}</strong></div></div>
+            <div className="summaryItem"><span><Icon name="mapPin" size={18}/></span><div><small><Localized text="Lokacija" /></small><strong>{request?.location_text || "Nije navedeno"}</strong></div></div>
 
             <div className="summaryItem"><span><Icon name="calendar" size={18}/></span><div><small>Termin</small><strong>{dates}</strong></div></div>
 
@@ -1239,7 +1240,7 @@ export default function AdventureRequestDetails() {
 
               })}</div>
 
-              <div className="compareFoot"><span>Najniža cena ne znači nužno najbolju ponudu. Proveri šta je uključeno.</span><button type="button" onClick={() => setCompareOpen(false)}>Zatvori</button></div>
+              <div className="compareFoot"><span>Najniža cena ne znači nužno najbolju ponudu. Proveri šta je uključeno.</span><button type="button" onClick={() => setCompareOpen(false)}><Localized text="Zatvori" /></button></div>
 
             </section>
 
@@ -1458,7 +1459,7 @@ export default function AdventureRequestDetails() {
 
               >
 
-                Odustani
+                <Localized text="Odustani" />
 
               </button>
 
