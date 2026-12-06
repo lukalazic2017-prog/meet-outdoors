@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -244,7 +245,7 @@ function InquiryModal({ stay, onClose }) {
             <span><Icon name="check" size={23} /></span>
             <h3>Upit je poslat.</h3>
             <p>Domaćin je dobio tvoje podatke i željeni termin.</p>
-            <button type="button" onClick={onClose}>Zatvori</button>
+            <button type="button" onClick={onClose}><Localized text="Zatvori" /></button>
           </div>
         ) : (
           <form onSubmit={submit} className="stayInquiryForm">
@@ -270,7 +271,7 @@ function InquiryModal({ stay, onClose }) {
               </label>
 
               <label>
-                <span>Broj gostiju</span>
+                <span><Localized text="Broj gostiju" /></span>
                 <input
                   type="number"
                   min="1"
@@ -318,7 +319,7 @@ function InquiryModal({ stay, onClose }) {
 
             <div className="stayInquiryActions">
               <button type="button" className="secondary" onClick={onClose}>
-                Odustani
+                <Localized text="Odustani" />
               </button>
               <button type="submit" className="primary" disabled={sending}>
                 {sending ? "Slanje..." : "Pošalji upit"}
@@ -627,7 +628,7 @@ export default function Stays() {
               </label>
 
               <label>
-                <span>Lokacija</span>
+                <span><Localized text="Lokacija" /></span>
                 <select value={location} onChange={(e) => setLocation(e.target.value)}>
                   <option value="all">Sve lokacije</option>
                   {locations.map((item) => (
@@ -637,7 +638,7 @@ export default function Stays() {
               </label>
 
               <label>
-                <span>Broj gostiju</span>
+                <span><Localized text="Broj gostiju" /></span>
                 <input
                   type="number"
                   min="1"
