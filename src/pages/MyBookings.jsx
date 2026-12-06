@@ -267,6 +267,21 @@ export default function MyBookings() {
   const [cancelError,setCancelError] = useState("");
   const [cancelNotice,setCancelNotice] = useState("");
 
+  const [bookingDisputes,setBookingDisputes]=useState([]);
+  const [disputeError,setDisputeError]=useState("");
+  useEffect(()=>{
+    if(!profile?.id){setBookingDisputes([]);return;}
+    let active=true;
+    async function refresh(){
+      const {data,error}=await supabase.rpc("get_my_booking_disputes");
+      if(!active)return;
+      if(error){setDisputeError("Status sporova trenutno nije dostupan.");return;}
+      setDisputeError("");setBookingDisputes(data||[]);
+    }
+    void refresh();
+    const timer=setInterval(refresh,30000);
+    return()=>{active=false;clearInterval(timer);};
+  },[profile?.id,bookings]);
   const [pendingOutcomes,setPendingOutcomes]=useState([]);
   const [outcomeError,setOutcomeError]=useState("");
   const refreshOutcomes=useCallback(async()=>{
@@ -688,7 +703,14 @@ export default function MyBookings() {
                         </div> : <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(booking.id);setCancelError("");}}>Otkaži rezervaciju</button>}
                       </section>}
                       {outcomeError&&<p role="alert">{outcomeError}</p>}
-                      {pendingOutcomes.includes(booking.id)&&<BookingOutcome key={booking.id} bookingId={booking.id} onSaved={outcomeSaved}/>}
+                      {disputeError&&<p role="alert">{disputeError}</p>}
+                      {bookingDisputes.filter(d=>d.booking_id===booking.id).map(d=><section key={d.dispute_id} style={{border:"1px solid #d8c5a0",borderRadius:14,padding:16,margin:"12px 0"}}>
+                        <strong>{d.status==="resolved"?"Spor je rešen":"Rezervacija pod proverom"}</strong>
+                        <p>{d.dispute_type==="conflicting_outcomes"?"Odgovori o realizaciji se razlikuju.":d.dispute_type==="missing_confirmation"?"Nedostaje potvrda realizacije.":"Rezervacija zahteva dodatnu proveru."}</p>
+                        <p>{d.status==="open"?"Čeka administratorsku proveru":d.status==="under_review"?"Administrator pregleda slučaj":d.status==="resolved"?(d.resolution==="completed"?"Konačna odluka: avantura je realizovana.":d.resolution==="not_completed"?"Konačna odluka: avantura nije realizovana.":"Konačna odluka je evidentirana."):"Status: "+d.status}</p>
+                        {d.status!=="resolved"&&<p>Konačan obračun provizije čeka rešavanje spora.</p>}
+                      </section>)}
+                      {pendingOutcomes.includes(booking.id)&&!bookingDisputes.some(d=>d.booking_id===booking.id&&["open","under_review"].includes(d.status))&&<BookingOutcome key={booking.id} bookingId={booking.id} onSaved={outcomeSaved}/>}
                       <div className="bookingFooter">
                         {host ? (
                           <Link
