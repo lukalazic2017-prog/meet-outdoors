@@ -1706,6 +1706,8 @@ function Styles() {
       .offerActions{grid-template-columns:1fr 1fr}
       .moPreviewActions{flex-direction:column}
     }
+
+body .requestPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important}body .requestPage .hero{background:linear-gradient(120deg,#153d3c,#176367)!important;border-radius:22px!important}body .requestPage .hero h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,56px)!important;color:white!important}body .requestPage :is(.summaryPanel,.offerCard,.sideCard,.compareDialog,.moPreviewDialog){background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;color:#153d3c!important}body .requestPage .sectionHead h2{font-family:Georgia,serif!important;font-size:32px!important;color:#153d3c!important}body .requestPage .hostAvatar{width:56px!important;height:56px!important;object-fit:cover}body .requestPage .priceBlock strong,body .requestPage .comparePrice{color:#087e82!important}body .requestPage :is(.acceptBtn,.compareAccept,.modalConfirm){background:#153d3c!important;color:white!important;min-height:44px!important}body .requestPage .messageBox{font-size:14px!important;line-height:1.65!important} @media(max-width:700px){body .requestPage .contentGrid{grid-template-columns:minmax(0,1fr)!important}body .requestPage .offerCard{min-width:0!important}body .requestPage .compareGrid{grid-template-columns:minmax(0,1fr)!important}}
 `}</style>;
 
 }
