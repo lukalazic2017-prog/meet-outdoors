@@ -18,17 +18,9 @@ function money(value, suffix = "") {
   }).format(number)}${suffix}`;
 }
 
-function normalizeUrl(value) {
-  if (!value) return "";
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-}
 
 function ContactPanel({ profile }) {
-  const phone = profile?.phone
-    ? `tel:${String(profile.phone).replace(/\s/g, "")}`
-    : "";
-  const instagram = normalizeUrl(profile?.instagram_url);
-  const website = normalizeUrl(profile?.website_url);
+
 
   return (
     <aside className="contactPanel">
@@ -42,11 +34,7 @@ function ContactPanel({ profile }) {
         </div>
       </div>
 
-      <div className="contactActions">
-        {phone && <a href={phone}>Pozovi</a>}
-        {instagram && <a href={instagram} target="_blank" rel="noreferrer">Instagram</a>}
-        {website && <a href={website} target="_blank" rel="noreferrer">Web-sajt</a>}
-      </div>
+      <div className="contactActions"><p>Direktan kontakt je zaključan. Slanje zahteva za ovu kategoriju biće dostupno uskoro.</p></div>
 
       {profile?.username && (
         <Link to={`/h/${profile.username}`} className="hostProfileLink">
