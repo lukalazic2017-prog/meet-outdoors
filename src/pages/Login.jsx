@@ -1,3 +1,4 @@
+import { useLanguage } from "../i18n";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -114,6 +115,8 @@ function Icon({
 }
 
 export default function Login() {
+  const { language, setLanguage } = useLanguage();
+  const tr = index => [["Priroda te čeka.","Nature is waiting for you.","Die Natur wartet auf dich."],["ISTRAŽI. DOŽIVI. PAMTI.","EXPLORE. EXPERIENCE. REMEMBER.","ENTDECKEN. ERLEBEN. ERINNERN."],["Otkrij mesta koja ćeš pamtiti. Upoznaj ljude koji dele tvoju strast prema prirodi.","Discover unforgettable places. Meet people who share your passion for nature.","Entdecke unvergessliche Orte. Triff Menschen, die deine Leidenschaft für die Natur teilen."],["PRIJAVA","LOG IN","ANMELDEN"],["Dobro došli.","Welcome.","Willkommen."],["Povezivanje...","Connecting...","Verbindung wird hergestellt..."],["Nastavi preko Google-a","Continue with Google","Mit Google fortfahren"],["ili putem email adrese","or with email","oder per E-Mail"],["Email adresa","Email address","E-Mail-Adresse"],["Lozinka","Password","Passwort"],["Unesi svoju lozinku","Enter your password","Passwort eingeben"],["Sakrij lozinku","Hide password","Passwort ausblenden"],["Prikaži lozinku","Show password","Passwort anzeigen"],["Zaboravljena lozinka?","Forgot password?","Passwort vergessen?"],["Prijavljivanje...","Logging in...","Anmeldung läuft..."],["Prijavi se","Log in","Anmelden"],["Nemaš nalog?","No account?","Noch kein Konto?"],["Kreiraj nalog","Create account","Konto erstellen"],["Došlo je do greške prilikom prijavljivanja.","Login failed.","Anmeldung fehlgeschlagen."],["Email adresa ili lozinka nisu ispravni.","Incorrect email or password.","E-Mail-Adresse oder Passwort falsch."],["Potvrdi svoju email adresu pre prijavljivanja.","Confirm your email before logging in.","Bestätige deine E-Mail-Adresse vor der Anmeldung."],["Previše pokušaja prijavljivanja. Pokušaj ponovo malo kasnije.","Too many login attempts. Try again later.","Zu viele Anmeldeversuche. Versuche es später erneut."],["Nije moguće povezivanje sa serverom. Proveri internet vezu.","Cannot connect. Check your internet connection.","Keine Verbindung. Prüfe deine Internetverbindung."],["Unesi email adresu i lozinku.","Enter your email and password.","Gib deine E-Mail-Adresse und dein Passwort ein."],["Korisnički nalog nije pronađen.","Account not found.","Konto nicht gefunden."],["Profil korisnika nije pronađen.","Profile not found.","Profil nicht gefunden."]][index][language === "de" ? 2 : language === "en" ? 1 : 0];
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -126,25 +129,25 @@ export default function Login() {
 
   function translateAuthError(message) {
     if (!message) {
-      return "Došlo je do greške prilikom prijavljivanja.";
+      return tr(18);
     }
 
     const normalizedMessage = message.toLowerCase();
 
     if (normalizedMessage.includes("invalid login credentials")) {
-      return "Email adresa ili lozinka nisu ispravni.";
+      return tr(19);
     }
 
     if (normalizedMessage.includes("email not confirmed")) {
-      return "Potvrdi svoju email adresu pre prijavljivanja.";
+      return tr(20);
     }
 
     if (normalizedMessage.includes("too many requests")) {
-      return "Previše pokušaja prijavljivanja. Pokušaj ponovo malo kasnije.";
+      return tr(21);
     }
 
     if (normalizedMessage.includes("network")) {
-      return "Nije moguće povezivanje sa serverom. Proveri internet vezu.";
+      return tr(22);
     }
 
     return message;
@@ -154,7 +157,7 @@ export default function Login() {
     event.preventDefault();
 
     if (!email.trim() || !password) {
-      setError("Unesi email adresu i lozinku.");
+      setError(tr(23));
       return;
     }
 
@@ -175,7 +178,7 @@ export default function Login() {
       const userId = data.user?.id;
 
       if (!userId) {
-        throw new Error("Korisnički nalog nije pronađen.");
+        throw new Error(tr(24));
       }
 
       const { data: profile, error: profileError } = await supabase
@@ -189,7 +192,7 @@ export default function Login() {
       }
 
       if (!profile) {
-        throw new Error("Profil korisnika nije pronađen.");
+        throw new Error(tr(25));
       }
 
       if (!profile.username) {
@@ -271,20 +274,20 @@ export default function Login() {
               </span>
             </Link>
 
-            <span className="brandMini"></span>
+            <select aria-label="Language" value={language} onChange={event=>{setLanguage(event.target.value);setError("");}} style={{marginTop:10,padding:6,borderRadius:8}}><option value="sr">Srpski</option><option value="en">English</option><option value="de">Deutsch</option></select>
           </header>
 
           <section className="authContent">
             <div className="intro">
               <span className="introTag">
                 <Icon name="sparkles" size={13} />
-                ISTRAŽI. DOŽIVI. PAMTI.
+                {tr(1)}
               </span>
 
-              <h1>Priroda te čeka.</h1>
+              <h1>{tr(0)}</h1>
 
               <p>
-                Otkrij mesta koja ćeš pamtiti. Upoznaj ljude koji dele tvoju strast prema prirodi.
+                {tr(2)}
               </p>
 
               
@@ -293,8 +296,8 @@ export default function Login() {
             <div className="authPanel">
               <div className="panelTop">
                 <div>
-                  <span className="panelEyebrow">PRIJAVA</span>
-                  <h2>Dobro došli.</h2>
+                  <span className="panelEyebrow">{tr(3)}</span>
+                  <h2>{tr(4)}</h2>
                 </div>
 
                 
@@ -302,12 +305,12 @@ export default function Login() {
 
               <button type="button" className="googleLogin" onClick={handleGoogle} disabled={loading || oauthLoading}>
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.7 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.6l-6.7-5c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 28a12 12 0 0 1 0-8V14.8H5.7a20 20 0 0 0 0 18.4Z"/><path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.8l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
-                {oauthLoading ? "Povezivanje..." : "Nastavi preko Google-a"}
+                {oauthLoading ? tr(5) : tr(6)}
               </button>
-              <div className="authDivider"><span>ili putem email adrese</span></div>
+              <div className="authDivider"><span>{tr(7)}</span></div>
               <form className="form" onSubmit={handleLogin}>
                 <label className="field">
-                  <span>Email adresa</span>
+                  <span>{tr(8)}</span>
 
                   <div className="control">
                     <Icon name="mail" size={17} />
@@ -325,7 +328,7 @@ export default function Login() {
                 </label>
 
                 <label className="field">
-                  <span>Lozinka</span>
+                  <span>{tr(9)}</span>
 
                   <div className="control">
                     <Icon name="lock" size={17} />
@@ -335,7 +338,7 @@ export default function Login() {
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={handlePasswordChange}
-                      placeholder="Unesi svoju lozinku"
+                      placeholder={tr(10)}
                       autoComplete="current-password"
                       disabled={loading || oauthLoading}
                     />
@@ -344,7 +347,7 @@ export default function Login() {
                       type="button"
                       className="eyeButton"
                       onClick={() => setShowPassword((current) => !current)}
-                      aria-label={showPassword ? "Sakrij lozinku" : "Prikaži lozinku"}
+                      aria-label={showPassword ? tr(11) : tr(12)}
                       disabled={loading || oauthLoading}
                     >
                       <Icon name={showPassword ? "eyeOff" : "eye"} size={17} />
@@ -356,7 +359,7 @@ export default function Login() {
                   
 
                   <Link to="/forgot-password" className="forgotLink">
-                    Zaboravljena lozinka?
+                    {tr(13)}
                   </Link>
                 </div>
 
@@ -367,7 +370,7 @@ export default function Login() {
                 )}
 
                 <button className="submit" type="submit" disabled={loading || oauthLoading}>
-                  <span>{loading ? "Prijavljivanje..." : "Prijavi se"}</span>
+                  <span>{loading ? tr(14) : tr(15)}</span>
 
                   {loading ? (
                     <span className="buttonLoader" />
@@ -380,7 +383,7 @@ export default function Login() {
               
 
               <p className="loginText">
-                Nemaš nalog? <Link to="/signup">Kreiraj nalog</Link>
+                {tr(16)} <Link to="/signup">{tr(17)}</Link>
               </p>
             </div>
           </section>
