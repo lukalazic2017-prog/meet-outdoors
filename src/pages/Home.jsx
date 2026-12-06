@@ -1,4 +1,4 @@
-import { Localized } from "../i18n";
+import { Localized, useLanguage } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -201,6 +201,483 @@ function Icon({
    DATA
 ========================================================= */
 
+const homeMessages = {
+  "Svet je lepši": [
+    "The world is more beautiful",
+    "Die Welt ist schöner"
+  ],
+  "izvan svakodnevice.": [
+    "beyond the everyday.",
+    "jenseits des Alltags."
+  ],
+  "IZAĐI IZ SVAKODNEVICE": [
+    "ESCAPE THE EVERYDAY",
+    "RAUS AUS DEM ALLTAG"
+  ],
+  "MEETOUTDOORS / SRBIJA": [
+    "MEETOUTDOORS / SERBIA",
+    "MEETOUTDOORS / SERBIEN"
+  ],
+  "01 — ISTRAŽI": [
+    "01 — EXPLORE",
+    "01 — ENTDECKEN"
+  ],
+  "PRIRODA NEMA GRANICE.": [
+    "NATURE HAS NO BORDERS.",
+    "NATUR KENNT KEINE GRENZEN."
+  ],
+  "Otkrij mesta koja se pamte. Upoznaj lokalne vodiče, pronađi avanturu ili svoj mir u prirodi.": [
+    "Discover unforgettable places. Meet local guides, find adventure or peace in nature.",
+    "Entdecke unvergessliche Orte. Lerne lokale Guides kennen und finde Abenteuer oder Ruhe in der Natur."
+  ],
+  "Pitaj Adventure Agenta": [
+    "Ask the Adventure Agent",
+    "Frag den Adventure Agent"
+  ],
+  "Istraži avanture": [
+    "Explore adventures",
+    "Entdecke Abenteuer"
+  ],
+  "registrovanih ljudi": [
+    "registered members",
+    "registrierte Mitglieder"
+  ],
+  "aktivnih domaćina": [
+    "active hosts",
+    "aktive Gastgeber"
+  ],
+  "aktivnih avantura": [
+    "active adventures",
+    "aktive Abenteuer"
+  ],
+  "aktivnih smeštaja": [
+    "active stays",
+    "aktive Unterkünfte"
+  ],
+  "01 / Doživljaji": [
+    "01 / Experiences",
+    "01 / Erlebnisse"
+  ],
+  "Uspomene počinju ovde.": [
+    "Memories start here.",
+    "Erinnerungen beginnen hier."
+  ],
+  "Najnovije aktivne avanture koje su domaćini objavili na platformi.": [
+    "The latest active adventures published by hosts.",
+    "Die neuesten aktiven Abenteuer unserer Gastgeber."
+  ],
+  "Pogledaj sve": [
+    "View all",
+    "Alle ansehen"
+  ],
+  "02 / VAN UOBIČAJENIH PUTEVA": [
+    "02 / OFF THE BEATEN PATH",
+    "02 / ABSEITS BEKANNTER WEGE"
+  ],
+  "Ne moraš daleko.": [
+    "You don't have to go far.",
+    "Du musst nicht weit reisen."
+  ],
+  "Samo kreni.": [
+    "Just go.",
+    "Geh einfach los."
+  ],
+  "Od planinskih staza do mirnih jutara kraj reke. Pronađi ljude koji poznaju prirodu i mesta koja ćeš pamtiti.": [
+    "From mountain trails to quiet mornings by the river. Find people who know nature and places you'll remember.",
+    "Von Bergpfaden bis zu ruhigen Morgen am Fluss. Finde Menschen, die die Natur kennen, und unvergessliche Orte."
+  ],
+  "Upoznaj domaćine": [
+    "Meet the hosts",
+    "Lerne Gastgeber kennen"
+  ],
+  "Provereni domaćini": [
+    "Verified hosts",
+    "Verifizierte Gastgeber"
+  ],
+  "Jasni profili, ocene i iskustva drugih korisnika.": [
+    "Clear profiles, ratings and experiences from other users.",
+    "Übersichtliche Profile, Bewertungen und Erfahrungen anderer Nutzer."
+  ],
+  "Jednostavna rezervacija": [
+    "Easy booking",
+    "Einfache Buchung"
+  ],
+  "Bez lutanja po porukama i nepotrebnog čekanja.": [
+    "No endless messages or unnecessary waiting.",
+    "Keine endlosen Nachrichten oder unnötigen Wartezeiten."
+  ],
+  "Zajednica, ne oglasnik": [
+    "A community, not a classifieds site",
+    "Eine Gemeinschaft, kein Anzeigenportal"
+  ],
+  "Ljudi, događaji i priče na jednom mestu.": [
+    "People, events and stories in one place.",
+    "Menschen, Veranstaltungen und Geschichten an einem Ort."
+  ],
+  "03 / Zajednica": [
+    "03 / Community",
+    "03 / Gemeinschaft"
+  ],
+  "Doživi prirodu ili je pretvori u posao.": [
+    "Experience nature or turn it into a business.",
+    "Erlebe die Natur oder mache sie zum Beruf."
+  ],
+  "MeetOutdoors radi i za ljude koji traže iskustva i za domaćine koji ih kreiraju.": [
+    "MeetOutdoors connects people seeking experiences with hosts who create them.",
+    "MeetOutdoors verbindet Erlebnissuchende mit Gastgebern, die Erlebnisse schaffen."
+  ],
+  "01 / Avanturista": [
+    "01 / Adventurer",
+    "01 / Abenteurer"
+  ],
+  "02 / Domaćin": [
+    "02 / Host",
+    "02 / Gastgeber"
+  ],
+  "Pronađi ljude i mesta zbog kojih se vikend pamti.": [
+    "Find people and places that make weekends unforgettable.",
+    "Finde Menschen und Orte für unvergessliche Wochenenden."
+  ],
+  "Pretraži događaje, sačuvaj favorite i rezerviši sledeću avanturu bez komplikacija.": [
+    "Browse events, save favorites and book your next adventure with ease.",
+    "Entdecke Veranstaltungen, speichere Favoriten und buche dein nächstes Abenteuer ganz einfach."
+  ],
+  "Pridruži se kao korisnik": [
+    "Join as a member",
+    "Als Mitglied beitreten"
+  ],
+  "Pretvori znanje, lokaciju i energiju u iskustvo.": [
+    "Turn your knowledge, location and energy into experiences.",
+    "Verwandle dein Wissen, deinen Standort und deine Energie in Erlebnisse."
+  ],
+  "Objavi događaje, upravljaj rezervacijama i gradi reputaciju pouzdanog outdoor domaćina.": [
+    "Publish events, manage bookings and build your reputation as a trusted outdoor host.",
+    "Veröffentliche Veranstaltungen, verwalte Buchungen und baue dir einen Ruf als zuverlässiger Outdoor-Gastgeber auf."
+  ],
+  "Postani domaćin": [
+    "Become a host",
+    "Gastgeber werden"
+  ],
+  "MeetOutdoors zajednica": [
+    "MeetOutdoors community",
+    "MeetOutdoors Gemeinschaft"
+  ],
+  "Manje planiranja.": [
+    "Less planning.",
+    "Weniger Planung."
+  ],
+  "Više života napolju.": [
+    "More life outdoors.",
+    "Mehr Leben draußen."
+  ],
+  "Napravi nalog i pronađi ljude, mesta i iskustva zbog kojih ćeš želeti da vikend traje duže.": [
+    "Create an account and find people, places and experiences that make you wish weekends lasted longer.",
+    "Erstelle ein Konto und finde Menschen, Orte und Erlebnisse, die dein Wochenende unvergesslich machen."
+  ],
+  "Kreiraj besplatan nalog": [
+    "Create a free account",
+    "Kostenloses Konto erstellen"
+  ],
+  "Novo na MeetOutdoors": [
+    "New on MeetOutdoors",
+    "Neu auf MeetOutdoors"
+  ],
+  "Zajednica se menja svaki dan.": [
+    "The community grows every day.",
+    "Die Gemeinschaft wächst jeden Tag."
+  ],
+  "Najnoviji domaćini, smeštaji i lokacije dolaze direktno iz MeetOutdoors zajednice.": [
+    "Discover the latest hosts, stays and locations from our community.",
+    "Entdecke neue Gastgeber, Unterkünfte und Orte aus unserer Gemeinschaft."
+  ],
+  "Novi domaćini": [
+    "New hosts",
+    "Neue Gastgeber"
+  ],
+  "Upoznaj ljude iza avantura.": [
+    "Meet the people behind the adventures.",
+    "Lerne die Menschen hinter den Abenteuern kennen."
+  ],
+  "Najnoviji aktivni host profili na MeetOutdoors.": [
+    "The newest active host profiles on MeetOutdoors.",
+    "Die neuesten aktiven Gastgeberprofile auf MeetOutdoors."
+  ],
+  "Svi domaćini": [
+    "All hosts",
+    "Alle Gastgeber"
+  ],
+  "Verifikovan domaćin": [
+    "Verified host",
+    "Verifizierter Gastgeber"
+  ],
+  "Novi domaćin": [
+    "New host",
+    "Neuer Gastgeber"
+  ],
+  "MeetOutdoors domaćin": [
+    "MeetOutdoors host",
+    "MeetOutdoors Gastgeber"
+  ],
+  "Još nema novih domaćina za prikaz.": [
+    "No new hosts yet.",
+    "Noch keine neuen Gastgeber."
+  ],
+  "Novi host profili će se automatski pojaviti ovde.": [
+    "New host profiles will appear here automatically.",
+    "Neue Gastgeberprofile erscheinen automatisch hier."
+  ],
+  "Smeštaj u prirodi": [
+    "Stays in nature",
+    "Unterkünfte in der Natur"
+  ],
+  "Odmori tamo gde avantura počinje.": [
+    "Rest where adventure begins.",
+    "Erhole dich dort, wo das Abenteuer beginnt."
+  ],
+  "Pronađi svoj kutak za odmor, daleko od gradske gužve.": [
+    "Find your retreat away from the city crowds.",
+    "Finde deinen Rückzugsort fernab des Stadttrubels."
+  ],
+  "Sav smeštaj": [
+    "All stays",
+    "Alle Unterkünfte"
+  ],
+  "Cena na upit": [
+    "Price on request",
+    "Preis auf Anfrage"
+  ],
+  "Pošalji upit": [
+    "Send inquiry",
+    "Anfrage senden"
+  ],
+  "Još nema aktivnog smeštaja.": [
+    "No active stays yet.",
+    "Noch keine aktiven Unterkünfte."
+  ],
+  "Čim domaćin objavi smeštaj, pojaviće se ovde.": [
+    "New stays will appear here when published.",
+    "Neue Unterkünfte erscheinen hier nach Veröffentlichung."
+  ],
+  "Još nema novih aktivnih događaja.": [
+    "No new active events yet.",
+    "Noch keine neuen aktiven Veranstaltungen."
+  ],
+  "Čim domaćini objave novu avanturu, pojaviće se ovde.": [
+    "New adventures will appear here when published.",
+    "Neue Abenteuer erscheinen hier nach Veröffentlichung."
+  ],
+  "Lokacija nije navedena": [
+    "Location not specified",
+    "Ort nicht angegeben"
+  ],
+  "Outdoor događaj": [
+    "Outdoor event",
+    "Outdoor-Veranstaltung"
+  ],
+  "Termin po dogovoru": [
+    "Date by arrangement",
+    "Termin nach Vereinbarung"
+  ],
+  "Broj mesta po dogovoru": [
+    "Capacity by arrangement",
+    "Plätze nach Vereinbarung"
+  ],
+  "Termin uskoro": [
+    "Date coming soon",
+    "Termin folgt"
+  ],
+  "Besplatno": [
+    "Free",
+    "Kostenlos"
+  ],
+  "Sve": [
+    "All",
+    "Alle"
+  ],
+  "Planinarenje": [
+    "Hiking",
+    "Wandern"
+  ],
+  "Kampovanje": [
+    "Camping",
+    "Camping"
+  ],
+  "Rafting": [
+    "Rafting",
+    "Rafting"
+  ],
+  "Biciklizam": [
+    "Cycling",
+    "Radfahren"
+  ],
+  "Penjanje": [
+    "Climbing",
+    "Klettern"
+  ],
+  "Pronađi sledeću avanturu": [
+    "Find your next adventure",
+    "Finde dein nächstes Abenteuer"
+  ],
+  "Šta želiš da istražiš?": [
+    "What would you like to explore?",
+    "Was möchtest du entdecken?"
+  ],
+  "Grad, planina ili destinacija": [
+    "City, mountain or destination",
+    "Stadt, Berg oder Reiseziel"
+  ],
+  "Istraži": [
+    "Explore",
+    "Entdecken"
+  ],
+  "Dobrodošao nazad": [
+    "Welcome back",
+    "Willkommen zurück"
+  ],
+  "šta ti treba od vikenda?": [
+    "what do you need from your weekend?",
+    "was wünschst du dir vom Wochenende?"
+  ],
+  "Izaberi pravac, pronađi događaj i rezerviši mesto bez nepotrebnog skrolovanja.": [
+    "Choose a direction, find an event and book a spot without endless scrolling.",
+    "Wähle ein Ziel, finde eine Veranstaltung und buche einen Platz ohne endloses Scrollen."
+  ],
+  "Sačuvano": [
+    "Saved",
+    "Gespeichert"
+  ],
+  "Brza pretraga": [
+    "Quick search",
+    "Schnellsuche"
+  ],
+  "Nađi avanturu za manje od jednog minuta.": [
+    "Find an adventure in under a minute.",
+    "Finde ein Abenteuer in weniger als einer Minute."
+  ],
+  "Lokacija, aktivnost i jedan klik. Ostalo ćemo skratiti koliko možemo.": [
+    "Location, activity and one click. We keep the rest simple.",
+    "Ort, Aktivität und ein Klick. Den Rest machen wir einfach."
+  ],
+  "Termin ili dogovor, jednodnevno ili višednevno": [
+    "Fixed or flexible dates, single or multi-day",
+    "Feste oder flexible Termine, ein- oder mehrtägig"
+  ],
+  "Vikendice, kampovi i outdoor boravak": [
+    "Cabins, camps and outdoor stays",
+    "Ferienhäuser, Camps und Outdoor-Aufenthalte"
+  ],
+  "Pronađi domaćina": [
+    "Find a host",
+    "Finde einen Gastgeber"
+  ],
+  "Upoznaj lokalne eksperte": [
+    "Meet local experts",
+    "Lerne lokale Experten kennen"
+  ],
+  "Najnoviji događaji": [
+    "Latest events",
+    "Neueste Veranstaltungen"
+  ],
+  "Tvoj sledeći vikend može početi ovde.": [
+    "Your next weekend can start here.",
+    "Dein nächstes Wochenende kann hier beginnen."
+  ],
+  "Najnoviji aktivni događaji koje su domaćini upravo objavili.": [
+    "The latest active events published by hosts.",
+    "Die neuesten aktiven Veranstaltungen unserer Gastgeber."
+  ],
+  "Sve avanture": [
+    "All adventures",
+    "Alle Abenteuer"
+  ],
+  "Novo na platformi": [
+    "New on the platform",
+    "Neu auf der Plattform"
+  ],
+  "Sveže objavljeno.": [
+    "Freshly published.",
+    "Frisch veröffentlicht."
+  ],
+  "Događaj": [
+    "Event",
+    "Veranstaltung"
+  ],
+  "Smeštaj": [
+    "Accommodation",
+    "Unterkunft"
+  ],
+  "Nove avanture i smeštaji će se pojaviti ovde.": [
+    "New adventures and stays will appear here.",
+    "Neue Abenteuer und Unterkünfte erscheinen hier."
+  ],
+  "Izađi iz rutine": [
+    "Break your routine",
+    "Raus aus der Routine"
+  ],
+  "Ne čekaj savršen trenutak. Napravi ga.": [
+    "Don't wait for the perfect moment. Create it.",
+    "Warte nicht auf den perfekten Moment. Schaffe ihn."
+  ],
+  "Pronađi avanturu": [
+    "Find an adventure",
+    "Finde ein Abenteuer"
+  ],
+  "Tu smo ako ti zatreba pomoć.": [
+    "We're here if you need help.",
+    "Wir sind da, wenn du Hilfe brauchst."
+  ],
+  "Imaš pitanje o avanturi, smeštaju, host profilu ili samoj platformi? Pošalji nam poruku.": [
+    "Questions about adventures, stays, host profiles or the platform? Send us a message.",
+    "Fragen zu Abenteuern, Unterkünften, Gastgeberprofilen oder der Plattform? Schreib uns."
+  ],
+  "Tvoje ime": [
+    "Your name",
+    "Dein Name"
+  ],
+  "Poruka": [
+    "Message",
+    "Nachricht"
+  ],
+  "Kako možemo da pomognemo?": [
+    "How can we help?",
+    "Wie können wir helfen?"
+  ],
+  "Pošalji poruku": [
+    "Send message",
+    "Nachricht senden"
+  ],
+  "Prave avanture. Pravi ljudi.": [
+    "Real adventures. Real people.",
+    "Echte Abenteuer. Echte Menschen."
+  ],
+  "Pravne informacije": [
+    "Legal information",
+    "Rechtliche Informationen"
+  ],
+  "Uslovi korišćenja": [
+    "Terms of use",
+    "Nutzungsbedingungen"
+  ],
+  "Politika privatnosti": [
+    "Privacy policy",
+    "Datenschutzerklärung"
+  ],
+  "Politika kolačića": [
+    "Cookie policy",
+    "Cookie-Richtlinie"
+  ],
+  "Podešavanja kolačića": [
+    "Cookie settings",
+    "Cookie-Einstellungen"
+  ],
+  "MeetOutdoors. Sva prava zadržana.": [
+    "MeetOutdoors. All rights reserved.",
+    "MeetOutdoors. Alle Rechte vorbehalten."
+  ]
+};
+const homeText = (language,key) => language === "sr" ? key : homeMessages[key]?.[language === "de" ? 1 : 0] ?? key;
+const homeLocale = language => language === "de" ? "de-DE" : language === "en" ? "en-GB" : "sr-Latn-RS";
+
 const categories = [
   { label: "Sve", value: "", icon: "compass" },
   { label: "Planinarenje", value: "hiking", icon: "hiking" },
@@ -219,29 +696,29 @@ const HOME_FALLBACK_COVER =
 const HOME_FALLBACK_AVATAR =
   "https://api.dicebear.com/8.x/initials/svg?seed=MeetOutdoors";
 
-function formatHomeDate(value) {
-  if (!value) return "Termin uskoro";
+function formatHomeDate(value, language = "sr") {
+  if (!value) return homeText(language, "Termin uskoro");
 
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
-    return "Termin uskoro";
+    return homeText(language, "Termin uskoro");
   }
 
-  return new Intl.DateTimeFormat("sr-Latn-RS", {
+  return new Intl.DateTimeFormat(homeLocale(language), {
     day: "2-digit",
     month: "short",
   }).format(date);
 }
 
-function formatHomePrice(value, currency = "EUR") {
+function formatHomePrice(value, currency = "EUR", language = "sr") {
   const number = Number(value || 0);
 
   if (!Number.isFinite(number) || number <= 0) {
-    return "Besplatno";
+    return homeText(language, "Besplatno");
   }
 
-  return new Intl.NumberFormat("sr-Latn-RS", {
+  return new Intl.NumberFormat(homeLocale(language), {
     style: "currency",
     currency: currency || "EUR",
     maximumFractionDigits: 0,
@@ -291,6 +768,8 @@ function relativeTime(value) {
 }
 
 function HomeNotifications({ notifications, onRead, hostMode = false }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const latest = notifications.slice(0, 4);
   const unreadCount = notifications.filter(isUnread).length;
 
@@ -784,6 +1263,8 @@ function useHomeLiveData(profile) {
 ========================================================= */
 
 function AdventureSearch({ compact = false, firstName = "" }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const navigate = useNavigate();
 
   const [location, setLocation] = useState("");
@@ -809,10 +1290,10 @@ function AdventureSearch({ compact = false, firstName = "" }) {
         <div>
           <span>
             {firstName
-              ? `Gde idemo sledeće, ${firstName}?`
-              : "Pronađi sledeću avanturu"}
+              ? language === "de" ? `Wohin geht es als Nächstes, ${firstName}?` : language === "en" ? `Where to next, ${firstName}?` : `Gde idemo sledeće, ${firstName}?`
+              : tr("Pronađi sledeću avanturu")}
           </span>
-          <strong>Šta želiš da istražiš?</strong>
+          <strong>{tr("Šta želiš da istražiš?")}</strong>
         </div>
 
         <span className="searchTopIcon">
@@ -827,14 +1308,14 @@ function AdventureSearch({ compact = false, firstName = "" }) {
           <input
             type="search"
             value={location}
-            placeholder="Grad, planina ili destinacija"
+            placeholder={tr("Grad, planina ili destinacija")}
             onChange={(event) => setLocation(event.target.value)}
           />
         </label>
 
         <button type="submit" className="primarySearchButton">
           <Icon name="search" size={19} />
-          <span>Istraži</span>
+          <span>{tr("Istraži")}</span>
           <Icon name="arrowRight" size={18} />
         </button>
       </div>
@@ -842,7 +1323,7 @@ function AdventureSearch({ compact = false, firstName = "" }) {
       <div className="categoryRow">
         {categories.map((item) => (
           <button
-            key={item.label}
+            key={tr(item.label)}
             type="button"
             className={category === item.value ? "active" : ""}
             onClick={() => setCategory(item.value)}
@@ -876,6 +1357,8 @@ function SectionHeader({ kicker, title, description, linkTo, linkLabel }) {
 }
 
 function EventCards({ events = [] }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   if (events.length === 0) {
     return (
       <div className="liveHomeEmpty">
@@ -883,8 +1366,8 @@ function EventCards({ events = [] }) {
           <Icon name="calendar" size={23} />
         </span>
         <div>
-          <strong>Još nema novih aktivnih događaja.</strong>
-          <p>Čim domaćini objave novu avanturu, pojaviće se ovde.</p>
+          <strong>{tr("Još nema novih aktivnih događaja.")}</strong>
+          <p>{tr("Čim domaćini objave novu avanturu, pojaviće se ovde.")}</p>
         </div>
       </div>
     );
@@ -896,7 +1379,7 @@ function EventCards({ events = [] }) {
         const eventLocation =
           [event.location, event.country]
             .filter(Boolean)
-            .join(", ") || "Lokacija nije navedena";
+            .join(", ") || tr("Lokacija nije navedena");
 
         const hasFixedDate = Boolean(event.start_date);
 
@@ -909,12 +1392,12 @@ function EventCards({ events = [] }) {
             <div className="eventCardCleanMedia">
               <img loading="lazy" decoding="async"
                 src={event.cover_url || HOME_FALLBACK_COVER}
-                alt={event.title || "Outdoor događaj"}
+                alt={event.title || tr("Outdoor događaj")}
               />
 
               <span className="eventCardCleanDate">
                 <Icon name="calendar" size={13} />
-                {hasFixedDate ? formatHomeDate(event.start_date) : "Termin po dogovoru"}
+                {hasFixedDate ? formatHomeDate(event.start_date, language) : tr("Termin po dogovoru")}
               </span>
             </div>
 
@@ -924,19 +1407,19 @@ function EventCards({ events = [] }) {
                 <span>{eventLocation}</span>
               </div>
 
-              <h3>{event.title || "Outdoor događaj"}</h3>
+              <h3>{event.title || tr("Outdoor događaj")}</h3>
 
               <div className="eventCardCleanBottom">
                 <div className="eventCardCleanInfo">
                   <span>
                     <Icon name="users" size={14} />
-                    {event.capacity ? `${event.capacity} mesta` : "Broj mesta po dogovoru"}
+                    {event.capacity ? `${event.capacity} mesta` : tr("Broj mesta po dogovoru")}
                   </span>
                 </div>
 
                 <div className="eventCardCleanPrice">
                   <small><Localized text="Cena" /></small>
-                  <strong>{formatHomePrice(event.price)}</strong>
+                  <strong>{formatHomePrice(event.price, "EUR", language)}</strong>
                 </div>
 
                 <span className="eventCardCleanArrow">
@@ -953,6 +1436,8 @@ function EventCards({ events = [] }) {
 
 
 function HomeDiscoveryShowcase({ discovery }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const hosts = discovery?.hosts || [];
   const stays = discovery?.stays || [];
 
@@ -961,24 +1446,23 @@ function HomeDiscoveryShowcase({ discovery }) {
       <div className="homeDiscoveryIntro">
         <span className="dashboardKicker">
           <span />
-          Novo na MeetOutdoors
+          {tr("Novo na MeetOutdoors")}
         </span>
 
-        <h2>Zajednica se menja svaki dan.</h2>
+        <h2>{tr("Zajednica se menja svaki dan.")}</h2>
 
         <p>
-          Najnoviji domaćini, smeštaji i lokacije dolaze direktno iz MeetOutdoors
-          zajednice.
+          {tr("Najnoviji domaćini, smeštaji i lokacije dolaze direktno iz MeetOutdoors zajednice.")}
         </p>
       </div>
 
       <div className="homeDiscoveryBlock">
         <SectionHeader
-          kicker="Novi domaćini"
-          title="Upoznaj ljude iza avantura."
-          description="Najnoviji aktivni host profili na MeetOutdoors."
+          kicker={tr("Novi domaćini")}
+          title={tr("Upoznaj ljude iza avantura.")}
+          description={tr("Najnoviji aktivni host profili na MeetOutdoors.")}
           linkTo="/hosts"
-          linkLabel="Svi domaćini"
+          linkLabel={tr("Svi domaćini")}
         />
 
         {hosts.length > 0 ? (
@@ -987,7 +1471,7 @@ function HomeDiscoveryShowcase({ discovery }) {
               const hostLocation =
                 [host.city, host.country]
                   .filter(Boolean)
-                  .join(", ") || "Lokacija nije navedena";
+                  .join(", ") || tr("Lokacija nije navedena");
 
               return (
                 <Link
@@ -1005,7 +1489,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                       {host.is_verified ? (
                         <>
                           <Icon name="shield" size={13} />
-                          Verifikovan domaćin
+                          {tr("Verifikovan domaćin")}
                         </>
                       ) : (
                         "Novi domaćin"
@@ -1044,8 +1528,8 @@ function HomeDiscoveryShowcase({ discovery }) {
               <Icon name="users" size={23} />
             </span>
             <div>
-              <strong>Još nema novih domaćina za prikaz.</strong>
-              <p>Novi host profili će se automatski pojaviti ovde.</p>
+              <strong>{tr("Još nema novih domaćina za prikaz.")}</strong>
+              <p>{tr("Novi host profili će se automatski pojaviti ovde.")}</p>
             </div>
           </div>
         )}
@@ -1053,11 +1537,11 @@ function HomeDiscoveryShowcase({ discovery }) {
 
       <div className="homeDiscoveryBlock">
         <SectionHeader
-          kicker="Smeštaj u prirodi"
-          title="Odmori tamo gde avantura počinje."
-          description="Pronađi svoj kutak za odmor, daleko od gradske gužve."
+          kicker={tr("Smeštaj u prirodi")}
+          title={tr("Odmori tamo gde avantura počinje.")}
+          description={tr("Pronađi svoj kutak za odmor, daleko od gradske gužve.")}
           linkTo="/stays"
-          linkLabel="Sav smeštaj"
+          linkLabel={tr("Sav smeštaj")}
         />
 
         {stays.length > 0 ? (
@@ -1065,7 +1549,7 @@ function HomeDiscoveryShowcase({ discovery }) {
             {stays.map((item) => {
               const stayPrice =
                 item.price_on_request || item.price_per_night == null
-                  ? "Cena na upit"
+                  ? tr("Cena na upit")
                   : `${Number(item.price_per_night).toLocaleString("sr-RS")} / noć`;
 
               return (
@@ -1077,27 +1561,27 @@ function HomeDiscoveryShowcase({ discovery }) {
                   <div className="homePackageImage">
                     <img loading="lazy" decoding="async"
                       src={item.cover_url || HOME_FALLBACK_COVER}
-                      alt={item.title || "Smeštaj u prirodi"}
+                      alt={item.title || tr("Smeštaj u prirodi")}
                     />
                     <div />
                     <span>
                       <Icon name="home" size={13} />
-                      {item.type || "Smeštaj"}
+                      {item.type || tr("Smeštaj")}
                     </span>
                   </div>
 
                   <div className="homePackageBody">
                     <small>
                       <Icon name="mapPin" size={13} />
-                      {item.location || "Lokacija nije navedena"}
+                      {item.location || tr("Lokacija nije navedena")}
                     </small>
 
-                    <h3>{item.title || "Smeštaj u prirodi"}</h3>
+                    <h3>{item.title || tr("Smeštaj u prirodi")}</h3>
 
                     <div>
                       <span>
                         <Icon name="users" size={13} />
-                        {item.max_guests ? `Do ${item.max_guests} gostiju` : "Pošalji upit"}
+                        {item.max_guests ? `Do ${item.max_guests} gostiju` : tr("Pošalji upit")}
                       </span>
                       <strong>{stayPrice}</strong>
                     </div>
@@ -1110,8 +1594,8 @@ function HomeDiscoveryShowcase({ discovery }) {
           <div className="liveHomeEmpty">
             <span><Icon name="home" size={23} /></span>
             <div>
-              <strong>Još nema aktivnog smeštaja.</strong>
-              <p>Čim domaćin objavi smeštaj, pojaviće se ovde.</p>
+              <strong>{tr("Još nema aktivnog smeštaja.")}</strong>
+              <p>{tr("Čim domaćin objavi smeštaj, pojaviće se ovde.")}</p>
             </div>
           </div>
         )}
@@ -1127,6 +1611,8 @@ function HomeDiscoveryShowcase({ discovery }) {
 ========================================================= */
 
 function GuestHome({ platformStats, discovery }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const [allowHeroVideo, setAllowHeroVideo] = useState(false);
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -1149,40 +1635,40 @@ function GuestHome({ platformStats, discovery }) {
         </video>)}
         <div className="heroOverlay" />
 
-        <div className="premiumHeroIndex" aria-hidden="true"><span>MEETOUTDOORS / SRBIJA</span><i /><span>01 — ISTRAŽI</span></div>
+        <div className="premiumHeroIndex" aria-hidden="true"><span>{tr("MEETOUTDOORS / SRBIJA")}</span><i /><span>{tr("01 — ISTRAŽI")}</span></div>
 
         <div className="pageContainer guestHeroContent">
           <div className="guestCopy">
             <span className="eyebrow">
               <span className="eyebrowDot" />
-              IZAĐI IZ SVAKODNEVICE
+              {tr("IZAĐI IZ SVAKODNEVICE")}
             </span>
 
             <h1>
-              Svet je lepši
-              <em>izvan svakodnevice.</em>
+              {tr("Svet je lepši")}
+              <em>{tr("izvan svakodnevice.")}</em>
             </h1>
 
             <p>
-              Otkrij mesta koja se pamte. Upoznaj lokalne vodiče, pronađi avanturu ili svoj mir u prirodi.
+              {tr("Otkrij mesta koja se pamte. Upoznaj lokalne vodiče, pronađi avanturu ili svoj mir u prirodi.")}
             </p>
 
             <div className="guestActions">
               <Link to="/agent" className="lightButton">
                 <Icon name="sparkles" size={17} />
-                Pitaj Adventure Agenta
+                {tr("Pitaj Adventure Agenta")}
                 <Icon name="arrowRight" />
               </Link>
 
               <Link to="/events" className="glassButton">
-                Istraži avanture
+                {tr("Istraži avanture")}
               </Link>
             </div>
 
 
           </div>
         </div>
-        <div className="premiumHeroSignature" aria-hidden="true"><Icon name="compass" size={30} strokeWidth={1} /><span>PRIRODA NEMA GRANICE.</span></div>
+        <div className="premiumHeroSignature" aria-hidden="true"><Icon name="compass" size={30} strokeWidth={1} /><span>{tr("PRIRODA NEMA GRANICE.")}</span></div>
       </section>
 
       <div id="premium-discover" className="guestSearchWrap pageContainer">
@@ -1192,34 +1678,34 @@ function GuestHome({ platformStats, discovery }) {
       <div className="premiumProof pageContainer">            <div className="guestProof liveProof">
               <div>
                 <strong>{platformStats.users}</strong>
-                <span>registrovanih ljudi</span>
+                <span>{tr("registrovanih ljudi")}</span>
               </div>
               <div>
                 <strong>{platformStats.hosts}</strong>
-                <span>aktivnih domaćina</span>
+                <span>{tr("aktivnih domaćina")}</span>
               </div>
               <div>
                 <strong>{platformStats.events}</strong>
-                <span>aktivnih avantura</span>
+                <span>{tr("aktivnih avantura")}</span>
               </div>
               <div>
                 <strong>{platformStats.stays}</strong>
-                <span>aktivnih smeštaja</span>
+                <span>{tr("aktivnih smeštaja")}</span>
               </div>
             </div></div>
       <section className="featuredSection pageContainer firstSection">
         <SectionHeader
-          kicker="01 / Doživljaji"
-          title="Uspomene počinju ovde."
-          description="Najnovije aktivne avanture koje su domaćini objavili na platformi."
+          kicker={tr("01 / Doživljaji")}
+          title={tr("Uspomene počinju ovde.")}
+          description={tr("Najnovije aktivne avanture koje su domaćini objavili na platformi.")}
           linkTo="/events"
-          linkLabel="Pogledaj sve"
+          linkLabel={tr("Pogledaj sve")}
         />
 
         <EventCards events={discovery.events} />
       </section>
 
-      <section className="premiumManifesto pageContainer"><span>02 / VAN UOBIČAJENIH PUTEVA</span><h2>Ne moraš daleko.<br/><em>Samo kreni.</em></h2><div><p>Od planinskih staza do mirnih jutara kraj reke. Pronađi ljude koji poznaju prirodu i mesta koja ćeš pamtiti.</p><Link to="/hosts">Upoznaj domaćine <Icon name="arrowRight" size={18}/></Link></div></section>
+      <section className="premiumManifesto pageContainer"><span>{tr("02 / VAN UOBIČAJENIH PUTEVA")}</span><h2>{tr("Ne moraš daleko.")}<br/><em>{tr("Samo kreni.")}</em></h2><div><p>{tr("Od planinskih staza do mirnih jutara kraj reke. Pronađi ljude koji poznaju prirodu i mesta koja ćeš pamtiti.")}</p><Link to="/hosts">{tr("Upoznaj domaćine")} <Icon name="arrowRight" size={18}/></Link></div></section>
       <HomeDiscoveryShowcase discovery={discovery} />
 
       <section className="trustStrip pageContainer">
@@ -1228,8 +1714,8 @@ function GuestHome({ platformStats, discovery }) {
             <Icon name="shield" size={22} />
           </span>
           <div>
-            <strong>Provereni domaćini</strong>
-            <p>Jasni profili, ocene i iskustva drugih korisnika.</p>
+            <strong>{tr("Provereni domaćini")}</strong>
+            <p>{tr("Jasni profili, ocene i iskustva drugih korisnika.")}</p>
           </div>
         </article>
 
@@ -1238,8 +1724,8 @@ function GuestHome({ platformStats, discovery }) {
             <Icon name="booking" size={22} />
           </span>
           <div>
-            <strong>Jednostavna rezervacija</strong>
-            <p>Bez lutanja po porukama i nepotrebnog čekanja.</p>
+            <strong>{tr("Jednostavna rezervacija")}</strong>
+            <p>{tr("Bez lutanja po porukama i nepotrebnog čekanja.")}</p>
           </div>
         </article>
 
@@ -1248,17 +1734,17 @@ function GuestHome({ platformStats, discovery }) {
             <Icon name="users" size={22} />
           </span>
           <div>
-            <strong>Zajednica, ne oglasnik</strong>
-            <p>Ljudi, događaji i priče na jednom mestu.</p>
+            <strong>{tr("Zajednica, ne oglasnik")}</strong>
+            <p>{tr("Ljudi, događaji i priče na jednom mestu.")}</p>
           </div>
         </article>
       </section>
 
       <section className="roleChoice pageContainer">
         <SectionHeader
-          kicker="03 / Zajednica"
-          title="Doživi prirodu ili je pretvori u posao."
-          description="MeetOutdoors radi i za ljude koji traže iskustva i za domaćine koji ih kreiraju."
+          kicker={tr("03 / Zajednica")}
+          title={tr("Doživi prirodu ili je pretvori u posao.")}
+          description={tr("MeetOutdoors radi i za ljude koji traže iskustva i za domaćine koji ih kreiraju.")}
         />
 
         <div className="roleGrid">
@@ -1267,15 +1753,14 @@ function GuestHome({ platformStats, discovery }) {
             <div className="roleGradient" />
 
             <div className="roleContent">
-              <span className="roleNumber">01 / Avanturista</span>
-              <h3>Pronađi ljude i mesta zbog kojih se vikend pamti.</h3>
+              <span className="roleNumber">{tr("01 / Avanturista")}</span>
+              <h3>{tr("Pronađi ljude i mesta zbog kojih se vikend pamti.")}</h3>
               <p>
-                Pretraži događaje, sačuvaj favorite i rezerviši sledeću
-                avanturu bez komplikacija.
+                {tr("Pretraži događaje, sačuvaj favorite i rezerviši sledeću avanturu bez komplikacija.")}
               </p>
 
               <Link to="/signup">
-                Pridruži se kao korisnik
+                {tr("Pridruži se kao korisnik")}
                 <Icon name="arrowRight" />
               </Link>
             </div>
@@ -1286,15 +1771,14 @@ function GuestHome({ platformStats, discovery }) {
             <div className="roleGradient" />
 
             <div className="roleContent">
-              <span className="roleNumber">02 / Domaćin</span>
-              <h3>Pretvori znanje, lokaciju i energiju u iskustvo.</h3>
+              <span className="roleNumber">{tr("02 / Domaćin")}</span>
+              <h3>{tr("Pretvori znanje, lokaciju i energiju u iskustvo.")}</h3>
               <p>
-                Objavi događaje, upravljaj rezervacijama i gradi reputaciju
-                pouzdanog outdoor domaćina.
+                {tr("Objavi događaje, upravljaj rezervacijama i gradi reputaciju pouzdanog outdoor domaćina.")}
               </p>
 
               <Link to="/signup">
-                Postani domaćin
+                {tr("Postani domaćin")}
                 <Icon name="arrowRight" />
               </Link>
             </div>
@@ -1307,20 +1791,19 @@ function GuestHome({ platformStats, discovery }) {
         <div className="guestFinalOverlay" />
 
         <div className="guestFinalContent">
-          <span>MeetOutdoors zajednica</span>
+          <span>{tr("MeetOutdoors zajednica")}</span>
 
           <h2>
-            Manje planiranja.
-            <em>Više života napolju.</em>
+            {tr("Manje planiranja.")}
+            <em>{tr("Više života napolju.")}</em>
           </h2>
 
           <p>
-            Napravi nalog i pronađi ljude, mesta i iskustva zbog kojih ćeš
-            želeti da vikend traje duže.
+            {tr("Napravi nalog i pronađi ljude, mesta i iskustva zbog kojih ćeš želeti da vikend traje duže.")}
           </p>
 
           <Link to="/signup" className="lightButton">
-            Kreiraj besplatan nalog
+            {tr("Kreiraj besplatan nalog")}
             <Icon name="arrowRight" />
           </Link>
         </div>
@@ -1334,6 +1817,8 @@ function GuestHome({ platformStats, discovery }) {
 ========================================================= */
 
 function UserHome({ profile, notifications, onRead, discovery }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const firstName = useMemo(() => {
     if (!profile?.full_name) return "";
     return profile.full_name.trim().split(" ")[0];
@@ -1345,7 +1830,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
         <div className="userGreeting">
           <span className="dashboardKicker">
             <span />
-            Dobrodošao nazad
+            {tr("Dobrodošao nazad")}
           </span>
 
           <h1>
@@ -1354,8 +1839,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
           </h1>
 
           <p>
-            Izaberi pravac, pronađi događaj i rezerviši mesto bez
-            nepotrebnog skrolovanja.
+            {tr("Izaberi pravac, pronađi događaj i rezerviši mesto bez nepotrebnog skrolovanja.")}
           </p>
         </div>
 
@@ -1367,7 +1851,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
 
           <Link to="/my-events">
             <Icon name="heart" size={18} />
-            Sačuvano
+            {tr("Sačuvano")}
           </Link>
         </div>
       </section>
@@ -1379,11 +1863,10 @@ function UserHome({ profile, notifications, onRead, discovery }) {
         <div className="userSearchOverlay" />
 
         <div className="userSearchCopy">
-          <span>Brza pretraga</span>
-          <h2>Nađi avanturu za manje od jednog minuta.</h2>
+          <span>{tr("Brza pretraga")}</span>
+          <h2>{tr("Nađi avanturu za manje od jednog minuta.")}</h2>
           <p>
-            Lokacija, aktivnost i jedan klik. Ostalo ćemo skratiti koliko
-            možemo.
+            {tr("Lokacija, aktivnost i jedan klik. Ostalo ćemo skratiti koliko možemo.")}
           </p>
         </div>
 
@@ -1396,8 +1879,8 @@ function UserHome({ profile, notifications, onRead, discovery }) {
             <Icon name="compass" />
           </span>
           <div>
-            <strong>Istraži avanture</strong>
-            <small>Termin ili dogovor, jednodnevno ili višednevno</small>
+            <strong>{tr("Istraži avanture")}</strong>
+            <small>{tr("Termin ili dogovor, jednodnevno ili višednevno")}</small>
           </div>
           <Icon name="arrowRight" />
         </Link>
@@ -1407,8 +1890,8 @@ function UserHome({ profile, notifications, onRead, discovery }) {
             <Icon name="home" />
           </span>
           <div>
-            <strong>Smeštaj u prirodi</strong>
-            <small>Vikendice, kampovi i outdoor boravak</small>
+            <strong>{tr("Smeštaj u prirodi")}</strong>
+            <small>{tr("Vikendice, kampovi i outdoor boravak")}</small>
           </div>
           <Icon name="arrowRight" />
         </Link>
@@ -1418,8 +1901,8 @@ function UserHome({ profile, notifications, onRead, discovery }) {
             <Icon name="users" />
           </span>
           <div>
-            <strong>Pronađi domaćina</strong>
-            <small>Upoznaj lokalne eksperte</small>
+            <strong>{tr("Pronađi domaćina")}</strong>
+            <small>{tr("Upoznaj lokalne eksperte")}</small>
           </div>
           <Icon name="arrowRight" />
         </Link>
@@ -1427,11 +1910,11 @@ function UserHome({ profile, notifications, onRead, discovery }) {
 
       <section className="featuredSection pageContainer">
         <SectionHeader
-          kicker="Najnoviji događaji"
-          title="Tvoj sledeći vikend može početi ovde."
-          description="Najnoviji aktivni događaji koje su domaćini upravo objavili."
+          kicker={tr("Najnoviji događaji")}
+          title={tr("Tvoj sledeći vikend može početi ovde.")}
+          description={tr("Najnoviji aktivni događaji koje su domaćini upravo objavili.")}
           linkTo="/events"
-          linkLabel="Sve avanture"
+          linkLabel={tr("Sve avanture")}
         />
 
         <EventCards events={discovery.events} />
@@ -1443,8 +1926,8 @@ function UserHome({ profile, notifications, onRead, discovery }) {
         <div className="upcomingCard">
           <div className="miniHeader">
             <div>
-              <span>Novo na platformi</span>
-              <h3>Sveže objavljeno.</h3>
+              <span>{tr("Novo na platformi")}</span>
+              <h3>{tr("Sveže objavljeno.")}</h3>
             </div>
 
             <Link to="/events">
@@ -1458,16 +1941,16 @@ function UserHome({ profile, notifications, onRead, discovery }) {
               ...discovery.events.slice(0, 2).map((event) => ({
                 id: `event-${event.id}`,
                 title: event.title,
-                date: formatHomeDate(event.start_date),
-                status: "Događaj",
+                date: formatHomeDate(event.start_date, language),
+                status: tr("Događaj"),
                 icon: "calendar",
                 to: `/event/${event.id}`,
               })),
               ...discovery.stays.slice(0, 2).map((item) => ({
                 id: `stay-${item.id}`,
                 title: item.title,
-                date: item.location || "Smeštaj u prirodi",
-                status: "Smeštaj",
+                date: item.location || tr("Smeštaj u prirodi"),
+                status: tr("Smeštaj"),
                 icon: "home",
                 to: "/stays",
               })),
@@ -1493,7 +1976,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
             {discovery.events.length === 0 &&
               discovery.stays.length === 0 && (
                 <div className="homeMiniEmpty">
-                  Nove avanture i smeštaji će se pojaviti ovde.
+                  {tr("Nove avanture i smeštaji će se pojaviti ovde.")}
                 </div>
               )}
           </div>
@@ -1506,13 +1989,13 @@ function UserHome({ profile, notifications, onRead, discovery }) {
           <div>
             <span>
               <Icon name="sparkles" size={16} />
-              Izađi iz rutine
+              {tr("Izađi iz rutine")}
             </span>
 
-            <h3>Ne čekaj savršen trenutak. Napravi ga.</h3>
+            <h3>{tr("Ne čekaj savršen trenutak. Napravi ga.")}</h3>
 
             <Link to="/events">
-              Pronađi avanturu
+              {tr("Pronađi avanturu")}
               <Icon name="arrowRight" size={16} />
             </Link>
           </div>
@@ -1527,6 +2010,8 @@ function UserHome({ profile, notifications, onRead, discovery }) {
 ========================================================= */
 
 function HostHome({ profile, notifications, onRead, hostOwnStats }) {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const firstName = useMemo(() => {
     if (!profile?.full_name) return "Domaćine";
     return profile.full_name.trim().split(" ")[0];
@@ -1721,7 +2206,7 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
 
             <Link to="/stays" className="hostCreationCard packageCreation">
               <span><Icon name="home" size={24} /></span>
-              <small>Smeštaj u prirodi</small>
+              <small>{tr("Smeštaj u prirodi")}</small>
               <h3>Upravljaj smeštajem.</h3>
               <p>Predstavi vikendicu, kamp ili drugi outdoor smeštaj i primaj upite.</p>
               <strong>Otvori smeštaj <Icon name="arrowRight" size={18} /></strong>
@@ -1806,6 +2291,8 @@ function HostHome({ profile, notifications, onRead, hostOwnStats }) {
 
 
 function HomeContactForm() {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   const [contactName, setContactName] = useState("");
   const [contactEmail, setContactEmail] = useState("");
   const [contactMessage, setContactMessage] = useState("");
@@ -1840,11 +2327,10 @@ function HomeContactForm() {
             <Localized text="Kontakt" />
           </span>
 
-          <h2>Tu smo ako ti zatreba pomoć.</h2>
+          <h2>{tr("Tu smo ako ti zatreba pomoć.")}</h2>
 
           <p>
-            Imaš pitanje o avanturi, smeštaju, host profilu ili samoj platformi?
-            Pošalji nam poruku.
+            {tr("Imaš pitanje o avanturi, smeštaju, host profilu ili samoj platformi? Pošalji nam poruku.")}
           </p>
 
           <div className="homeContactDirect">
@@ -1872,7 +2358,7 @@ function HomeContactForm() {
                 type="text"
                 value={contactName}
                 onChange={(event) => setContactName(event.target.value)}
-                placeholder="Tvoje ime"
+                placeholder={tr("Tvoje ime")}
                 autoComplete="name"
               />
             </label>
@@ -1891,18 +2377,18 @@ function HomeContactForm() {
           </div>
 
           <label className="homeContactMessage">
-            <span>Poruka</span>
+            <span>{tr("Poruka")}</span>
             <textarea
               value={contactMessage}
               onChange={(event) => setContactMessage(event.target.value)}
-              placeholder="Kako možemo da pomognemo?"
+              placeholder={tr("Kako možemo da pomognemo?")}
               rows={5}
               required
             />
           </label>
 
           <button type="submit">
-            Pošalji poruku
+            {tr("Pošalji poruku")}
             <Icon name="arrowRight" size={17} />
           </button>
         </form>
@@ -1912,20 +2398,22 @@ function HomeContactForm() {
 }
 
 function HomeLegalFooter() {
+  const { language } = useLanguage();
+  const tr = (key) => homeText(language, key);
   return (
     <footer className="homeLegalFooter">
       <div className="pageContainer homeLegalFooterInner">
         <div className="homeLegalBrand">
           <strong>MeetOutdoors</strong>
-          <span>Prave avanture. Pravi ljudi.</span>
+          <span>{tr("Prave avanture. Pravi ljudi.")}</span>
         </div>
 
-        <nav className="homeLegalLinks" aria-label="Pravne informacije">
-          <Link to="/terms">Uslovi korišćenja</Link>
-          <Link to="/privacy">Politika privatnosti</Link>
-          <Link to="/cookies">Politika kolačića</Link>
+        <nav className="homeLegalLinks" aria-label={tr("Pravne informacije")}>
+          <Link to="/terms">{tr("Uslovi korišćenja")}</Link>
+          <Link to="/privacy">{tr("Politika privatnosti")}</Link>
+          <Link to="/cookies">{tr("Politika kolačića")}</Link>
           <CookieSettingsButton className="homeCookieSettings">
-            Podešavanja kolačića
+            {tr("Podešavanja kolačića")}
           </CookieSettingsButton>
         </nav>
 
