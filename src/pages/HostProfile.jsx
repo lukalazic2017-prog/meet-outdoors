@@ -1729,6 +1729,52 @@ function AccommodationModal({
 
 
 
+function VerifiedHostReviews({ hostId }) {
+  const [summary, setSummary] = useState(null);
+  const [rows, setRows] = useState([]);
+  const [limit, setLimit] = useState(20);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(true);
+  useEffect(() => {
+    let active = true;
+    setBusy(true);
+    setError("");
+    Promise.all([
+      supabase.rpc("get_host_review_summary", { p_host_id: hostId }),
+      supabase.rpc("get_host_verified_reviews", { p_host_id: hostId, p_limit: limit, p_offset: 0 })
+    ]).then(([a,b]) => {
+      if (!active) return;
+      if (a.error || b.error) throw a.error || b.error;
+      setSummary(a.data?.[0] || null);
+      setRows(b.data || []);
+    }).catch(e => { if (active) setError(e.message || "Recenzije nisu dostupne."); })
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [hostId, limit]);
+  const total = Number(summary?.total_reviews || 0);
+  return <section id="host-reviews" className="reviewFeedSection verifiedHostReviews">
+    <div className="reviewsIntro"><h2>Verifikovane recenzije</h2><p>Iskustva korisnika nakon realizovanih rezervacija.</p></div>
+    {busy && <p role="status">Učitavanje recenzija...</p>}
+    {error && <p role="alert">{error}</p>}
+    {!busy && !error && (total === 0 ? <p>Još nema verifikovanih recenzija.</p> : <>
+      <div className="overallRating"><strong>{Number(summary.average_rating).toFixed(1)}</strong><div><span style={{color:"#b47b19"}}>★ / 5</span><small>{total} recenzija</small></div></div>
+      <div className="reviewBars">{["five","four","three","two","one"].map((word,i) => {
+        const count = Number(summary[word + "_star_reviews"] || 0);
+        return <div key={word}><span>{5-i}</span><span>★</span><div><span style={{width:(count/total*100)+"%"}} /></div><small>{count}</small></div>;
+      })}</div>
+      <div className="reviewFeedGrid">{rows.map(r => <article className="reviewCard" key={r.review_id}>
+        <div className="reviewCardTop"><div className="reviewerIdentity"><img loading="lazy" src={r.reviewer_avatar_url || FALLBACK_AVATAR} alt="" /><div><strong>{r.reviewer_username ? "@"+r.reviewer_username : "Korisnik"}</strong></div></div><time>{r.created_at ? new Date(r.created_at).toLocaleDateString("sr-Latn-RS") : ""}</time></div>
+        <span className="reviewVerified"><Icon name="verified" size={14}/> Verifikovana rezervacija</span>
+        <div className="reviewStars" aria-label={r.rating+" od 5"}>{"★".repeat(r.rating)}{"☆".repeat(5-r.rating)}</div>
+        {r.review && <p>{r.review}</p>}
+        {r.host_reply && <div className="verifiedHostReply"><strong>Odgovor domaćina</strong><p>{r.host_reply}</p></div>}
+      </article>)}</div>
+      {rows.length < total && limit < 100 && <button type="button" className="sectionAction" onClick={() => setLimit(n => Math.min(100,n+20))}>Prikaži još</button>}
+      {rows.length < total && limit >= 100 && <p>Prikazano je 100 najnovijih recenzija.</p>}
+    </>)}
+  </section>;
+}
+
 export default function HostProfile() {
   const { username } = useParams();
   const navigate = useNavigate();
@@ -3906,6 +3952,8 @@ export default function HostProfile() {
 
 
 
+            <VerifiedHostReviews key={profile.id} hostId={profile.id} />
+
             {hasMapContent && (
             <section
               id="host-map"
@@ -4038,6 +4086,8 @@ export default function HostProfile() {
 function HostProfileStyles() {
   return (
     <style>{`
+      .verifiedHostReviews .reviewCard p,.verifiedHostReviews .verifiedHostReply p{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.verifiedHostReviews .reviewerIdentity strong{font-size:13px}.verifiedHostReviews .reviewVerified{font-size:11px}.verifiedHostReviews .reviewStars{font-size:20px}.verifiedHostReviews .reviewBars{margin:16px 0;max-width:440px}.verifiedHostReply{margin-top:14px;padding:12px;border-left:3px solid #087e82;background:#edf5f3;border-radius:8px}.verifiedHostReviews time{font-size:11px}.verifiedHostReviews .sectionAction{margin-top:16px;cursor:pointer}
+
       *{box-sizing:border-box}
       html,body,#root{min-height:100%}
       body{margin:0;background:#eef2eb}
