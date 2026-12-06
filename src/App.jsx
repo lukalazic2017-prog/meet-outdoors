@@ -69,7 +69,7 @@ function AppRoutes() {
     profile,
     isBanned,
     isSuspended,
-    needsHostProfileCompletion,
+    needsProfileCompletion,
     isAdmin,
   } = useAuth();
 
@@ -77,7 +77,7 @@ function AppRoutes() {
 
   const isAdminLogin = location.pathname === "/admin-login";
   const isAdminArea = location.pathname.startsWith("/admin/");
-  const hideNavbar = isAdminLogin || isAdminArea;
+  const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion;
 
   if (
     !loading &&
@@ -101,6 +101,7 @@ function AppRoutes() {
     location.pathname === "/blocked" ||
     location.pathname === "/delete-account" ||
     location.pathname === "/reset-password" ||
+    ["/terms", "/privacy", "/host-terms", "/safety", "/cookies"].includes(location.pathname) ||
     isAdminLogin ||
     (isAdmin && isAdminArea);
 
@@ -108,7 +109,7 @@ function AppRoutes() {
     !loading &&
     !isBanned &&
     !isSuspended &&
-    needsHostProfileCompletion &&
+    needsProfileCompletion &&
     !hostCompletionExempt
   ) {
     return <Navigate to="/edit-profile" replace />;
