@@ -1,3 +1,4 @@
+import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
@@ -687,6 +688,7 @@ export default function AccommodationDetails() {
               )}
             </section>
 
+            {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} />}
             <ContactPanel profile={profile} />
           </div>
         </div>
