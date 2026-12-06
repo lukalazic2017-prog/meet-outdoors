@@ -2439,7 +2439,18 @@ export default function OfferDetailsBase({ kind }) {
           .offerLightboxNext { right: 7px; }
         }
 
-      `}</style>
+      
+body .offerDetailsPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;padding-top:96px!important;color:#153d3c!important}
+body .offerDetailsPage .offerHero{border-radius:24px!important;overflow:hidden!important;min-height:460px!important}
+body .offerDetailsPage .offerHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(36px,6vw,76px)!important;line-height:1.08!important;letter-spacing:-.045em!important;color:white!important;overflow-wrap:anywhere}
+body .offerDetailsPage .mainCard,body .offerDetailsPage .contactCard,body .offerDetailsPage .offerFact{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 8px 28px #153d3c0a!important}
+body .offerDetailsPage .offerGrid{gap:24px!important}
+body .offerDetailsPage .mainCard h2,body .offerDetailsPage .contactCard h2,body .offerDetailsPage .offerFact h2{font-family:Georgia,serif!important;font-size:clamp(23px,3vw,36px)!important;color:#153d3c!important;letter-spacing:-.025em!important}
+body .offerDetailsPage .profileLink{background:#153d3c!important;color:white!important;border-radius:12px!important;min-height:44px!important}
+body .offerDetailsPage :is(.eventDescription,.description,.infoBlock p){font-size:15px!important;line-height:1.75!important;overflow-wrap:anywhere}
+body .offerDetailsPage :is(.eventSectionLabel,.eventPanelKicker,.eyebrow,.smallLabel){color:#087e82!important}
+@media(max-width:760px){body .offerDetailsPage{padding-top:76px!important}body .offerDetailsPage .offerHero{min-height:300px!important;border-radius:16px!important}body .offerDetailsPage .offerHeroCopy h1{font-size:clamp(30px,8vw,46px)!important}body .offerDetailsPage .offerGrid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}body .offerDetailsPage .mainCard,body .offerDetailsPage .contactCard,body .offerDetailsPage .offerFact{border-radius:16px!important;min-width:0!important}body .offerDetailsPage :is(.eventDescription,.description,.infoBlock p){font-size:14px!important}}
+`}</style>
     </>
   );
 }
