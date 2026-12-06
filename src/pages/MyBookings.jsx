@@ -224,12 +224,17 @@ export default function MyBookings() {
       .select(`
         id,
         package_id,
+        scheduled_start_at,
+        scheduled_end_at,
+        total_amount,
+        currency,
         guests,
         note,
         status,
         created_at,
         packages:package_id (
           id,
+          event_id,
           title,
           cover_url,
           location,
@@ -255,7 +260,12 @@ export default function MyBookings() {
       );
       setBookings([]);
     } else {
-      setBookings(data || []);
+      const rows = await Promise.all((data || []).map(async booking => {
+        if (!["approved","confirmed","completed"].includes(booking.status)) return booking;
+        const {data: contacts,error: contactError} = await supabase.rpc("get_booking_private_contacts",{p_booking_id:booking.id});
+        return {...booking,hostContact:contactError ? null : (Array.isArray(contacts)?contacts[0]:contacts),contactError:!!contactError};
+      }));
+      setBookings(rows);
     }
 
     const [eligibility, reviews] = await Promise.all([supabase.rpc("get_my_reviewable_bookings"), supabase.rpc("get_my_package_reviews")]);
@@ -493,7 +503,7 @@ export default function MyBookings() {
                       <div className="bookingTop">
                         <div>
                           <span className="bookingKicker">
-                            Paket rezervacija
+                            Rezervacija avanture
                           </span>
 
                           <h2>
@@ -552,14 +562,23 @@ export default function MyBookings() {
                           />
 
                           <div>
-                            <span>Cena paketa</span>
+                            <span>Ukupna ugovorena cena</span>
                             <strong>
-                              €{pack?.price || 0}
+                              {booking.total_amount == null ? "Nije navedena" : Number(booking.total_amount).toLocaleString("sr-RS") + " " + (booking.currency || "EUR")}
                             </strong>
                           </div>
                         </article>
                       </div>
 
+                      <section className="bookingNote">
+                        <span>Rezervisani termin</span>
+                        <p>{booking.scheduled_start_at ? new Date(booking.scheduled_start_at).toLocaleString("sr-RS") : "Nije definisan"}{booking.scheduled_end_at && " – " + new Date(booking.scheduled_end_at).toLocaleString("sr-RS")}</p>
+                      </section>
+                      {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
+                        <span>Kontakt domaćina</span>
+                        {booking.hostContact?.phone ? <p><a href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>{booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
+                        <p>Plaćanje direktno domaćinu.</p>
+                      </section> : booking.status === "pending" && <section className="bookingNote"><span>Kontakt zaključan</span><p>Kontakt domaćina biće dostupan nakon odobrenja rezervacije.</p></section>}
                       {booking.note && (
                         <div className="bookingNote">
                           <span>Napomena</span>
@@ -604,12 +623,12 @@ export default function MyBookings() {
                           </div>
                         )}
 
-                        {pack && (
+                        {pack?.event_id && (
                           <Link
-                            to={`/package/${pack.id}`}
+                            to={`/event/${pack.event_id}`}
                             className="bookingPackageLink"
                           >
-                            Pogledaj paket
+                            Pogledaj avanturu
                             <Icon
                               name="arrowRight"
                               size={16}
