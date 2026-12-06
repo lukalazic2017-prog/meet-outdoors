@@ -60,9 +60,7 @@ export function AuthProvider({ children }) {
     }
 
     const { data, error } = await supabase
-      .from("profiles")
-      .select("*")
-      .eq("id", currentUser.id)
+      .rpc("get_my_profile")
       .single();
 
     if (error) {
@@ -80,10 +78,8 @@ export function AuthProvider({ children }) {
 
         if (!restoreError) {
           const { data: refreshedProfile } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("id", currentUser.id)
-            .single();
+            .rpc("get_my_profile")
+      .single();
 
           setProfile(refreshedProfile || data);
         } else {
