@@ -348,7 +348,7 @@ export default function Hosts() {
       ] = await Promise.all([
         supabase
           .from("profiles")
-          .select("*")
+          .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,created_at,is_verified")
           .eq("role", "host")
           .order("created_at", { ascending: false }),
 
