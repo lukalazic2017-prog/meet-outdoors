@@ -3084,6 +3084,7 @@ export default function HostProfile() {
             />
 
             <div className="coverOverlay" />
+            <div className="premiumHostSignature">MEETOUTDOORS / LOKALNI DOMAĆINI</div>
             <div className="heroGlow" />
 
             {isOwnProfile && (
@@ -8900,7 +8901,9 @@ function HostProfileStyles() {
       }
 
 
-    `}
+    
+body .hostProfilePage{background:#f8faf8!important;padding-top:100px!important}body .hostProfilePage .profileHero{height:460px!important;min-height:460px!important;border-radius:24px!important;overflow:hidden;position:relative}body .hostProfilePage .coverImage{width:100%;height:100%;object-fit:cover}body .hostProfilePage .premiumHostSignature{position:absolute;bottom:30px;left:30px;color:white;font-size:11px;font-weight:800;letter-spacing:.16em;text-shadow:0 1px 8px #000;pointer-events:none}body .hostProfilePage .profileIdentityCard{background:white!important;border:1px solid #dce5e1!important;border-radius:22px!important;padding:26px!important}body .hostProfilePage .identityAvatar{width:116px!important;height:116px!important;object-fit:cover;border-radius:50%!important;flex-shrink:0!important}body .hostProfilePage .identityCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,58px)!important;color:#153d3c!important;overflow-wrap:anywhere}body .hostProfilePage .identityVerified,body .hostProfilePage .identityType,body .hostProfilePage .identityActivities span{background:#eaf5f2!important;color:#087e82!important;border-color:#dce5e1!important}body .hostProfilePage .identityContactButton{background:#153d3c!important;color:white!important;min-height:48px!important;font-size:14px!important;border-radius:12px!important}body .hostProfilePage .hostCategoryShowcase,body .hostProfilePage .listingSection{border-radius:22px!important;border-color:#dce5e1!important}body .hostProfilePage .hostCategoryCard{border-radius:18px!important;min-height:180px!important}body .hostProfilePage .listingHeader h2,body .hostProfilePage .priorityHeading h2,body .hostProfilePage .hostCategoryShowcaseHead h2{font-family:Georgia,serif!important;font-size:clamp(26px,4vw,44px)!important;color:#153d3c!important}body .hostProfilePage .sectionKicker{color:#087e82!important}body .hostProfilePage .hostListingCard,body .hostProfilePage .stayCard,body .hostProfilePage .offerCard{border-radius:18px!important;border-color:#dce5e1!important} @media(max-width:760px){body .hostProfilePage{padding-top:76px!important}body .hostProfilePage .profileHero{height:290px!important;min-height:290px!important;border-radius:18px!important}body .hostProfilePage .premiumHostSignature{bottom:18px;left:16px;font-size:9px}body .hostProfilePage .profileIdentityCard{padding:18px!important}body .hostProfilePage .identityAvatar{width:80px!important;height:80px!important}body .hostProfilePage .identityCopy h1{font-size:28px!important}body .hostProfilePage .identityActions{flex-wrap:wrap!important}body .hostProfilePage .identityContactButton{flex:1 1 auto!important}body .hostProfilePage .hostCategoryCard{min-height:150px!important}}
+`}
 
 
 </style>
