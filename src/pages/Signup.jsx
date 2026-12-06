@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -345,7 +346,7 @@ export default function Signup() {
                 </label>
 
                 <label className="field">
-                  <span>Lozinka</span>
+                  <span><Localized text="Lozinka" /></span>
                   <div className="control">
                     <Icon name="lock" size={17} />
                     <input
@@ -413,7 +414,7 @@ export default function Signup() {
               
 
               <p className="loginText">
-                Već imaš nalog? <Link to="/login">Prijavi se</Link>
+                Već imaš nalog? <Link to="/login"><Localized text="Prijavi se" /></Link>
               </p>
             </div>
           </section>
