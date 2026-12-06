@@ -1,7 +1,7 @@
 import { useLanguage } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../supabaseClient";
+import { supabase, isRecoverySession } from "../supabaseClient";
 
 function Icon({ name, size = 20, strokeWidth = 2 }) {
   const icons = {
@@ -134,7 +134,7 @@ export default function ResetPassword() {
         }
 
         if (!mounted) return;
-        if (recoveryEventReceived && data?.session?.user) {
+        if (data?.session?.user && (recoveryEventReceived || isRecoverySession(data.session))) {
           setValidRecovery(true);
           // Remove one-time tokens from the address bar after verification.
           window.history.replaceState({}, "", window.location.pathname);
