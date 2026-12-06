@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -316,7 +317,7 @@ function VariantEditor({
           </label>
 
           <label>
-            Opis
+            <Localized text="Opis" />
             <textarea
               rows={4}
               value={form.description}
@@ -365,7 +366,7 @@ function VariantEditor({
 
             {kind === "rental" && (
               <label>
-                Količina
+                <Localized text="Količina" />
                 <input
                   type="number"
                   min="0"
@@ -467,7 +468,7 @@ function VariantEditor({
               className="secondary"
               onClick={onClose}
             >
-              Odustani
+              <Localized text="Odustani" />
             </button>
 
             <button
@@ -788,7 +789,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
 
                 <div className="offerFact">
-                  <span>Cena</span>
+                  <span><Localized text="Cena" /></span>
                   <strong>
                     {offer.price_on_request
                       ? "Cena na upit"
@@ -797,7 +798,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
 
                 <div className="offerFact">
-                  <span>Lokacija</span>
+                  <span><Localized text="Lokacija" /></span>
                   <strong>{offer.location || "Po dogovoru"}</strong>
                 </div>
               </div>
@@ -955,7 +956,7 @@ export default function OfferDetailsBase({ kind }) {
                                     setEditorOpen(true);
                                   }}
                                 >
-                                  Izmeni
+                                  <Localized text="Izmeni" />
                                 </button>
 
                                 <button
@@ -976,7 +977,7 @@ export default function OfferDetailsBase({ kind }) {
                                     deleteVariant(variant)
                                   }
                                 >
-                                  Obriši
+                                  <Localized text="Obriši" />
                                 </button>
                               </div>
                             )}
