@@ -1111,7 +1111,7 @@ function GuestHome({ platformStats, discovery }) {
       <section className="guestHero">
         <div className="heroMedia guestHeroBackground" />
         <video className="premiumHeroVideo" autoPlay muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
-          <source src="https://www.pexels.com/download/video/4496286/" type="video/mp4" />
+          <source src="https://www.pexels.com/download/video/5966725/" type="video/mp4" />
         </video>
         <div className="heroOverlay" />
 
@@ -5959,6 +5959,9 @@ function HomeStyles() {
 
       .premiumGuest .premiumHeroVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3;pointer-events:none}
       @media(prefers-reduced-motion:reduce){.premiumGuest .premiumHeroVideo{display:none}}
+
+      .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(9,23,17,.53),rgba(9,23,17,.12) 72%,transparent),linear-gradient(0deg,rgba(9,23,17,.35),transparent 32%)}
+      .premiumGuest .guestCopy h1,.premiumGuest .guestCopy>p{text-shadow:0 2px 20px rgba(0,0,0,.28)}
     `}</style>
   );
 }
