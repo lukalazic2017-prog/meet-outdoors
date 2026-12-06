@@ -185,6 +185,9 @@ function formatCurrency(value, currency = "EUR") {
 function statusMeta(status) {
   const normalized = String(status || "pending").toLowerCase();
 
+  if (normalized === "confirmed") return {label:"Potvrđeno",tone:"success",icon:"check"};
+  if (normalized === "expired") return {label:"Isteklo",tone:"muted",icon:"clock"};
+  if (normalized === "not_completed") return {label:"Nije realizovano",tone:"muted",icon:"x"};
   if (normalized === "approved") {
     return {
       label: "Odobreno",
@@ -227,7 +230,7 @@ function statusMeta(status) {
 function getBookingValue(booking) {
   const totalAmount = Number(booking?.total_amount);
 
-  if (Number.isFinite(totalAmount) && totalAmount > 0) {
+  if (booking?.total_amount != null && Number.isFinite(totalAmount) && totalAmount >= 0) {
     return totalAmount;
   }
 
@@ -380,8 +383,8 @@ export default function HostBookings() {
             note,
             first_name,
             last_name,
-            email,
-            phone,
+            scheduled_start_at,
+            scheduled_end_at,
             total_amount,
             currency,
             payment_status,
@@ -393,6 +396,7 @@ export default function HostBookings() {
             completed_at,
             packages:package_id (
               id,
+              event_id,
               title,
               cover_url,
               location,
@@ -407,8 +411,7 @@ export default function HostBookings() {
               username,
               full_name,
               avatar_url,
-              role,
-              phone
+              role
             )
           `)
           .eq("host_id", profile.id)
@@ -416,7 +419,14 @@ export default function HostBookings() {
 
         if (error) throw error;
 
-        setBookings(data || []);
+        const rows = await Promise.all((data || []).map(async booking => {
+          if (!["approved","confirmed","completed"].includes(booking.status)) return booking;
+          const {data: contacts,error: contactError} = await supabase.rpc("get_booking_guest_contacts",{p_booking_id:booking.id});
+          if (contactError) return booking;
+          const contact = Array.isArray(contacts) ? contacts[0] : contacts;
+          return {...booking,phone:contact?.phone,email:contact?.email};
+        }));
+        setBookings(rows);
       } catch (error) {
         console.error(
           "Greška pri učitavanju rezervacija:",
@@ -482,87 +492,16 @@ export default function HostBookings() {
     async (booking, status) => {
       if (!profile?.id || !booking?.id) return;
 
-      const now = new Date().toISOString();
-
-      const payload = {
-        status,
-        updated_at: now,
-        approved_at:
-          status === "approved"
-            ? now
-            : booking.approved_at,
-        rejected_at:
-          status === "rejected"
-            ? now
-            : booking.rejected_at,
-        completed_at:
-          status === "completed"
-            ? now
-            : booking.completed_at,
-      };
-
+      if (booking.status !== "pending" || !["approved","rejected"].includes(status)) return;
       try {
         setUpdatingId(booking.id);
         setMessage("");
         setSuccessMessage("");
 
-        const { error } = await supabase
-          .from("bookings")
-          .update(payload)
-          .eq("id", booking.id)
-          .eq("host_id", profile.id);
-
-        if (error) throw error;
-
-        const notificationTitle =
-          status === "approved"
-            ? "Rezervacija je odobrena"
-            : status === "completed"
-            ? "Rezervacija je završena"
-            : "Rezervacija je odbijena";
-
-        const notificationMessage =
-          status === "approved"
-            ? `Tvoja rezervacija za ${
-                booking.packages?.title || "paket"
-              } je odobrena.`
-            : status === "completed"
-            ? `Rezervacija za ${
-                booking.packages?.title || "paket"
-              } je označena kao završena.`
-            : `Tvoja rezervacija za ${
-                booking.packages?.title || "paket"
-              } je odbijena.`;
-
-        const { error: notificationError } =
-          await supabase.from("notifications").insert({
-            user_id: booking.user_id,
-            from_user_id: profile.id,
-            package_id: booking.package_id,
-            type: `booking_${status}`,
-            title: notificationTitle,
-            message: notificationMessage,
-            is_read: false,
-          });
-
-        if (notificationError) {
-          console.error(
-            "Obaveštenje nije poslato:",
-            notificationError
-          );
-        }
-
-        setBookings((previous) =>
-          previous.map((item) =>
-            item.id === booking.id
-              ? {
-                  ...item,
-                  ...payload,
-                }
-              : item
-          )
-        );
-
+        const {data,error} = await supabase.from("bookings").update({status}).eq("id",booking.id).eq("host_id",profile.id).eq("status","pending").select("id").maybeSingle();
+        if(error) throw error;
+        if(!data) throw new Error("Zahtev više nije na čekanju.");
+        await loadBookings(true);
         setSuccessMessage(
           status === "approved"
             ? "Rezervacija je odobrena i korisnik je obavešten."
@@ -588,7 +527,7 @@ export default function HostBookings() {
         });
       }
     },
-    [profile?.id]
+    [profile?.id, loadBookings]
   );
 
   const counts = useMemo(() => {
@@ -1118,7 +1057,7 @@ export default function HostBookings() {
                   "Gost";
 
                 const bookingPhone =
-                  booking.phone || user?.phone || "";
+                  booking.phone || "";
 
                 const totalAmount =
                   getBookingValue(booking);
@@ -1132,13 +1071,7 @@ export default function HostBookings() {
                   booking.status || "pending"
                 ).toLowerCase();
 
-                const isPending =
-                  ![
-                    "approved",
-                    "rejected",
-                    "completed",
-                    "cancelled",
-                  ].includes(currentStatus);
+                const isPending = currentStatus === "pending";
 
                 return (
                   <article
@@ -1172,8 +1105,8 @@ export default function HostBookings() {
                       <div className="hostBookingImageBottom">
                         <span>
                           <Icon name="calendar" size={14} />
-                          {pack?.start_date
-                            ? formatDate(pack.start_date)
+                          {booking.scheduled_start_at
+                            ? new Date(booking.scheduled_start_at).toLocaleString("sr-RS") + (booking.scheduled_end_at ? " – " + new Date(booking.scheduled_end_at).toLocaleString("sr-RS") : "")
                             : "Termin paketa"}
                         </span>
 
@@ -1270,7 +1203,7 @@ export default function HostBookings() {
                         <div>
                           <span>Kontakt</span>
                           <strong>
-                            Javi se gostu ako treba dodatna potvrda.
+                            {["approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta nakon odobrenja." : "Kontakt se otključava nakon odobrenja."}
                           </strong>
                         </div>
 
@@ -1347,12 +1280,12 @@ export default function HostBookings() {
                             </Link>
                           )}
 
-                          {pack && (
+                          {pack?.event_id && (
                             <Link
-                              to={`/package/${pack.id}`}
+                              to={`/event/${pack.event_id}`}
                             >
                               <Icon name="package" size={15} />
-                              Otvori paket
+                              Otvori avanturu
                             </Link>
                           )}
                         </div>
@@ -1397,26 +1330,7 @@ export default function HostBookings() {
                             </>
                           )}
 
-                          {currentStatus ===
-                            "approved" && (
-                            <button
-                              type="button"
-                              className="complete"
-                              disabled={isUpdating}
-                              onClick={() =>
-                                setConfirmState({
-                                  action: "completed",
-                                  booking,
-                                })
-                              }
-                            >
-                              <Icon
-                                name="check"
-                                size={16}
-                              />
-                              Označi kao završeno
-                            </button>
-                          )}
+                          
                         </div>
                       </div>
                     </div>
