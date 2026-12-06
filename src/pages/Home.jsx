@@ -389,6 +389,9 @@ function useHomeLiveData(profile) {
 
     async function loadPlatformStats() {
       try {
+        const { data: completeHosts, error: completeError } = await supabase.rpc("get_complete_host_ids");
+        if (completeError) throw completeError;
+        const hostIds = (completeHosts || []).map(row => row.host_id);
         const [usersRes, hostsRes, eventsRes, staysRes] =
           await Promise.all([
             supabase
@@ -397,15 +400,19 @@ function useHomeLiveData(profile) {
             supabase
               .from("profiles")
               .select("id", { count: "exact", head: true })
-              .eq("role", "host"),
+              .eq("role", "host")
+            .in("id", hostIds)
+              .in("id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"]),
             supabase
               .from("events")
               .select("id", { count: "exact", head: true })
-              .eq("is_active", true),
+              .eq("is_active", true)
+              .in("host_id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"]),
             supabase
               .from("host_accommodations")
               .select("id", { count: "exact", head: true })
-              .eq("is_active", true),
+              .eq("is_active", true)
+              .in("host_id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"]),
           ]);
 
         const firstError =
@@ -440,6 +447,13 @@ function useHomeLiveData(profile) {
 
     async function loadHomeDiscovery() {
       try {
+        const { data: completeHosts, error: completeError } = await supabase.rpc("get_complete_host_ids");
+        if (completeError) throw completeError;
+        const hostIds = (completeHosts || []).map(row => row.host_id);
+        if (!hostIds.length) {
+          if (mounted) setHomeDiscovery({ hosts: [], events: [], stays: [] });
+          return;
+        }
         const [
           hostsRes,
           eventsRes,
@@ -479,6 +493,7 @@ function useHomeLiveData(profile) {
               is_active
             `)
             .eq("is_active", true)
+            .in("host_id", hostIds)
             .order("created_at", { ascending: false }),
 
           supabase
@@ -498,6 +513,7 @@ function useHomeLiveData(profile) {
               is_active
             `)
             .eq("is_active", true)
+            .in("host_id", hostIds)
             .order("created_at", { ascending: false })
             .limit(8),
 
@@ -509,6 +525,7 @@ function useHomeLiveData(profile) {
           staysRes.error;
 
         if (discoveryError) {
+          if (mounted) setHomeDiscovery({ hosts: [], events: [], stays: [] });
           console.error(
             "Greška pri učitavanju novog sadržaja za Home:",
             discoveryError
@@ -524,6 +541,7 @@ function useHomeLiveData(profile) {
           stays: staysRes.data ?? [],
         });
       } catch (error) {
+        if (mounted) setHomeDiscovery({ hosts: [], events: [], stays: [] });
         console.error(
           "Greška pri učitavanju novog sadržaja za Home:",
           error
