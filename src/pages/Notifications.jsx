@@ -357,7 +357,7 @@ function NotificationCard({
 
   const target =
   notification.type === "package_review_reply" && notification.booking_id
-    ? `/booking-requests#booking-${notification.booking_id}`
+    ? `/my-bookings#booking-${notification.booking_id}`
     : notification.type === "new_package_review" && profile?.role === "host" && profile?.username
     ? `/h/${encodeURIComponent(profile.username)}?section=reviews#host-reviews`
     : notification.type === "adventure_demand" &&
