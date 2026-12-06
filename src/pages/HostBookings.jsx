@@ -376,6 +376,34 @@ function HostCheckinScanner({onSuccess}) {
   </section>;
 }
 
+function BookingOutcome({bookingId,onSaved}) {
+  const [choice,setChoice]=useState("");
+  const [reason,setReason]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  async function submit(){
+    if(busy||!choice||(choice==="not_completed"&&reason.trim().length<10))return;
+    setBusy(true);setError("");
+    try{
+      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?reason.trim():null});
+      if(rpcError)throw rpcError;
+      await onSaved();
+    }catch(e){setError(e.message||"Potvrda nije sačuvana.");}
+    finally{setBusy(false);}
+  }
+  return <section className="hostBookingNote">
+    <h3>Da li je avantura realizovana?</h3>
+    <p>Potvrda je konačna. Ako se odgovori razlikuju, rezervaciju pregleda administrator.</p>
+    <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+      <button type="button" disabled={busy} aria-pressed={choice==="completed"} onClick={()=>setChoice("completed")}>Da, realizovana</button>
+      <button type="button" disabled={busy} aria-pressed={choice==="not_completed"} onClick={()=>setChoice("not_completed")}>Ne, nije realizovana</button>
+    </div>
+    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={2000} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
+    {choice&&<><p>Izabrano: {choice==="completed"?"Realizovana":"Nije realizovana"}</p><button type="button" disabled={busy||(choice==="not_completed"&&reason.trim().length<10)} onClick={submit}>{busy?"Čuvanje…":"Potvrdi odgovor"}</button></>}
+    {error&&<p role="alert">{error}</p>}
+  </section>;
+}
+
 export default function HostBookings() {
   const { profile, isHost, loading } = useAuth();
 
@@ -391,6 +419,17 @@ export default function HostBookings() {
     action: null,
     booking: null,
   });
+
+  const [pendingOutcomes,setPendingOutcomes]=useState([]);
+  const [outcomeError,setOutcomeError]=useState("");
+  const refreshOutcomes=useCallback(async()=>{
+    if(!profile?.id)return;
+    const {data,error}=await supabase.rpc("get_my_pending_booking_outcomes");
+    if(error){setOutcomeError("Potvrde realizacije trenutno nisu dostupne.");setPendingOutcomes([]);return;}
+    setOutcomeError("");setPendingOutcomes((data||[]).map(row=>row.booking_id));
+  },[profile?.id]);
+  useEffect(()=>{void refreshOutcomes();},[refreshOutcomes,bookings]);
+  const outcomeSaved=async()=>{await refreshOutcomes();await loadBookings();};
 
   const loadBookings = useCallback(
     async ({ silent = false } = {}) => {
@@ -805,6 +844,7 @@ export default function HostBookings() {
       <HostBookingsStyles />
 
       <main className="hostBookingsPage">
+        {outcomeError&&<p role="alert">{outcomeError}</p>}
         {successMessage && (
           <div className="hostBookingsSuccessToast">
             <span>
@@ -1303,6 +1343,7 @@ export default function HostBookings() {
                         </div>
                       )}
 
+                      {pendingOutcomes.includes(booking.id)&&<BookingOutcome key={booking.id} bookingId={booking.id} onSaved={outcomeSaved}/>}
                       <div
                         className={`hostBookingFooter ${
                           isPending ? "stickyActions" : ""
