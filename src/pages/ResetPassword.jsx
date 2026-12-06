@@ -106,12 +106,6 @@ export default function ResetPassword() {
     let recoveryEventReceived = false;
 
     // Ordinary signed-in sessions must never authorize this recovery screen.
-    const query = new URLSearchParams(window.location.search);
-    const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
-    const recoveryLink =
-      query.has("code") ||
-      query.get("type") === "recovery" ||
-      hash.get("type") === "recovery";
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event) => {
