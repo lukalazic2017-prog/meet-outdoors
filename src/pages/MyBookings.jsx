@@ -4,6 +4,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -147,6 +148,33 @@ function statusMeta(status) {
     tone: "pending",
     icon: "clock",
   };
+}
+
+function BookingCheckinQR({bookingId}) {
+  const [token,setToken]=useState("");
+  const [busy,setBusy]=useState(false);
+  const [message,setMessage]=useState("");
+  async function reveal(){
+    setBusy(true);setMessage("");setToken("");
+    try {
+      const {data,error}=await supabase.rpc("get_my_booking_checkin_token",{p_booking_id:bookingId});
+      if(error)throw error;
+      const row=Array.isArray(data)?data[0]:data;
+      const value=typeof row==="string"?row:row?.token;
+      if(!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)){setMessage("QR kod nije dostupan ili je već iskorišćen.");return;}
+      setToken(value);
+    }catch(error){setMessage(error.message || "QR kod nije moguće učitati.");}
+    finally{setBusy(false);}
+  }
+  return <section className="bookingNote">
+    <span>Potvrda dolaska</span>
+    <p>Pokaži QR kod domaćinu prilikom dolaska. Nemoj ga deliti sa drugim osobama.</p>
+    {token ? <div style={{display:"grid",justifyItems:"center",gap:12}}>
+      <div style={{background:"#fff",padding:16,borderRadius:12,maxWidth:"100%"}}><QRCodeSVG value={token} size={200} level="M" style={{maxWidth:"100%",height:"auto"}} /></div>
+      <button type="button" className="bookingPackageLink" onClick={()=>setToken("")}>Sakrij QR kod</button>
+    </div>:<button type="button" className="bookingPackageLink" disabled={busy} onClick={reveal}>{busy?"Učitavanje…":"Prikaži QR kod"}</button>}
+    {message && <p role="status">{message}</p>}
+  </section>;
 }
 
 function BookingReview({ bookingId, onSubmitted }) {
@@ -607,6 +635,7 @@ export default function MyBookings() {
                       )}
 
                       {ownReview ? <section className="bookingReview"><h3>Tvoja recenzija</h3><p aria-label={ownReview.rating+" od 5"} style={{color:"#b47b19",fontSize:22}}>{"★".repeat(ownReview.rating)}{"☆".repeat(5-ownReview.rating)}</p><p>{ownReview.moderation_status === "hidden" ? "Recenziju je sakrio administrator." : "Objavljena recenzija"}</p><p>{ownReview.review}</p>{ownReview.host_reply && <div className="bookingReviewReply"><strong>Odgovor domaćina</strong><p>{ownReview.host_reply}</p></div>}</section> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setReviewable(prev => prev.filter(x => x !== id)); loadBookings();}} />}
+                      {["approved","confirmed"].includes(booking.status) && <BookingCheckinQR key={booking.id} bookingId={booking.id}/>}
                       {cancelNotice === booking.id && <p role="status">Rezervacija je otkazana.</p>}
                       {(booking.status === "pending" || (["approved","confirmed"].includes(booking.status) && booking.scheduled_start_at && new Date(booking.scheduled_start_at)>new Date())) && <section className="bookingNote">
                         {cancelId === booking.id ? <div role="group" aria-label="Potvrda otkazivanja">
