@@ -122,15 +122,16 @@ export function AuthProvider({ children }) {
   const isSuspended =
     accountStatus === "suspended";
 
+  const missingHostFields = getMissingHostFields(profile);
+  const needsHostProfileCompletion = profile?.role === "host" && missingHostFields.length > 0;
+  const needsUserProfileCompletion = profile?.role === "user" && (!String(profile.phone || "").trim() || !String(profile.full_name || "").trim() || !String(profile.username || "").trim());
+  const needsProfileCompletion = !!profile && !profile.is_admin && (needsHostProfileCompletion || needsUserProfileCompletion);
+
   const hasAccess =
     !!user &&
     !!profile &&
-    accountStatus === "active" && !profile.onboarding_required;
+    accountStatus === "active" && !profile.onboarding_required && !needsProfileCompletion;
 
-  // Novi podaci samo za proveru kompletiranosti; ostala pravila ostaju ista.
-  const missingHostFields = getMissingHostFields(profile);
-  const needsHostProfileCompletion =
-    profile?.role === "host" && missingHostFields.length > 0;
 
   return (
     <AuthContext.Provider
@@ -154,6 +155,7 @@ export function AuthProvider({ children }) {
         hasAccess,
         missingHostFields,
         needsHostProfileCompletion,
+        needsProfileCompletion,
         logout,
         reloadAuth: loadAuth,
       }}
