@@ -1122,16 +1122,16 @@ function GuestHome({ platformStats, discovery }) {
           <div className="guestCopy">
             <span className="eyebrow">
               <span className="eyebrowDot" />
-              Prave avanture. Pravi ljudi.
+              IZAĐI IZ SVAKODNEVICE
             </span>
 
             <h1>
-              Pronađi svoju sledeću
-              <em>avanturu.</em>
+              Svet je lepši
+              <em>izvan svakodnevice.</em>
             </h1>
 
             <p>
-              Organizovane ture, lokalni vodiči i smeštaj u prirodi. Otkrij Srbiju na svoj način.
+              Otkrij mesta koja se pamte. Upoznaj lokalne vodiče, pronađi avanturu ili svoj mir u prirodi.
             </p>
 
             <div className="guestActions">
@@ -1146,7 +1146,16 @@ function GuestHome({ platformStats, discovery }) {
               </Link>
             </div>
 
-            <div className="guestProof liveProof">
+
+          </div>
+        </div>
+      </section>
+
+      <div className="guestSearchWrap pageContainer">
+        <AdventureSearch />
+      </div>
+
+      <div className="premiumProof pageContainer">            <div className="guestProof liveProof">
               <div>
                 <strong>{platformStats.users}</strong>
                 <span>registrovanih ljudi</span>
@@ -1163,19 +1172,11 @@ function GuestHome({ platformStats, discovery }) {
                 <strong>{platformStats.stays}</strong>
                 <span>aktivnih smeštaja</span>
               </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <div className="guestSearchWrap pageContainer">
-        <AdventureSearch />
-      </div>
-
+            </div></div>
       <section className="featuredSection pageContainer firstSection">
         <SectionHeader
           kicker="Najnovije avanture"
-          title="Doživljaji koje vredi otkriti."
+          title="Uspomene počinju ovde."
           description="Najnovije aktivne avanture koje su domaćini objavili na platformi."
           linkTo="/events"
           linkLabel="Pogledaj sve"
@@ -5868,6 +5869,44 @@ function HomeStyles() {
         .premiumGuest .searchCard {padding:18px}
         .premiumGuest .eventCardCleanMedia {height:210px;flex-basis:210px}
       }
+
+      .premiumGuest .guestHero{min-height:clamp(680px,88svh,960px);padding:140px 0 120px;align-items:center}
+      .premiumGuest .guestHeroBackground{background-position:center 48%}
+      .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(10,24,18,.76),rgba(10,24,18,.27) 68%,rgba(10,24,18,.08)),linear-gradient(0deg,rgba(10,24,18,.62),transparent 40%)}
+      .premiumGuest .guestCopy{max-width:1000px}
+      .premiumGuest .guestCopy h1{font-size:clamp(64px,8.2vw,120px);line-height:.98;letter-spacing:-.055em;text-wrap:balance}
+      .premiumGuest .guestCopy h1 em{color:#f0edda}
+      .premiumGuest .guestCopy .eyebrow{background:transparent;border:0;padding:0;letter-spacing:.22em;font-size:11px;color:#fff}
+      .premiumGuest .guestCopy>p{font-size:18px;line-height:1.7;max-width:510px}
+      .premiumGuest .guestActions{margin-top:30px}
+      .premiumGuest .guestActions a{min-height:54px;padding-inline:22px}
+      .premiumGuest .guestSearchWrap{margin-top:-76px}
+      .premiumGuest .searchCard{padding:30px;border:1px solid #e2e3d9;box-shadow:0 24px 70px #152c2026}
+      .premiumGuest .searchTop strong{font-size:25px;font-weight:600}
+      .premiumGuest .searchInput,.premiumGuest .primarySearchButton{min-height:62px}
+      .premiumGuest .premiumProof{padding:34px 0;border-bottom:1px solid #dedfd5}
+      .premiumGuest .premiumProof .guestProof{margin:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;text-align:center}
+      .premiumGuest .premiumProof .guestProof strong{font-family:Georgia,serif;font-size:34px;font-weight:400;color:#233d32}
+      .premiumGuest .premiumProof .guestProof span{color:#58685c;font-size:13px}
+      .premiumGuest .featuredSection.firstSection{padding-top:70px}
+      .premiumGuest .sectionHeading h2{font-size:clamp(32px,4.3vw,58px)}
+      .premiumGuest .eventCardCleanMedia{height:260px;flex-basis:260px}
+      .premiumGuest .eventCard.eventCardClean:hover{box-shadow:0 16px 40px #233d321a}
+      .premiumGuest .guestCopy{animation:premiumEntrance .8s ease-out both}
+      @keyframes premiumEntrance{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+      @media(max-width:760px){
+        .premiumGuest .guestHero{min-height:650px;min-height:max(580px,80svh);padding:110px 0 80px}
+        .premiumGuest .guestCopy h1{font-size:clamp(48px,10.5vw,72px)}
+        .premiumGuest .guestCopy>p{font-size:16px}
+        .premiumGuest .guestSearchWrap{margin-top:-44px}
+        .premiumGuest .searchCard{padding:18px}
+        .premiumGuest .premiumProof .guestProof{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+        .premiumGuest .premiumProof .guestProof>div:nth-child(n+4){display:grid}
+        .premiumGuest .premiumProof .guestProof strong{font-size:28px}
+        .premiumGuest .featuredSection.firstSection{padding-top:42px}
+        .premiumGuest .eventCardCleanMedia{height:220px;flex-basis:220px}
+      }
+      @media(prefers-reduced-motion:reduce){.premiumGuest .guestCopy{animation:none}}
     `}</style>
   );
 }
