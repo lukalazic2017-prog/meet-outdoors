@@ -424,6 +424,7 @@ export default function EditProfile() {
   const {
     profile,
     loading: authLoading,
+    needsProfileCompletion,
     reloadAuth,
   } = useAuth();
 
@@ -1057,7 +1058,7 @@ export default function EditProfile() {
                 <p>
                   Ažuriraj osnovne podatke,
                   fotografije, aktivnosti i
-                  javne kontakt informacije.
+                  kontakt informacije.
                 </p>
               </div>
 
@@ -1076,6 +1077,14 @@ export default function EditProfile() {
                   : "Korisnički nalog"}
               </span>
             </div>
+
+            {isHost && needsProfileCompletion && (
+              <div role="status" style={{ marginBottom: 20, padding: "20px 22px", border: "1px solid #e4d7b9", borderRadius: 16, background: "#fffaf0", color: "#604b28", lineHeight: 1.65 }}>
+                <strong style={{ display: "block", fontSize: 17, marginBottom: 8 }}>Vaš profil još nije kompletiran</strong>
+                <p style={{ margin: "0 0 8px" }}>Želimo da našim korisnicima preporučujemo pouzdane i kvalitetno predstavljene domaćine. Dok ne popunite sve obavezne podatke, vaš profil neće biti preporučen na početnoj stranici MeetOutdoors platforme.</p>
+                <p style={{ margin: 0 }}>Nakon kompletiranja profila, automatski stičete mogućnost prikazivanja među preporučenim domaćinima.</p>
+              </div>
+            )}
 
             {isHost && (
               <p role="note" style={{ marginBottom: 20, color: "#46624a", fontWeight: 650, fontSize: 13, lineHeight: 1.6 }}>
