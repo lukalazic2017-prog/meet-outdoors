@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -62,7 +63,7 @@ function EventBooking({eventId, profile}) {
     <span className="eventPanelKicker">REZERVACIJA</span>
     <h2>Rezerviši avanturu</h2>
     {details && <h3>{Number(details.price).toLocaleString("sr-RS")} {details.currency} / osoba</h3>}
-    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings">Moje rezervacije</Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
+    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings"><Localized text="Moje rezervacije" /></Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
       {details.booking_mode==="on_request"?<label>Željeni datum i vreme<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
       {availability && <p>Slobodno mesta: {availability.available_capacity} · Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</p>}
       <label>Broj učesnika<input style={{display:"block",width:"100%",padding:10}} type="number" min="1" max={availability?.available_capacity || details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
@@ -650,7 +651,7 @@ export default function EventDetails() {
                 onClick={() => void loadEvent()}
               >
                 <Icon name="refresh" size={16} />
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
 
               <Link to="/events">
@@ -874,7 +875,7 @@ export default function EventDetails() {
             <article>
               <span className="eventDecisionIcon"><Icon name="mapPin" size={18} /></span>
               <div>
-                <small>Lokacija</small>
+                <small><Localized text="Lokacija" /></small>
                 <strong>{location}</strong>
               </div>
             </article>
@@ -904,7 +905,7 @@ export default function EventDetails() {
             <article>
               <span className="eventDecisionIcon"><Icon name="sparkle" size={18} /></span>
               <div>
-                <small>Cena</small>
+                <small><Localized text="Cena" /></small>
                 <strong>{event.price || 0} {event.currency || "EUR"}</strong>
               </div>
             </article>
@@ -1207,7 +1208,7 @@ export default function EventDetails() {
                     <Icon name="mapPin" size={18} />
 
                     <div>
-                      <span>Lokacija</span>
+                      <span><Localized text="Lokacija" /></span>
                       <strong>{location}</strong>
                     </div>
                   </article>
@@ -1243,7 +1244,7 @@ export default function EventDetails() {
                     <Icon name="sparkle" size={18} />
 
                     <div>
-                      <span>Cena</span>
+                      <span><Localized text="Cena" /></span>
                       <strong>{event.price || 0} {event.currency || "EUR"}</strong>
                     </div>
                   </article>
