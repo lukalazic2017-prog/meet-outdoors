@@ -473,6 +473,7 @@ function useHomeLiveData(profile) {
               created_at
             `)
             .eq("role", "host")
+            .in("id", hostIds)
             .eq("account_status", "active")
             .order("created_at", { ascending: false })
             .limit(6),
