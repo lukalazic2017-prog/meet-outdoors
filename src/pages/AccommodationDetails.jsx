@@ -35,7 +35,7 @@ function ContactPanel({ profile }) {
         </div>
       </div>
 
-      <div className="contactActions"><p>Direktan kontakt je zaključan. Slanje zahteva za ovu kategoriju biće dostupno uskoro.</p></div>
+      <div className="contactActions"><p>🔒 Pošalji zahtev za rezervaciju. Kontakt domaćina se otključava nakon odobrenja.</p></div>
 
       {profile?.username && (
         <Link to={`/h/${profile.username}`} className="hostProfileLink">
