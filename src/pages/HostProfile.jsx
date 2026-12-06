@@ -1817,7 +1817,7 @@ export default function HostProfile() {
         error: hostError,
       } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,host_purposes,latitude,longitude,public_location,is_verified,promo_video_url")
         .eq("username", username)
         .eq("role", "host")
         .single();
