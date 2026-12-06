@@ -1106,13 +1106,26 @@ function HomeDiscoveryShowcase({ discovery }) {
 ========================================================= */
 
 function GuestHome({ platformStats, discovery }) {
+  const [allowHeroVideo, setAllowHeroVideo] = useState(false);
+  useEffect(() => {
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const connection = navigator.connection;
+    const update = () => setAllowHeroVideo(!motion.matches && !connection?.saveData && !["slow-2g", "2g"].includes(connection?.effectiveType));
+    update();
+    motion.addEventListener?.("change", update);
+    connection?.addEventListener?.("change", update);
+    return () => {
+      motion.removeEventListener?.("change", update);
+      connection?.removeEventListener?.("change", update);
+    };
+  }, []);
   return (
     <main className="home premiumGuest">
       <section className="guestHero">
         <div className="heroMedia guestHeroBackground" />
-        <video className="premiumHeroVideo" autoPlay muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
+        {allowHeroVideo && (<video className="premiumHeroVideo" autoPlay muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
           <source src="https://www.pexels.com/download/video/33916513/" type="video/mp4" />
-        </video>
+        </video>)}
         <div className="heroOverlay" />
 
         <div className="premiumHeroIndex" aria-hidden="true"><span>MEETOUTDOORS / SRBIJA</span><i /><span>01 — ISTRAŽI</span></div>
