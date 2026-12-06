@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import * as ReactFinance from "react";
 import React, {
 
@@ -620,14 +621,14 @@ function HostInvoiceList() {
  const [invoices,setInvoices]=ReactFinance.useState([]),[error,setError]=ReactFinance.useState(""),[loading,setLoading]=ReactFinance.useState(true),[filter,setFilter]=ReactFinance.useState("all"),[month,setMonth]=ReactFinance.useState(""),[refresh,setRefresh]=ReactFinance.useState(0);
  ReactFinance.useEffect(()=>{let active=true;if(!profile?.id)return;setLoading(true);supabase.from("host_invoices").select("id,billing_month,invoice_number,currency,total_commission,status,due_date,paid_at").eq("host_id",profile.id).neq("status","draft").order("billing_month",{ascending:false}).then(({data,error})=>{if(!active)return;setInvoices(data||[]);setError(error?.message||"");setLoading(false);});return()=>{active=false;};},[profile?.id,refresh]);
  const visible=invoices.filter(i=>(filter==="all"||i.status===filter)&&(!month||i.billing_month?.slice(0,7)===month));
- return <section className="moFinance"><div className="moFinanceHead"><div><small>OBRAČUNI</small><h2>Moje fakture</h2></div><button onClick={()=>setRefresh(v=>v+1)} disabled={loading}>Osveži</button></div><div className="moFinanceFilters"><select aria-label="Status fakture" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">Svi statusi</option>{Object.entries(invoiceLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><input aria-label="Obračunski mesec" type="month" value={month} onChange={e=>setMonth(e.target.value)}/><button onClick={()=>{setMonth("");setFilter("all");}}>Resetuj</button></div>
- {loading?<p>Učitavanje…</p>:error?<p role="alert">{error}</p>:!visible.length?<p>Nema faktura za izabrani prikaz.</p>:<div className="moInvoiceGrid">{visible.map(i=><article key={i.id} className="moInvoice"><div className="moFinanceHead"><strong>{i.invoice_number||"—"}</strong><span className={"moInvoiceStatus "+i.status}>{invoiceLabels[i.status]||i.status}</span></div><small>Obračunski mesec · {i.billing_month?.slice(0,7)}</small><h3>{financeMoney(i.total_commission,i.currency)}</h3><div>Rok uplate: <strong>{i.due_date||"—"}</strong></div>{i.paid_at&&<div>Plaćeno: {i.paid_at.slice(0,10)}</div>}</article>)}</div>}</section>;
+ return <section className="moFinance"><div className="moFinanceHead"><div><small><Localized text="OBRAČUNI" /></small><h2><Localized text="Moje fakture" /></h2></div><button onClick={()=>setRefresh(v=>v+1)} disabled={loading}><Localized text="Osveži" /></button></div><div className="moFinanceFilters"><select aria-label="Status fakture" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all"><Localized text="Svi statusi" /></option>{Object.entries(invoiceLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><input aria-label="Obračunski mesec" type="month" value={month} onChange={e=>setMonth(e.target.value)}/><button onClick={()=>{setMonth("");setFilter("all");}}><Localized text="Resetuj" /></button></div>
+ {loading?<p><Localized text="Učitavanje…" /></p>:error?<p role="alert">{error}</p>:!visible.length?<p><Localized text="Nema faktura za izabrani prikaz." /></p>:<div className="moInvoiceGrid">{visible.map(i=><article key={i.id} className="moInvoice"><div className="moFinanceHead"><strong>{i.invoice_number||"—"}</strong><span className={"moInvoiceStatus "+i.status}>{invoiceLabels[i.status]||i.status}</span></div><small>Obračunski mesec · {i.billing_month?.slice(0,7)}</small><h3>{financeMoney(i.total_commission,i.currency)}</h3><div>Rok uplate: <strong>{i.due_date||"—"}</strong></div>{i.paid_at&&<div>Plaćeno: {i.paid_at.slice(0,10)}</div>}</article>)}</div>}</section>;
 }
 function HostFinanceSummary(){
  const [rows,setRows]=ReactFinance.useState([]),[error,setError]=ReactFinance.useState(""),[busy,setBusy]=ReactFinance.useState(true),[refresh,setRefresh]=ReactFinance.useState(0);
  ReactFinance.useEffect(()=>{let active=true;setBusy(true);supabase.rpc("get_my_host_finances").then(({data,error})=>{if(!active)return;setError(error?.message||"");setRows(data||[]);setBusy(false);});return()=>{active=false;};},[refresh]);
  const fields=[["total_booking_amount","Ukupan promet"],["total_commission","Provizija"],["unbilled_commission","Nefakturisano"],["total_paid","Uplaćeno"],["outstanding_amount","Preostalo za uplatu"],["overdue_amount","Dospelo"],["completed_bookings","Realizovane rezervacije"],["remaining_free_bookings","Preostale besplatne rezervacije"]];
- return <section className="moFinance"><style>{` .moFinance{max-width:1260px;margin:16px auto;padding:clamp(14px,3vw,26px);border:1px solid #dce5e1;border-radius:22px;background:#fff;color:#153d3c;box-shadow:0 12px 35px #153d3c0d}.moFinanceHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.moFinance h2{margin:4px 0 14px;font-size:26px}.moFinance small{color:#56736a}.moFinanceGrid,.moInvoiceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.moInvoiceGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.moMetric,.moInvoice{padding:16px;border:1px solid #dce5e1;border-radius:15px;background:#f7faf8;min-width:0}.moMetric strong{display:block;font-size:clamp(18px,2.4vw,25px);margin-top:8px;overflow-wrap:anywhere}.moMetric.primary{background:#153d3c;color:white}.moMetric.primary small{color:#dce5e1}.moMetric.warning{border-color:#e3c3b6}.moFinanceFilters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.moFinance button,.moFinance select,.moFinance input{padding:9px 12px;border:1px solid #c6d7cf;border-radius:9px;background:white;color:#153d3c}.moInvoiceStatus{font-size:12px;padding:5px 9px;border-radius:20px;background:#e2ebe5}.moInvoiceStatus.overdue{background:#f9e2d9;color:#923c26}.moInvoiceStatus.paid{background:#d7eee1;color:#176344}.moInvoice h3{font-size:25px;margin:12px 0}.moFinanceCurrency{margin:16px 0 8px;font-weight:700}.moFinance button:disabled{opacity:.5}`}</style><div className="moFinanceHead"><div><small>POSLOVANJE</small><h2>Finansijski pregled</h2></div><button disabled={busy} onClick={()=>setRefresh(v=>v+1)}>Osveži</button></div>{busy?<p>Učitavanje finansija…</p>:error?<p role="alert">{error}</p>:!rows.length?<p>Još nema finansijskih podataka.</p>:rows.map(row=><div key={row.currency}><div className="moFinanceCurrency">{row.currency}</div><div className="moFinanceGrid">{fields.map(([k,label])=><div key={k} className={"moMetric "+(k==="total_booking_amount"?"primary":k==="overdue_amount"&&Number(row[k])>0?"warning":"")}><small>{label}</small><strong>{k.includes("bookings")?Number(row[k]||0).toLocaleString("sr-RS"):financeMoney(row[k],row.currency)}</strong></div>)}</div></div>)}</section>;
+ return <section className="moFinance"><style>{` .moFinance{max-width:1260px;margin:16px auto;padding:clamp(14px,3vw,26px);border:1px solid #dce5e1;border-radius:22px;background:#fff;color:#153d3c;box-shadow:0 12px 35px #153d3c0d}.moFinanceHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.moFinance h2{margin:4px 0 14px;font-size:26px}.moFinance small{color:#56736a}.moFinanceGrid,.moInvoiceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.moInvoiceGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.moMetric,.moInvoice{padding:16px;border:1px solid #dce5e1;border-radius:15px;background:#f7faf8;min-width:0}.moMetric strong{display:block;font-size:clamp(18px,2.4vw,25px);margin-top:8px;overflow-wrap:anywhere}.moMetric.primary{background:#153d3c;color:white}.moMetric.primary small{color:#dce5e1}.moMetric.warning{border-color:#e3c3b6}.moFinanceFilters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.moFinance button,.moFinance select,.moFinance input{padding:9px 12px;border:1px solid #c6d7cf;border-radius:9px;background:white;color:#153d3c}.moInvoiceStatus{font-size:12px;padding:5px 9px;border-radius:20px;background:#e2ebe5}.moInvoiceStatus.overdue{background:#f9e2d9;color:#923c26}.moInvoiceStatus.paid{background:#d7eee1;color:#176344}.moInvoice h3{font-size:25px;margin:12px 0}.moFinanceCurrency{margin:16px 0 8px;font-weight:700}.moFinance button:disabled{opacity:.5}`}</style><div className="moFinanceHead"><div><small><Localized text="POSLOVANJE" /></small><h2><Localized text="Finansijski pregled" /></h2></div><button disabled={busy} onClick={()=>setRefresh(v=>v+1)}><Localized text="Osveži" /></button></div>{busy?<p><Localized text="Učitavanje finansija…" /></p>:error?<p role="alert">{error}</p>:!rows.length?<p><Localized text="Još nema finansijskih podataka." /></p>:rows.map(row=><div key={row.currency}><div className="moFinanceCurrency">{row.currency}</div><div className="moFinanceGrid">{fields.map(([k,label])=><div key={k} className={"moMetric "+(k==="total_booking_amount"?"primary":k==="overdue_amount"&&Number(row[k])>0?"warning":"")}><small>{label}</small><strong>{k.includes("bookings")?Number(row[k]||0).toLocaleString("sr-RS"):financeMoney(row[k],row.currency)}</strong></div>)}</div></div>)}</section>;
 }
 
 export default function HostDashboard() {
@@ -1099,7 +1100,7 @@ export default function HostDashboard() {
               </Link>
               <Link to="/my-offers" className="secondary">
                 <Icon name="briefcase" size={17} />
-                Moje ponude
+                <Localized text="Moje ponude" />
               </Link>
                 <Link to="/create-event" className="primary">
 
@@ -1203,7 +1204,7 @@ export default function HostDashboard() {
 
                 <Icon name="edit" size={15} />
 
-                Uredi profil
+                <Localized text="Uredi profil" />
 
               </Link>
 
@@ -1264,7 +1265,7 @@ export default function HostDashboard() {
             <div><small>Poslate ponude</small><strong>{marketWarning ? "—" : marketplaceStats.sent}</strong><span>Poslednjih 200 ponuda</span></div>
             <div><small>Čekaju odgovor</small><strong>{marketWarning ? "—" : marketplaceStats.pending}</strong><span>Aktivne ponude</span></div>
             <div><small>Prihvaćene</small><strong>{marketWarning ? "—" : marketplaceStats.accepted}</strong><span>Dogovori sa korisnicima</span></div>
-            <div><small>Nepročitano</small><strong>{unreadCount === null ? "—" : unreadCount}</strong><span>Obaveštenja <Link to="/notifications">Otvori →</Link></span></div>
+            <div><small>Nepročitano</small><strong>{unreadCount === null ? "—" : unreadCount}</strong><span><Localized text="Obaveštenja" /> <Link to="/notifications">Otvori →</Link></span></div>
           </div>
           <div className="hdMarketBottom">
             <div>
@@ -1921,7 +1922,7 @@ export default function HostDashboard() {
 
               >
 
-                Uredi profil
+                <Localized text="Uredi profil" />
 
                 <Icon name="arrowRight" size={15} />
 
