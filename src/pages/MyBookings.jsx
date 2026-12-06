@@ -206,6 +206,10 @@ export default function MyBookings() {
   const { hash } = useLocation();
   const [pageLoading, setPageLoading] = useState(true);
   const [message, setMessage] = useState("");
+  const [cancelId,setCancelId] = useState(null);
+  const [cancelBusy,setCancelBusy] = useState(false);
+  const [cancelError,setCancelError] = useState("");
+  const [cancelNotice,setCancelNotice] = useState("");
 
   const loadBookings = useCallback(async () => {
     if (!profile?.id) {
@@ -286,6 +290,22 @@ export default function MyBookings() {
     if (pageLoading || !hash.startsWith("#booking-")) return;
     document.getElementById(hash.slice(1))?.scrollIntoView({block:"start",behavior:"smooth"});
   }, [hash,pageLoading]);
+
+  async function cancelBooking(booking) {
+    if(cancelBusy || !profile?.id || cancelId !== booking.id) return;
+    setCancelBusy(true); setCancelError(""); setCancelNotice("");
+    try {
+      const {data,error} = await supabase.from("bookings").update({status:"cancelled"})
+        .eq("id",booking.id).eq("user_id",profile.id).eq("status",booking.status).select("id").maybeSingle();
+      if(error) throw error;
+      if(!data) throw new Error("Status rezervacije se promenio. Osveži stranicu.");
+      setCancelId(null);
+      setBookings(prev=>prev.map(row=>row.id===booking.id?{...row,status:"cancelled",hostContact:null}:row));
+      setCancelNotice(booking.id);
+      await loadBookings();
+    } catch(error) {setCancelError(error.message || "Otkazivanje nije uspelo.");}
+    finally {setCancelBusy(false);}
+  }
 
   const counts = useMemo(
     () =>
@@ -587,6 +607,18 @@ export default function MyBookings() {
                       )}
 
                       {ownReview ? <section className="bookingReview"><h3>Tvoja recenzija</h3><p aria-label={ownReview.rating+" od 5"} style={{color:"#b47b19",fontSize:22}}>{"★".repeat(ownReview.rating)}{"☆".repeat(5-ownReview.rating)}</p><p>{ownReview.moderation_status === "hidden" ? "Recenziju je sakrio administrator." : "Objavljena recenzija"}</p><p>{ownReview.review}</p>{ownReview.host_reply && <div className="bookingReviewReply"><strong>Odgovor domaćina</strong><p>{ownReview.host_reply}</p></div>}</section> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setReviewable(prev => prev.filter(x => x !== id)); loadBookings();}} />}
+                      {cancelNotice === booking.id && <p role="status">Rezervacija je otkazana.</p>}
+                      {(booking.status === "pending" || (["approved","confirmed"].includes(booking.status) && booking.scheduled_start_at && new Date(booking.scheduled_start_at)>new Date())) && <section className="bookingNote">
+                        {cancelId === booking.id ? <div role="group" aria-label="Potvrda otkazivanja">
+                          <strong>Da li želiš da otkažeš rezervaciju?</strong>
+                          <p>Otkazivanje je trajno. Za novi termin potrebno je poslati novi zahtev. Ako si već platio domaćinu, povraćaj novca dogovaraš direktno sa njim.</p>
+                          {cancelError && <p role="alert">{cancelError}</p>}
+                          <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
+                            <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>cancelBooking(booking)}>{cancelBusy?"Otkazivanje…":"Da, otkaži rezervaciju"}</button>
+                            <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(null);setCancelError("");}}>Zadrži rezervaciju</button>
+                          </div>
+                        </div> : <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(booking.id);setCancelError("");}}>Otkaži rezervaciju</button>}
+                      </section>}
                       <div className="bookingFooter">
                         {host ? (
                           <Link
