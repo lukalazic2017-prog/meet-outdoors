@@ -29,3 +29,5 @@ Apple login, loyalty, gift cards, AI planner, coupons, dark mode, additional lan
 
 ## Change log
 - 2026-12-06: Supabase connection established; 27.33.13.4 migration applied and objects verified. No existing rows changed. GitHub branch and package/manifest inspected. Next: resolve booking sync edge cases and audit capacity enforcement.
+
+- 2026-12-06: 27.33.13.5.1 migration installed: corrected accommodation unit partial-index predicate, nullable currency fallback for inactive packages, nullable offer activation and conflicting variant duration bounds. 27.33.13.5.2 audit: shared/independent resource keys, capacity calculation, insert guard and immutable booking schedule/quantity already exist. No duplicate functions created. Concurrency and end-to-end behavior remain untested; audit lock ordering and parent/child transitions before release.
