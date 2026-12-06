@@ -159,7 +159,9 @@ function AdminLoginStyles() {
         .adminLoginPage { padding: 18px 14px; }
         .adminLoginCard { padding: 26px 20px; border-radius: 22px; }
       }
-    `}</style>
+    
+body .adminLoginPage{background:linear-gradient(135deg,#102f32,#176367)!important;font-family:Manrope,Arial,sans-serif!important}body .adminLoginPage .adminLoginCard{background:white!important;border-radius:24px!important;border:1px solid #dce5e1!important;box-shadow:0 24px 80px #102f3240!important}body .adminLoginPage .adminLoginIntro h1{font-family:Georgia,serif!important;color:#153d3c!important;font-size:40px!important}body .adminLoginPage .adminLoginMark,body .adminLoginPage .adminLoginButton{background:#153d3c!important;color:white!important}body .adminLoginPage .adminLoginField input{background:#f8faf8!important;border-color:#dce5e1!important;font-size:16px!important}body .adminLoginPage .adminLoginButton{min-height:48px!important;border-radius:12px!important}
+`}</style>
   );
 }
 
