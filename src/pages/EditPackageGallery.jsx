@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -483,7 +484,7 @@ export default function EditPackageGallery() {
                 name="refresh"
                 size={16}
               />
-              Pokušaj ponovo
+              <Localized text="Pokušaj ponovo" />
             </button>
           </div>
         </main>
@@ -645,7 +646,7 @@ export default function EditPackageGallery() {
                 type="button"
                 onClick={loadGallery}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
@@ -726,7 +727,7 @@ export default function EditPackageGallery() {
                 name="refresh"
                 size={16}
               />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
