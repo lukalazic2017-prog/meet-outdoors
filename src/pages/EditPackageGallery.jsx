@@ -1652,6 +1652,8 @@ function EditPackageGalleryStyles() {
           transition: none !important;
         }
       }
-    `}</style>
+    
+body .galleryPage{background:#f8faf8!important;font-family:Manrope,Arial,sans-serif!important;color:#153d3c!important}body .galleryPage .galleryUploadPanel{background:white!important;border:1px solid #dce5e1!important;border-radius:20px!important;box-shadow:0 6px 22px #153d3c08!important}body .galleryPage .galleryHeroCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,4vw,54px)!important;line-height:1.1!important;letter-spacing:-.035em!important}body .galleryPage .galleryHero{background:linear-gradient(120deg,#153d3c,#176367)!important;border-radius:22px!important}body .galleryPage .galleryHeroCopy h1{color:white!important}body .galleryPage :is(.galleryCard,.gallerySummary){background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;overflow:hidden}body .galleryPage .galleryImageWrap{overflow:hidden}@media(max-width:760px){body .galleryPage .galleryUploadPanel{border-radius:16px!important;padding:16px!important}body .galleryPage .galleryHeroCopy h1{font-size:32px!important}}
+`}</style>
   );
 }
