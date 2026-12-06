@@ -1,3 +1,4 @@
+import {useLanguage} from "../i18n";
 import React from "react";
 import { Link } from "react-router-dom";
 
@@ -14,22 +15,25 @@ const items = [
 ];
 
 export default function Safety() {
+ const {language}=useLanguage();
+ const translatedItems=language==="de"?[["Schätze deine Fähigkeiten ein","Wähle Aktivitäten, die zu deiner Gesundheit, Erfahrung, Fitness und Ausrüstung passen. Frage im Zweifel vor der Buchung den Gastgeber."],["Prüfe die Aktivitätsdetails","Prüfe vor dem Aufbruch Ort, Dauer, Schwierigkeit, Höhenunterschied, Wetter, Ausrüstung, Transport und Regeln des Gastgebers."],["Beobachte das Wetter","Das Wetter in der Natur kann sich schnell ändern. Verschiebe oder storniere Aktivitäten bei schlechten Bedingungen oder erheblichen Risiken."],["Verwende geeignete Ausrüstung","Nutze bei Bedarf funktionsfähige und geeignete Schutz- oder Spezialausrüstung."],["Befolge die Anweisungen des Gastgebers","Beachte bei organisierten Aktivitäten Sicherheitsregeln, Gruppengrenzen und angemessene Anweisungen der Leitung."],["Teile relevante gesundheitliche Umstände mit","Informiere den Gastgeber über gesundheitliche Umstände, soweit dies für deine Sicherheit oder die Sicherheit der Gruppe erforderlich ist."],["Keine Teilnahme unter Alkohol- oder Drogeneinfluss","Vermeide Aktivitäten, die Koordination, Risikobewertung oder das Bedienen von Fahrzeugen oder Geräten erfordern, wenn deine Fähigkeiten beeinträchtigt sind."],["Respektiere Natur und lokale Regeln","Hinterlasse keinen Müll, gefährde keine Tiere und betrete keine Sperrzonen. Beachte lokale Regeln, Genehmigungen und Einschränkungen."],["Notfälle","Kontaktiere zuerst die örtlichen Rettungsdienste. MeetOutdoors ersetzt weder Polizei noch Rettungsdienst, Bergrettung oder andere zuständige Stellen."]]:language==="en"?[["Assess your abilities","Choose activities suited to your health, experience, fitness and equipment. If unsure, ask the host before booking."],["Check activity details","Before leaving, check location, duration, difficulty, elevation gain, weather, required equipment, transport and host rules."],["Monitor weather conditions","Outdoor weather can change quickly. Postpone or cancel activities if conditions are poor or risks are serious."],["Use appropriate equipment","Use functional, suitable protective or specialist equipment whenever required."],["Follow host instructions","During organized activities, respect safety rules, group limits and reasonable instructions from the activity leader."],["Disclose relevant health circumstances","If a health circumstance could affect your safety or the group's safety, inform the host to the extent necessary for safe participation."],["Do not participate under the influence of alcohol or drugs","Avoid activities requiring coordination, risk assessment or operation of vehicles or equipment when impaired."],["Respect nature and local rules","Do not litter, harm animals or enter prohibited areas. Respect local rules, permits and restrictions."],["Emergencies","Contact local emergency services first. MeetOutdoors is not a substitute for police, ambulance, mountain rescue or other competent services."]]:items;
+ const dictionary={"← Nazad na početnu":["← Back to home","← Zur Startseite"],"Bezbednost":["Safety","Sicherheit"],"Priroda je lepša kada joj pristupimo odgovorno.":["Nature is more beautiful when we approach it responsibly.","Die Natur ist schöner, wenn wir verantwortungsvoll mit ihr umgehen."],"Outdoor rizici":["Outdoor risks","Outdoor-Risiken"],"Za domaćine":["For hosts","Für Gastgeber"],"Pogledaj Uslove za domaćine →":["View host terms →","Gastgeberbedingungen ansehen →"],"Outdoor aktivnosti nose rizike. Ova pravila pomažu korisnicima i domaćinima da donose bolje odluke pre i tokom aktivnosti.":["Outdoor activities involve risks. These rules help users and hosts make better decisions before and during activities.","Outdoor-Aktivitäten bergen Risiken. Diese Regeln helfen Nutzern und Gastgebern, vor und während der Aktivitäten bessere Entscheidungen zu treffen."],"Planinarenje, vožnja bicikla, rafting, skijanje, ronjenje, paraglajding, vožnja kvadovima i druge aktivnosti mogu uključivati padove, povrede, promenu vremena, teren, vodu, saobraćaj, opremu, životinje i druge rizike koji se ne mogu potpuno ukloniti.":["Hiking, cycling, rafting, skiing, diving, paragliding, quad riding and other activities may involve falls, injuries, changing weather, terrain, water, traffic, equipment, animals and other risks that cannot be eliminated completely.","Wandern, Radfahren, Rafting, Skifahren, Tauchen, Gleitschirmfliegen, Quadfahren und andere Aktivitäten können Stürze, Verletzungen, Wetterwechsel, Gelände, Wasser, Verkehr, Ausrüstung, Tiere und weitere nicht vollständig vermeidbare Risiken umfassen."],"MeetOutdoors ne može garantovati da je svaka aktivnost bez rizika. Svaki korisnik treba razumno da proceni svoje učešće, a domaćin mora da preduzme mere koje se razumno očekuju za konkretnu aktivnost.":["MeetOutdoors cannot guarantee that every activity is risk-free. Users should reasonably assess their participation, and hosts must take the measures reasonably expected for the activity.","MeetOutdoors kann nicht garantieren, dass jede Aktivität risikofrei ist. Nutzer sollten ihre Teilnahme angemessen einschätzen, und Gastgeber müssen die für die Aktivität angemessenen Maßnahmen ergreifen."],"Domaćini imaju dodatne obaveze u vezi sa informacijama, bezbednošću i organizacijom aktivnosti.":["Hosts have additional obligations regarding information, safety and organization of activities.","Gastgeber haben zusätzliche Pflichten hinsichtlich Information, Sicherheit und Organisation der Aktivitäten."]};
+ const tr=v=>language==="sr"?v:dictionary[v]?.[language==="de"?1:0]??v;
   return (
     <main className="safetyPage">
       <div className="safetyShell">
-        <Link to="/" className="safetyBack">← Nazad na početnu</Link>
+        <Link to="/" className="safetyBack">{tr("← Nazad na početnu")}</Link>
 
         <header className="safetyHero">
-          <span>Bezbednost</span>
-          <h1>Priroda je lepša kada joj pristupimo odgovorno.</h1>
+          <span>{tr("Bezbednost")}</span>
+          <h1>{tr("Priroda je lepša kada joj pristupimo odgovorno.")}</h1>
           <p>
-            Outdoor aktivnosti nose rizike. Ova pravila pomažu korisnicima i
-            domaćinima da donose bolje odluke pre i tokom aktivnosti.
+            {tr("Outdoor aktivnosti nose rizike. Ova pravila pomažu korisnicima i domaćinima da donose bolje odluke pre i tokom aktivnosti.")}
           </p>
         </header>
 
         <div className="safetyGrid">
-          {items.map(([title, text], index) => (
+          {translatedItems.map(([title, text], index) => (
             <section key={title} className="safetyCard">
               <span>{String(index + 1).padStart(2, "0")}</span>
               <h2>{title}</h2>
@@ -39,27 +43,21 @@ export default function Safety() {
         </div>
 
         <section className="riskNotice">
-          <h2>Outdoor rizici</h2>
+          <h2>{tr("Outdoor rizici")}</h2>
           <p>
-            Planinarenje, vožnja bicikla, rafting, skijanje, ronjenje,
-            paraglajding, vožnja kvadovima i druge aktivnosti mogu uključivati
-            padove, povrede, promenu vremena, teren, vodu, saobraćaj, opremu,
-            životinje i druge rizike koji se ne mogu potpuno ukloniti.
+            {tr("Planinarenje, vožnja bicikla, rafting, skijanje, ronjenje, paraglajding, vožnja kvadovima i druge aktivnosti mogu uključivati padove, povrede, promenu vremena, teren, vodu, saobraćaj, opremu, životinje i druge rizike koji se ne mogu potpuno ukloniti.")}
           </p>
           <p>
-            MeetOutdoors ne može garantovati da je svaka aktivnost bez rizika.
-            Svaki korisnik treba razumno da proceni svoje učešće, a domaćin mora
-            da preduzme mere koje se razumno očekuju za konkretnu aktivnost.
+            {tr("MeetOutdoors ne može garantovati da je svaka aktivnost bez rizika. Svaki korisnik treba razumno da proceni svoje učešće, a domaćin mora da preduzme mere koje se razumno očekuju za konkretnu aktivnost.")}
           </p>
         </section>
 
         <section className="safetyFooterCard">
-          <h2>Za domaćine</h2>
+          <h2>{tr("Za domaćine")}</h2>
           <p>
-            Domaćini imaju dodatne obaveze u vezi sa informacijama, bezbednošću
-            i organizacijom aktivnosti.
+            {tr("Domaćini imaju dodatne obaveze u vezi sa informacijama, bezbednošću i organizacijom aktivnosti.")}
           </p>
-          <Link to="/host-terms">Pogledaj Uslove za domaćine →</Link>
+          <Link to="/host-terms">{tr("Pogledaj Uslove za domaćine →")}</Link>
         </section>
       </div>
 
