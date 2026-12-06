@@ -1111,7 +1111,7 @@ function GuestHome({ platformStats, discovery }) {
       <section className="guestHero">
         <div className="heroMedia guestHeroBackground" />
         <video className="premiumHeroVideo" autoPlay muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
-          <source src="/hero/meetoutdoors.mp4" type="video/mp4" />
+          <source src="https://www.pexels.com/download/video/4496286/" type="video/mp4" />
         </video>
         <div className="heroOverlay" />
 
