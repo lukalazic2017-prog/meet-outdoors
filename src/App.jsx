@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -24,22 +25,22 @@ import Activities from "./pages/Activities";
 import CreateEvent from "./pages/CreateEvent";
 import Events from "./pages/Events";
 import EventDetails from "./pages/EventDetails";
-import HostDashboard from "./pages/HostDashboard";
+const HostDashboard = lazy(() => import("./pages/HostDashboard"));
 import EditEvent from "./pages/EditEvent";
 import InterestedUsers from "./pages/InterestedUsers";
 import MyInterestedEvents from "./pages/MyInterestedEvents";
 import Notifications from "./pages/Notifications";
 import BookingRequests from "./pages/BookingRequests";
 import MyBookings from "./pages/MyBookings";
-import EditPackageGallery from "./pages/EditPackageGallery";
-import HostBookings from "./pages/HostBookings";
-import ExploreMap from "./pages/ExploreMap";
-import AddPlace from "./pages/AddPlace";
+const EditPackageGallery = lazy(() => import("./pages/EditPackageGallery"));
+const HostBookings = lazy(() => import("./pages/HostBookings"));
+const ExploreMap = lazy(() => import("./pages/ExploreMap"));
+const AddPlace = lazy(() => import("./pages/AddPlace"));
 import PlaceDetails from "./pages/PlaceDetails";
-import AdminExplore from "./pages/AdminExplore";
+const AdminExplore = lazy(() => import("./pages/AdminExplore"));
 import AdminLogin from "./pages/AdminLogin";
 import BlockedAccount from "./pages/BlockedAccount";
-import Agent from "./pages/Agent";
+const Agent = lazy(() => import("./pages/Agent"));
 import HostDemandDetails from "./pages/HostDemandDetails";
 import AdventureRequestDetails from "./pages/AdventureRequestDetails";
 import ForgotPassword from "./pages/ForgotPassword";
@@ -342,6 +343,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
 @media(max-width:350px){body .hostsPage .hostsGrid,body .staysPage .staysGrid{grid-template-columns:1fr!important}}
 `}</style>
       {!hideNavbar && <Navbar />}
+      <Suspense fallback={<div role="status" style={{minHeight:"60vh",display:"grid",placeItems:"center",padding:"100px 20px",color:"#153d3c",background:"#f8faf8"}}>Učitavanje…</div>}>
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
@@ -400,6 +402,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/admin/explore" element={<AdminExplore />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </>
   );
 }
