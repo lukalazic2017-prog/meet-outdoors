@@ -1964,7 +1964,7 @@ export default function Home() {
 function HomeStyles() {
   return (
     <style>{`
-      @import url("https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;1,6..96,500&family=Manrope:wght@400;500;600;700;800&display=swap");
+      @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
 
       * {
         box-sizing: border-box;
@@ -5935,7 +5935,7 @@ function HomeStyles() {
 
       .premiumGuest {font-family:"Manrope",Inter,Arial,sans-serif}
       .premiumGuest .guestCopy h1 {
-        font-family:"Bodoni Moda",Georgia,serif;
+        font-family:Georgia,"Times New Roman",serif;
         font-optical-sizing:auto;
         font-weight:500;
         font-size:clamp(60px,8vw,118px);
@@ -5945,8 +5945,14 @@ function HomeStyles() {
       .premiumGuest .guestCopy h1 em {font-weight:500;font-style:italic;letter-spacing:-.055em}
       .premiumGuest .guestCopy>p {font-family:"Manrope",Arial,sans-serif;font-weight:500;letter-spacing:.005em}
       .premiumGuest .guestActions a {font-family:"Manrope",Arial,sans-serif;font-weight:700}
-      .premiumGuest .sectionHeading h2,.premiumGuest .premiumManifesto h2,.premiumGuest .guestFinalContent h2 {font-family:"Bodoni Moda",Georgia,serif;font-weight:500}
+      .premiumGuest .sectionHeading h2,.premiumGuest .premiumManifesto h2,.premiumGuest .guestFinalContent h2 {font-family:Georgia,"Times New Roman",serif;font-weight:500}
       @media(max-width:760px){.premiumGuest .guestCopy h1{font-size:clamp(40px,9.5vw,70px);line-height:1.06;letter-spacing:-.035em}}
+
+      .premiumGuest .guestCopy h1 {font-family:Georgia,"Times New Roman",serif;font-weight:700;font-style:normal;font-size:clamp(54px,7.4vw,108px);line-height:1.04;letter-spacing:-.045em}
+      .premiumGuest .guestCopy h1 em {font-style:normal;font-weight:700;letter-spacing:inherit;color:#e2e9cf}
+      .premiumGuest .sectionHeading h2,.premiumGuest .premiumManifesto h2,.premiumGuest .guestFinalContent h2 {font-weight:700}
+      .premiumGuest .premiumManifesto h2 em,.premiumGuest .guestFinalContent h2 em {font-style:normal;font-weight:700}
+      @media(max-width:760px){.premiumGuest .guestCopy h1{font-size:clamp(38px,9vw,66px);line-height:1.08;letter-spacing:-.04em}}
     `}</style>
   );
 }
