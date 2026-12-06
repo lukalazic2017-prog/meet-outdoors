@@ -157,6 +157,7 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  if (notification.type === "package_review_reply") return {icon:"star",label:"Odgovor domaćina",tone:"gold",actionLabel:"Pogledaj odgovor",priority:"info"};
   if (notification.type === "new_package_review") return {icon:"star",label:"Nova recenzija",tone:"gold",actionLabel:"Moje recenzije",priority:"action"};
 
   const text = [
@@ -355,7 +356,9 @@ function NotificationCard({
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type === "new_package_review" && profile?.role === "host" && profile?.username
+  notification.type === "package_review_reply" && notification.booking_id
+    ? `/booking-requests#booking-${notification.booking_id}`
+    : notification.type === "new_package_review" && profile?.role === "host" && profile?.username
     ? `/h/${encodeURIComponent(profile.username)}?section=reviews#host-reviews`
     : notification.type === "adventure_demand" &&
   notification.adventure_intent_id
