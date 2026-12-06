@@ -16,12 +16,3 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     flowType: "pkce",
   },
 });
-let recoverySession = null;
-supabase.auth.onAuthStateChange((event, session) => {
-  if (event === "PASSWORD_RECOVERY") recoverySession = session?.user?.id ?? null;
-  if (event === "SIGNED_OUT" || event === "USER_UPDATED") recoverySession = null;
-  if (session?.user?.id && recoverySession && session.user.id !== recoverySession) recoverySession = null;
-});
-export function isRecoverySession(session) {
-  return Boolean(recoverySession && session?.user?.id === recoverySession);
-}
