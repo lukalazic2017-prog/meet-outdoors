@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -498,7 +499,7 @@ function EventCard({
             onClick={() => onDelete?.(event)}
           >
             <Icon name="trash" size={14} />
-            Obriši
+            <Localized text="Obriši" />
           </button>
         </div>
       )}
@@ -618,7 +619,7 @@ function SingleAdventureFeature({
                 onClick={() => onDelete?.(event)}
               >
                 <Icon name="trash" size={15} />
-                <span>Obriši</span>
+                <span><Localized text="Obriši" /></span>
               </button>
             </div>
           </>
@@ -755,7 +756,7 @@ function OfferCard({
               aria-label="Obriši ponudu"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1084,7 +1085,7 @@ function OfferModal({
 
           <div className="offerModalActions">
             <button type="button" className="secondary" onClick={onClose}>
-              Odustani
+              <Localized text="Odustani" />
             </button>
             <button type="submit" className="primary" disabled={saving}>
               {saving
@@ -1159,7 +1160,7 @@ function SingleAccommodationFeature({
               aria-label="Obriši smeštaj"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1280,7 +1281,7 @@ function SingleOfferFeature({
               aria-label="Obriši ponudu"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1390,7 +1391,7 @@ function AccommodationCard({
               aria-label="Obriši smeštaj"
             >
               <Icon name="trash" size={14} />
-              <span>Obriši</span>
+              <span><Localized text="Obriši" /></span>
             </button>
           </div>
         )}
@@ -1658,7 +1659,7 @@ function AccommodationModal({
           {error && <div className="offerFormError">{error}</div>}
 
           <div className="offerModalActions">
-            <button type="button" className="secondary" onClick={onClose}>Odustani</button>
+            <button type="button" className="secondary" onClick={onClose}><Localized text="Odustani" /></button>
             <button type="submit" className="primary" disabled={saving}>
               {saving ? "Čuvanje..." : mode === "edit" ? "Sačuvaj izmene" : "Objavi smeštaj"}
             </button>
@@ -3102,7 +3103,7 @@ export default function HostProfile() {
                 className="heroEditButton heroEditFloating"
               >
                 <Icon name="edit" size={15} />
-                Uredi profil
+                <Localized text="Uredi profil" />
               </Link>
             )}
 
@@ -3130,21 +3131,21 @@ export default function HostProfile() {
                 {hasAccommodation && (
                   <span className="identityType">
                     <Icon name="home" size={12} />
-                    Smeštaj
+                    <Localized text="Smeštaj" />
                   </span>
                 )}
 
                 {hasAdventures && (
                   <span className="identityType">
                     <Icon name="calendar" size={12} />
-                    Avanture
+                    <Localized text="Avanture" />
                   </span>
                 )}
 
                 {serviceOffers.length > 0 && (
                   <span className="identityType">
                     <Icon name="sparkle" size={12} />
-                    Usluge
+                    <Localized text="Usluge" />
                   </span>
                 )}
 
@@ -3466,7 +3467,7 @@ export default function HostProfile() {
               >
                 <div className="listingHeader">
                   <div>
-                    <span className="sectionKicker">Usluge</span>
+                    <span className="sectionKicker"><Localized text="Usluge" /></span>
                     <h2>Usluge ovog domaćina</h2>
                     <p>
                       Pogledaj usluge koje domaćin nudi i dogovori detalje direktno.
@@ -3719,7 +3720,7 @@ export default function HostProfile() {
                   <div className="sectionHeading compact">
                     <div>
                       <span className="sectionKicker">
-                        Kontakt
+                        <Localized text="Kontakt" />
                       </span>
 
                       <h2>
