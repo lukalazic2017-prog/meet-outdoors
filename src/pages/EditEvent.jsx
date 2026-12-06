@@ -302,6 +302,7 @@ export default function EditEvent() {
     location: "",
     country: "",
     price: "",
+    currency: "EUR", booking_mode: "on_request", duration_minutes: "",
     min_participants: "",
     capacity: "",
     start_date: "",
@@ -367,6 +368,7 @@ export default function EditEvent() {
           data.location || "",
         country:
           data.country || "",
+        currency: data.currency || "EUR", booking_mode: data.booking_mode || "on_request", duration_minutes: String(data.duration_minutes ?? ""),
         price:
           data.price === null ||
           data.price === undefined
@@ -668,6 +670,8 @@ export default function EditEvent() {
         );
       }
 
+      if (form.booking_mode === "fixed" && (!startDate || !endDate || new Date(endDate)<=new Date(startDate))) throw new Error("Unesi početak i završetak fiksnog termina.");
+      if (form.booking_mode === "on_request" && (!Number.isInteger(Number(form.duration_minutes)) || Number(form.duration_minutes)<1 || Number(form.duration_minutes)>2147483647)) throw new Error("Unesi trajanje u minutima.");
       const uploaded = await uploadNewPhotos();
       const uploadedUrls = uploaded.map((item) => item.url);
       const allPhotoUrls = [...existingPhotos, ...uploadedUrls].slice(0, 8);
@@ -701,6 +705,7 @@ export default function EditEvent() {
           country:
             form.country.trim(),
           price,
+          currency: form.currency, booking_mode: form.booking_mode, duration_minutes: form.booking_mode === "on_request" ? Number(form.duration_minutes) : null,
           min_participants: minParticipants,
           capacity,
           start_date: startDate,
@@ -899,7 +904,7 @@ export default function EditEvent() {
 
             <article>
               <strong>
-                €{form.price || 0}
+                {form.price || 0} {form.currency}
               </strong>
               <span>
                 trenutna cena
@@ -1146,7 +1151,7 @@ export default function EditEvent() {
                   </label>
 
                   <label className="editEventField">
-                    <span>Cena</span>
+                    <span>Cena ({form.currency})</span>
 
                     <div className="editEventInputIcon">
                       <Icon
@@ -1253,14 +1258,17 @@ export default function EditEvent() {
                       Početak i završetak.
                     </h2>
                     <p>
-                      Ostavi prazno ako je termin po dogovoru.
+                      Kod termina po dogovoru datumi predstavljaju opcioni period dostupnosti.
                     </p>
                   </div>
                 </div>
 
                 <div className="editEventFields">
                   <label className="editEventField">
-                    <span>
+                    <span>Vrsta rezervacije</span><select value={form.booking_mode} onChange={e=>updateField("booking_mode",e.target.value)}><option value="on_request">Termin po dogovoru</option><option value="fixed">Fiksni termin</option></select></label>
+                  <label className="editEventField"><span>Valuta</span><select value={form.currency} onChange={e=>updateField("currency",e.target.value)}><option value="EUR">EUR</option><option value="RSD">RSD</option></select></label>
+                  {form.booking_mode === "on_request" && <label className="editEventField"><span>Trajanje (minuti)</span><input type="number" min="1" step="1" value={form.duration_minutes} onChange={e=>updateField("duration_minutes",e.target.value)} required /></label>}
+                  <label className="editEventField"><span>
                       Datum početka
                     </span>
 
@@ -1479,7 +1487,7 @@ export default function EditEvent() {
                     <article>
                       <span>Cena</span>
                       <strong>
-                        €{form.price || 0}
+                        {form.price || 0} {form.currency}
                       </strong>
                     </article>
 
