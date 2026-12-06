@@ -8,10 +8,6 @@ const FALLBACK =
 
 const MAX_VARIANT_PHOTOS = 6;
 
-function normalizeUrl(value) {
-  if (!value) return "";
-  return /^https?:\/\//i.test(value) ? value : `https://${value}`;
-}
 
 function money(value) {
   const number = Number(value || 0);
@@ -622,12 +618,7 @@ export default function OfferDetailsBase({ kind }) {
     ? variants
     : variants.filter((variant) => variant.is_active !== false);
 
-  const phone = profile?.phone
-    ? `tel:${String(profile.phone).replace(/\s/g, "")}`
-    : "";
 
-  const instagram = normalizeUrl(profile?.instagram_url);
-  const website = normalizeUrl(profile?.website_url);
 
   const deleteVariant = async (variant) => {
     if (!isOwner) return;
@@ -1040,29 +1031,7 @@ export default function OfferDetailsBase({ kind }) {
 
               {!isOwner && (
                 <>
-                  <div className="contactActions">
-                    {phone && <a href={phone}>Pozovi</a>}
-
-                    {instagram && (
-                      <a
-                        href={instagram}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Instagram
-                      </a>
-                    )}
-
-                    {website && (
-                      <a
-                        href={website}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        Web-sajt
-                      </a>
-                    )}
-                  </div>
+                  <div className="contactActions"><p>Direktan kontakt je zaključan. Slanje zahteva za ovu kategoriju biće dostupno uskoro.</p></div>
 
                   {profile?.username && (
                     <Link
