@@ -245,32 +245,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-function normalizeExternalUrl(value) {
-  if (!value) return "";
 
-  const trimmed = String(value).trim();
-  if (!trimmed) return "";
-
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
-}
-
-function normalizeInstagramUrl(value) {
-  if (!value) return "";
-
-  const trimmed = String(value).trim();
-  if (!trimmed) return "";
-
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-
-  const username = trimmed
-    .replace(/^@/, "")
-    .replace(/^instagram\.com\//i, "")
-    .replace(/^www\.instagram\.com\//i, "")
-    .split(/[/?#]/)[0];
-
-  return username ? `https://instagram.com/${username}` : "";
-}
 
 function LoadingState() {
   return (
@@ -303,7 +278,6 @@ export default function EventDetails() {
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
 
-  const [contactOpen, setContactOpen] = useState(false);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
 
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -648,18 +622,6 @@ export default function EventDetails() {
       profile.id === event.host_id
   );
 
-  const phoneHref = host?.phone
-    ? `tel:${String(host.phone).replace(/[^\d+]/g, "")}`
-    : "";
-
-  const instagramHref = normalizeInstagramUrl(host?.instagram_url);
-  const websiteHref = normalizeExternalUrl(host?.website_url);
-  const hasDirectContact = Boolean(phoneHref || instagramHref || websiteHref);
-
-  const hostProfileHref = host?.username
-    ? `/h/${host.username}`
-    : "";
-
   if (loading) {
     return <LoadingState />;
   }
@@ -765,121 +727,6 @@ export default function EventDetails() {
               <Icon name="check" size={17} />
             </span>
             <p>{actionMessage}</p>
-          </div>
-        )}
-
-        {contactOpen && host && (
-          <div
-            className="eventFinishModalBackdrop"
-            role="presentation"
-            onMouseDown={(mouseEvent) => {
-              if (mouseEvent.target === mouseEvent.currentTarget) {
-                setContactOpen(false);
-              }
-            }}
-          >
-            <section
-              className="eventFinishModal"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="eventContactModalTitle"
-            >
-              <button
-                type="button"
-                className="eventFinishModalClose"
-                onClick={() => setContactOpen(false)}
-                aria-label="Zatvori kontakt"
-              >
-                <Icon name="x" size={18} />
-              </button>
-
-              <span className="eventFinishModalKicker">
-                DIREKTAN KONTAKT
-              </span>
-              <h2 id="eventContactModalTitle">
-                Rezerviši avanturu.
-              </h2>
-              <p className="eventFinishModalIntro">
-                MeetOutdoors prikazuje ponudu i povezuje te direktno sa domaćinom.
-                Dalji dogovor, dostupnost i komunikacija odvijaju se van MeetOutdoors-a.
-              </p>
-
-              <div className="eventFinishChoices">
-                {phoneHref && (
-                  <a
-                    className="eventFinishChoice primary"
-                    href={phoneHref}
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon">
-                      <Icon name="phone" size={19} />
-                    </span>
-                    <span>
-                      <strong>Pozovi domaćina</strong>
-                      <small>{host.phone}</small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </a>
-                )}
-
-                {instagramHref && (
-                  <a
-                    className="eventFinishChoice"
-                    href={instagramHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon muted">
-                      <Icon name="instagram" size={19} />
-                    </span>
-                    <span>
-                      <strong>Instagram</strong>
-                      <small>Otvori profil domaćina</small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </a>
-                )}
-
-                {websiteHref && (
-                  <a
-                    className="eventFinishChoice"
-                    href={websiteHref}
-                    target="_blank"
-                    rel="noreferrer"
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon muted">
-                      <Icon name="globe" size={19} />
-                    </span>
-                    <span>
-                      <strong>Website</strong>
-                      <small>Poseti sajt domaćina</small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </a>
-                )}
-
-                {hostProfileHref && (
-                  <Link
-                    className="eventFinishChoice"
-                    to={hostProfileHref}
-                    onClick={() => setContactOpen(false)}
-                  >
-                    <span className="eventFinishChoiceIcon muted">
-                      <Icon name="eye" size={19} />
-                    </span>
-                    <span>
-                      <strong>Profil domaćina</strong>
-                      <small>
-                        Avanture, smeštaj, recenzije i informacije
-                      </small>
-                    </span>
-                    <Icon name="arrowRight" size={17} />
-                  </Link>
-                )}
-              </div>
-            </section>
           </div>
         )}
 
@@ -1066,7 +913,7 @@ export default function EventDetails() {
           <div className="eventActionBar">
             <div className="eventActionLeft">
               <span className="eventActionLabel">
-                Direktan kontakt
+                Rezervacija avanture
               </span>
 
               <strong>
@@ -1084,9 +931,7 @@ export default function EventDetails() {
                 title={event.title || "Outdoor avantura"}
                 image={eventPhotos[0] || FALLBACK_COVER}
                 location={location}
-                subtitle={`${formatDate(event.start_date)} · €${
-                  event.price || 0
-                }`}
+                subtitle={`${formatDate(event.start_date)} · ${event.price || 0} ${event.currency || "EUR"}`}
                 url={`https://www.meetoutdoors.app/event/${event.id}`}
                 triggerClassName="eventShareButton"
                 triggerEyebrow="PODELI"
