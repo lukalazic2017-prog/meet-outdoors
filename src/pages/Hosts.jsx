@@ -4585,6 +4585,25 @@ function HostsStyles() {
         .hostTag.moreTag { min-width:22px !important; padding-inline:5px !important; }
         .hostActivities, .hostOfferTypes { display:none !important; }
       }
+
+body .hostsPage .hostsHero{min-height:480px!important;border-radius:24px!important;padding:48px!important;background:linear-gradient(90deg,#153d3cbb,#153d3c22),url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1800&q=85") center/cover!important}
+body .hostsPage .hostsHeroOverlay{background:none!important}
+body .hostsPage .hostsHeroContent h1{font-size:clamp(48px,6vw,82px)!important;color:white!important}
+body .hostsPage .hostsHeroContent p{font-size:16px!important;color:white!important}
+body .hostsPage .hostsFilters{background:white!important;border:1px solid #dce5e1!important;border-radius:18px!important;padding:16px!important}
+body .hostsPage .hostsSectionHeader h2{font-family:Georgia,serif!important;font-size:clamp(30px,4vw,48px)!important;color:#153d3c!important}
+body .hostsPage .hostCard{height:auto!important;min-height:0!important;max-height:none!important;background:white!important;display:flex!important;flex-direction:column!important}
+body .hostsPage .hostMedia{height:230px!important;min-height:230px!important;flex:0 0 230px!important}
+body .hostsPage .hostCardBody{flex:1!important;display:flex!important;flex-direction:column!important;text-align:left!important;overflow:visible!important}
+body .hostsPage .hostIdentity{align-items:center!important;justify-content:flex-start!important;text-align:left!important}
+body .hostsPage .hostIdentityText h2{font-size:21px!important;color:#153d3c!important;line-height:1.2!important}
+body .hostsPage .hostIdentityLocation{font-size:12px!important}
+body .hostsPage .hostTagsRow{justify-content:flex-start!important}
+body .hostsPage .hostTag{font-size:11px!important;background:#eaf5f2!important;color:#153d3c!important}
+body .hostsPage .viewHostButton{background:#153d3c!important;color:white!important;font-size:13px!important;min-height:44px!important}
+body .hostsPage .hostsCta{background:linear-gradient(120deg,#153d3c,#176367)!important}
+@media(max-width:760px){body .hostsPage .hostsHero{min-height:340px!important;padding:24px!important}body .hostsPage .hostsHeroContent h1{font-size:40px!important}body .hostsPage .hostsGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}body .hostsPage .hostMedia{height:140px!important;min-height:140px!important;flex-basis:140px!important}body .hostsPage .hostIdentity{flex-direction:column!important;align-items:flex-start!important}body .hostsPage .hostIdentityText h2{font-size:16px!important}body .hostsPage .hostIdentityLocation{font-size:11px!important}body .hostsPage .hostTag{font-size:9px!important}body .hostsPage .viewHostButton{font-size:12px!important}}
+@media(max-width:350px){body .hostsPage .hostsGrid{grid-template-columns:1fr!important}}
 `}</style>
   );
 }
