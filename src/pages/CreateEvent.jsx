@@ -237,19 +237,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-function formatPrice(value) {
-  const number = Number(value);
 
-  if (!Number.isFinite(number) || number <= 0) {
-    return "Besplatno";
-  }
-
-  return new Intl.NumberFormat("sr-Latn-RS", {
-    style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
-  }).format(number);
-}
 
 function FormField({
   label,
@@ -328,6 +316,9 @@ export default function CreateEvent() {
   const [description, setDescription] = useState(() => searchParams.get("description") || "");
   const [location, setLocation] = useState(() => searchParams.get("location") || "");
   const [country, setCountry] = useState(() => searchParams.get("country") || "");
+  const [currency,setCurrency] = useState("EUR");
+  const [bookingMode,setBookingMode] = useState("on_request");
+  const [duration,setDuration] = useState("");
   const [price, setPrice] = useState(() => searchParams.get("price") || "");
   const [minParticipants, setMinParticipants] = useState(
     () => searchParams.get("min_participants") || ""
@@ -505,6 +496,8 @@ export default function CreateEvent() {
       return;
     }
 
+    if (bookingMode === "fixed" && (!startDate || !endDate || new Date(startDate) <= new Date())) { setError("Unesi budući početak i završetak fiksnog termina."); return; }
+    if (bookingMode === "on_request" && (!Number.isInteger(Number(duration)) || Number(duration)<1 || Number(duration)>2147483647)) { setError("Unesi trajanje u minutima."); return; }
     if (!Number.isFinite(Number(price || 0)) || Number(price || 0) < 0) {
       setError("Cena mora biti 0 ili pozitivan broj.");
       return;
@@ -570,10 +563,11 @@ export default function CreateEvent() {
             ).slice(0, 7),
             included_items: includedItems,
             price: Number(price || 0),
+            currency, booking_mode: bookingMode, duration_minutes: bookingMode === "on_request" ? Number(duration) : null,
             min_participants: minPeople,
             capacity: maxPeople,
-            start_date: startDate || null,
-            end_date: endDate || null,
+            start_date: startDate ? new Date(startDate).toISOString() : null,
+            end_date: endDate ? new Date(endDate).toISOString() : null,
             is_active: true,
           })
           .select("id")
@@ -709,7 +703,7 @@ export default function CreateEvent() {
 
                   <div>
                     <small>Cena</small>
-                    <strong>{formatPrice(price)}</strong>
+                    <strong>{Number(price || 0).toLocaleString("sr-RS")} {currency}</strong>
                   </div>
                 </article>
 
@@ -1086,6 +1080,10 @@ export default function CreateEvent() {
                 </div>
 
                 <div className="eventFieldsGrid">
+                  <label>Valuta <select value={currency} onChange={e=>setCurrency(e.target.value)}><option value="EUR">EUR – evro</option><option value="RSD">RSD – dinar</option></select></label>
+                  <label>Vrsta rezervacije <select value={bookingMode} onChange={e=>setBookingMode(e.target.value)}><option value="on_request">Termin po dogovoru</option><option value="fixed">Fiksni termin</option></select></label>
+                  {bookingMode === "on_request" && <FormField label="Trajanje (minuti)" type="number" min="1" step="1" value={duration} onChange={e=>setDuration(e.target.value)} required />}
+                  <p>{bookingMode === "fixed" ? "Početak i završetak su obavezni." : "Datumi početka i završetka označavaju opcioni period dostupnosti."}</p>
                   <FormField
                     label="Cena po osobi"
                     icon="euro"
@@ -1097,7 +1095,7 @@ export default function CreateEvent() {
                       setPrice(event.target.value)
                     }
                     placeholder="0"
-                    hint="Cena se čuva u evrima."
+                    hint={`Cena se čuva u ${currency}.`}
                   />
 
                   <FormField
