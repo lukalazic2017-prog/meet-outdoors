@@ -1,3 +1,4 @@
+import { Localized } from "../i18n";
 import React, {
   useCallback,
   useEffect,
@@ -215,7 +216,7 @@ export default function MyInterestedEvents() {
               to="/login"
               className="interestedStatePrimary"
             >
-              Prijavi se
+              <Localized text="Prijavi se" />
               <Icon name="arrowRight" size={16} />
             </Link>
           </div>
@@ -289,7 +290,7 @@ export default function MyInterestedEvents() {
               onClick={loadMyEvents}
             >
               <Icon name="refresh" size={16} />
-              Osveži
+              <Localized text="Osveži" />
             </button>
           </header>
 
@@ -308,7 +309,7 @@ export default function MyInterestedEvents() {
                 type="button"
                 onClick={loadMyEvents}
               >
-                Pokušaj ponovo
+                <Localized text="Pokušaj ponovo" />
               </button>
             </div>
           )}
