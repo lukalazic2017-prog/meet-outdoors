@@ -1,6 +1,6 @@
 const PLACEHOLDER_NAMES = new Set(["novi domaćin", "novi korisnik", "outdoor host", "host"]);
 
-const FEATURED_HOSTS = [
+export const FEATURED_HOSTS = [
   "recreoadventure",
   "olja_explores",
   "nataliarhdesign",

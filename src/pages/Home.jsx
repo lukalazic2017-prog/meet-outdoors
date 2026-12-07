@@ -1,10 +1,11 @@
 import { Localized, useLanguage } from "../i18n";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
 import CookieSettingsButton from "../components/CookieSettingsButton";
-import { featuredHomeHosts, hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
+import { hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
+import { loadHomePublicData } from "../utils/homePublicData";
 
 /* =========================================================
    ICONS
@@ -693,7 +694,7 @@ const categories = [
 
 
 const HOME_FALLBACK_COVER =
-  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=88";
+  "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=75";
 
 function formatHomeDate(value, language = "sr") {
   if (!value) return homeText(language, "Termin uskoro");
@@ -847,12 +848,13 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
 function useHomeLiveData(profile) {
   const userId = profile?.id || null;
   const role = profile?.role || null;
+  const showPublicDiscovery = role !== "host";
 
   const [platformStats, setPlatformStats] = useState({
-    users: 0,
-    hosts: 0,
-    events: 0,
-    stays: 0,
+    users: null,
+    hosts: null,
+    events: null,
+    stays: null,
   });
 
   const [notifications, setNotifications] = useState([]);
@@ -865,211 +867,61 @@ function useHomeLiveData(profile) {
     hosts: [],
     events: [],
     stays: [],
+    pending: { hosts: true, events: true, stays: true },
+    errors: {},
   });
 
   useEffect(() => {
-    let mounted = true;
+    if (!showPublicDiscovery) return;
+    const controller = new AbortController();
+    let timer;
+    let running = false;
+    let pending = false;
 
-    async function loadPlatformStats() {
-      try {
-        const { data: completeHosts, error: completeError } = await supabase.rpc("get_complete_host_ids");
-        if (completeError) throw completeError;
-        const hostIds = (completeHosts || []).map(row => row.host_id);
-        const [usersRes, hostsRes, eventsRes, staysRes] =
-          await Promise.all([
-            supabase
-              .from("profiles")
-              .select("id", { count: "exact", head: true }),
-            supabase
-              .from("profiles")
-              .select("id", { count: "exact", head: true })
-              .eq("role", "host")
-              .eq("account_status", "active"),
-            supabase
-              .from("events")
-              .select("id,host:profiles!events_host_id_fkey!inner(id)", { count: "exact", head: true })
-              .eq("is_active", true)
-              .eq("host.role", "host")
-              .eq("host.account_status", "active"),
-            supabase
-              .from("host_accommodations")
-              .select("id", { count: "exact", head: true })
-              .eq("is_active", true)
-              .in("host_id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"]),
-          ]);
-
-        const firstError =
-          usersRes.error ||
-          hostsRes.error ||
-          eventsRes.error ||
-          staysRes.error;
-
-        if (firstError) {
-          console.error(
-            "Greška pri učitavanju statistike početne strane:",
-            firstError
-          );
-          return;
-        }
-
-        if (!mounted) return;
-
-        setPlatformStats({
-          users: usersRes.count ?? 0,
-          hosts: hostsRes.count ?? 0,
-          events: eventsRes.count ?? 0,
-          stays: staysRes.count ?? 0,
-        });
-      } catch (error) {
-        console.error(
-          "Greška pri učitavanju statistike početne strane:",
-          error
-        );
+    async function refresh() {
+      if (controller.signal.aborted) return;
+      if (running) { pending = true; return; }
+      running = true;
+      await loadHomePublicData(supabase, {
+        signal: controller.signal,
+        onStat: (key, value) => setPlatformStats(current => ({ ...current, [key]: value })),
+        onDiscovery: (key, value) => setHomeDiscovery(current => ({
+          ...current, [key]: value, pending: { ...current.pending, [key]: false },
+          errors: { ...current.errors, [key]: false },
+        })),
+        onError: key => {
+          console.warn("Home section unavailable:", key);
+          if (["hosts", "events", "stays"].includes(key)) setHomeDiscovery(current => ({
+            ...current, pending: { ...current.pending, [key]: false },
+            errors: { ...current.errors, [key]: true },
+          }));
+        },
+      });
+      running = false;
+      if (pending) {
+        pending = false;
+        scheduleRefresh();
       }
     }
 
-    async function loadHomeDiscovery() {
-      try {
-        const { data: completeHosts, error: completeError } = await supabase.rpc("get_complete_host_ids");
-        if (completeError) throw completeError;
-        const hostIds = (completeHosts || []).map(row => row.host_id);
-        const [
-          hostsRes,
-          eventsRes,
-          staysRes,
-        ] = await Promise.all([
-          supabase
-            .from("profiles")
-            .select(`
-              id,
-              username,
-              full_name,
-              city,
-              country,
-              avatar_url,
-              cover_url,
-              is_verified,
-              created_at
-            `)
-            .eq("role", "host")
-            .neq("username", "meetoutdoors")
-            .eq("account_status", "active")
-            .not("full_name", "is", null)
-            .or("avatar_url.not.is.null,cover_url.not.is.null")
-            .order("created_at", { ascending: false }),
-
-          supabase
-            .from("events")
-            .select(`
-              id,
-              host_id,
-              title,
-              location,
-              country,
-              cover_url,
-              price,
-              currency,
-              capacity,
-              start_date,
-              created_at,
-              is_active,
-              host:profiles!events_host_id_fkey!inner(id)
-            `)
-            .eq("is_active", true)
-            .eq("host.role", "host")
-            .eq("host.account_status", "active")
-            .order("created_at", { ascending: false }),
-
-          supabase
-            .from("host_accommodations")
-            .select(`
-              id,
-              host_id,
-              title,
-              type,
-              location,
-              description,
-              max_guests,
-              price_per_night,
-              currency,
-              price_on_request,
-              cover_url,
-              created_at,
-              is_active
-            `)
-            .eq("is_active", true)
-            .in("host_id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"])
-            .order("created_at", { ascending: false })
-            .limit(8),
-
-        ]);
-
-        const discoveryError =
-          hostsRes.error ||
-          eventsRes.error ||
-          staysRes.error;
-
-        if (discoveryError) {
-          if (mounted) setHomeDiscovery({ hosts: [], events: [], stays: [] });
-          console.error(
-            "Greška pri učitavanju novog sadržaja za Home:",
-            discoveryError
-          );
-          return;
-        }
-
-        if (!mounted) return;
-
-        setHomeDiscovery({
-          hosts: featuredHomeHosts(hostsRes.data ?? []),
-          events: eventsRes.data ?? [],
-          stays: staysRes.data ?? [],
-        });
-      } catch (error) {
-        if (mounted) setHomeDiscovery({ hosts: [], events: [], stays: [] });
-        console.error(
-          "Greška pri učitavanju novog sadržaja za Home:",
-          error
-        );
-      }
+    function scheduleRefresh() {
+      clearTimeout(timer);
+      timer = setTimeout(refresh, 300);
     }
 
-    void loadPlatformStats();
-    void loadHomeDiscovery();
-
-    const channel = supabase
-      .channel("home-platform-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "profiles" },
-        () => {
-          void loadPlatformStats();
-          void loadHomeDiscovery();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "events" },
-        () => {
-          void loadPlatformStats();
-          void loadHomeDiscovery();
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "host_accommodations" },
-        () => {
-          void loadPlatformStats();
-          void loadHomeDiscovery();
-        }
-      )
+    void refresh();
+    const channel = supabase.channel("home-platform-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, scheduleRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "host_accommodations" }, scheduleRefresh)
       .subscribe();
 
     return () => {
-      mounted = false;
+      controller.abort();
+      clearTimeout(timer);
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [showPublicDiscovery]);
 
   useEffect(() => {
     let mounted = true;
@@ -1359,9 +1211,12 @@ function SectionHeader({ kicker, title, description, linkTo, linkLabel }) {
   );
 }
 
-function EventCards({ events = [] }) {
+function EventCards({ events = [], pending = false, unavailable = false }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
+  if (events.length === 0 && (pending || unavailable)) {
+    return <HomeDiscoveryStatus unavailable={unavailable} />;
+  }
   if (events.length === 0) {
     return (
       <div className="liveHomeEmpty">
@@ -1438,6 +1293,16 @@ function EventCards({ events = [] }) {
 }
 
 
+function HomeDiscoveryStatus({ unavailable }) {
+  const { language, t } = useLanguage();
+  const message = unavailable
+    ? language === "en" ? "This section could not be loaded. Please try again shortly."
+      : language === "de" ? "Dieser Bereich konnte nicht geladen werden. Bitte versuche es später erneut."
+      : "Sadržaj trenutno nije moguće učitati. Pokušaj ponovo malo kasnije."
+    : t("loading");
+  return <div className="liveHomeEmpty" role="status"><p>{message}</p></div>;
+}
+
 function HomeDiscoveryShowcase({ discovery }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
@@ -1468,7 +1333,9 @@ function HomeDiscoveryShowcase({ discovery }) {
           linkLabel={tr("Svi domaćini")}
         />
 
-        {hosts.length > 0 ? (
+        {!hosts.length && (discovery?.pending?.hosts || discovery?.errors?.hosts) ? (
+          <HomeDiscoveryStatus unavailable={discovery.errors.hosts} />
+        ) : hosts.length > 0 ? (
           <div className="homeHostGrid homeSwipeRow">
             {hosts.slice(0, 4).map((host) => {
               const hostLocation =
@@ -1547,7 +1414,9 @@ function HomeDiscoveryShowcase({ discovery }) {
           linkLabel={tr("Sav smeštaj")}
         />
 
-        {stays.length > 0 ? (
+        {!stays.length && (discovery?.pending?.stays || discovery?.errors?.stays) ? (
+          <HomeDiscoveryStatus unavailable={discovery.errors.stays} />
+        ) : stays.length > 0 ? (
           <div className="homePackageGrid homeSwipeRow">
             {stays.map((item) => {
               const stayPrice =
@@ -1617,23 +1486,61 @@ function GuestHome({ platformStats, discovery }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
   const [allowHeroVideo, setAllowHeroVideo] = useState(false);
+  const heroRef = useRef(null);
+  const videoRef = useRef(null);
   useEffect(() => {
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const wideScreen = window.matchMedia("(min-width: 900px)");
     const connection = navigator.connection;
-    const update = () => setAllowHeroVideo(!motion.matches && !connection?.saveData && !["slow-2g", "2g"].includes(connection?.effectiveType));
+    let timer;
+    let loaded = document.readyState === "complete";
+    const update = () => {
+      clearTimeout(timer);
+      const eligible = wideScreen.matches && !motion.matches && !connection?.saveData &&
+        !["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
+      if (!eligible) { setAllowHeroVideo(false); return; }
+      if (loaded) timer = setTimeout(() => setAllowHeroVideo(true), 1800);
+    };
+    const onLoad = () => { loaded = true; update(); };
     update();
+    window.addEventListener("load", onLoad, { once: true });
+    wideScreen.addEventListener?.("change", update);
     motion.addEventListener?.("change", update);
     connection?.addEventListener?.("change", update);
     return () => {
+      clearTimeout(timer);
+      window.removeEventListener("load", onLoad);
+      wideScreen.removeEventListener?.("change", update);
       motion.removeEventListener?.("change", update);
       connection?.removeEventListener?.("change", update);
     };
   }, []);
+  useEffect(() => {
+    if (!allowHeroVideo || !videoRef.current || !heroRef.current) return;
+    const video = videoRef.current;
+    let visible = true;
+    const sync = () => {
+      if (visible && !document.hidden) video.play().catch(() => {});
+      else video.pause();
+    };
+    const observer = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= 0.1;
+      sync();
+    }, { threshold: 0.1 }) : null;
+    observer?.observe(heroRef.current);
+    document.addEventListener("visibilitychange", sync);
+    sync();
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+      video.pause();
+    };
+  }, [allowHeroVideo]);
   return (
     <main className="home premiumGuest">
-      <section className="guestHero">
+      <section className="guestHero" ref={heroRef}>
         <div className="heroMedia guestHeroBackground" />
-        {allowHeroVideo && (<video className="premiumHeroVideo" autoPlay muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
+        {allowHeroVideo && (<video ref={videoRef} className="premiumHeroVideo" muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
           <source src="https://www.pexels.com/download/video/33916513/" type="video/mp4" />
         </video>)}
         <div className="heroOverlay" />
@@ -1680,19 +1587,19 @@ function GuestHome({ platformStats, discovery }) {
 
       <div className="premiumProof pageContainer">            <div className="guestProof liveProof">
               <div>
-                <strong>{platformStats.users}</strong>
+                <strong>{platformStats.users ?? "—"}</strong>
                 <span>{tr("registrovanih ljudi")}</span>
               </div>
               <div>
-                <strong>{platformStats.hosts}</strong>
+                <strong>{platformStats.hosts ?? "—"}</strong>
                 <span>{tr("registrovanih domaćina")}</span>
               </div>
               <div>
-                <strong>{platformStats.events}</strong>
+                <strong>{platformStats.events ?? "—"}</strong>
                 <span>{tr("aktivnih avantura")}</span>
               </div>
               <div>
-                <strong>{platformStats.stays}</strong>
+                <strong>{platformStats.stays ?? "—"}</strong>
                 <span>{tr("aktivnih smeštaja")}</span>
               </div>
             </div></div>
@@ -1705,7 +1612,7 @@ function GuestHome({ platformStats, discovery }) {
           linkLabel={tr("Pogledaj sve")}
         />
 
-        <EventCards events={discovery.events} />
+        <EventCards events={discovery.events} pending={discovery.pending?.events} unavailable={discovery.errors?.events} />
       </section>
 
       <section className="premiumManifesto pageContainer"><span>{tr("02 / VAN UOBIČAJENIH PUTEVA")}</span><h2>{tr("Ne moraš daleko.")}<br/><em>{tr("Samo kreni.")}</em></h2><div><p>{tr("Od planinskih staza do mirnih jutara kraj reke. Pronađi ljude koji poznaju prirodu i mesta koja ćeš pamtiti.")}</p><Link to="/hosts">{tr("Upoznaj domaćine")} <Icon name="arrowRight" size={18}/></Link></div></section>
@@ -1752,7 +1659,7 @@ function GuestHome({ platformStats, discovery }) {
 
         <div className="roleGrid">
           <article className="roleCard userRole">
-            <div className="roleImage roleUserImage" />
+            <img className="roleImage roleUserImage" src="https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=900&q=75" loading="lazy" decoding="async" alt="" />
             <div className="roleGradient" />
 
             <div className="roleContent">
@@ -1770,7 +1677,7 @@ function GuestHome({ platformStats, discovery }) {
           </article>
 
           <article className="roleCard hostRole">
-            <div className="roleImage roleHostImage" />
+            <img className="roleImage roleHostImage" src="https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=900&q=75" loading="lazy" decoding="async" alt="" />
             <div className="roleGradient" />
 
             <div className="roleContent">
@@ -1790,7 +1697,7 @@ function GuestHome({ platformStats, discovery }) {
       </section>
 
       <section className="guestFinal">
-        <div className="guestFinalBackground" />
+        <img className="guestFinalBackground" src="https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=1200&q=75" loading="lazy" decoding="async" alt="" />
         <div className="guestFinalOverlay" />
 
         <div className="guestFinalContent">
@@ -1920,7 +1827,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
           linkLabel={tr("Sve avanture")}
         />
 
-        <EventCards events={discovery.events} />
+        <EventCards events={discovery.events} pending={discovery.pending?.events} unavailable={discovery.errors?.events} />
       </section>
 
       <HomeDiscoveryShowcase discovery={discovery} />
@@ -2490,7 +2397,6 @@ export default function Home() {
 function HomeStyles() {
   return (
     <style>{`
-      @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap");
 
       * {
         box-sizing: border-box;
@@ -2650,7 +2556,13 @@ function HomeStyles() {
 
       .guestHeroBackground {
         background-image:
-          url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=2200&q=92");
+          url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=75");
+      }
+
+      @media(max-width: 899px) {
+        .guestHeroBackground {
+          background-image: url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=950&q=72");
+        }
       }
 
       .heroOverlay {
@@ -3216,15 +3128,9 @@ function HomeStyles() {
         transform: scale(1.05);
       }
 
-      .roleUserImage {
-        background-image:
-          url("https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=1400&q=88");
-      }
+      .roleUserImage { object-fit: cover; width: 100%; height: 100%; }
 
-      .roleHostImage {
-        background-image:
-          url("https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=1400&q=88");
-      }
+      .roleHostImage { object-fit: cover; width: 100%; height: 100%; }
 
       .roleGradient {
         background:
@@ -3292,9 +3198,7 @@ function HomeStyles() {
 
       .guestFinalBackground {
         z-index: -2;
-        background:
-          url("https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=2200&q=90")
-          center / cover;
+        width: 100%; height: 100%; object-fit: cover;
       }
 
       .guestFinalOverlay {
@@ -3884,7 +3788,7 @@ function HomeStyles() {
       .userSearchImage {
         z-index: -2;
         background:
-          url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1900&q=92")
+          url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1400&q=75")
           center / cover;
       }
 
@@ -4090,7 +3994,7 @@ function HomeStyles() {
       .userSidePromoImage {
         z-index: -2;
         background:
-          url("https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=1300&q=90")
+          url("https://images.unsplash.com/photo-1500534314209-a25ddb2bd429?auto=format&fit=crop&w=900&q=75")
           center / cover;
       }
 
@@ -4161,7 +4065,7 @@ function HomeStyles() {
       .hostOverviewImage {
         z-index: -2;
         background:
-          url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1800&q=92")
+          url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1400&q=75")
           center / cover;
       }
 
@@ -4536,7 +4440,7 @@ function HomeStyles() {
       .hostMotivationImage {
         z-index: -2;
         background:
-          url("https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=1900&q=90")
+          url("https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=1400&q=75")
           center / cover;
       }
 
@@ -4813,11 +4717,11 @@ function HomeStyles() {
       }
 
       .hostCreationCard.eventCreation::before {
-        background-image: url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1200&q=88");
+        background-image: url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=900&q=75");
       }
 
       .hostCreationCard.packageCreation::before {
-        background-image: url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=88");
+        background-image: url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=900&q=75");
       }
 
       .hostCreationCard:hover {
