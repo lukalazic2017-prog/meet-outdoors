@@ -341,6 +341,14 @@ export default function Hosts() {
     setError("");
 
     try {
+      const { data: completeHosts, error: completionError } = await supabase.rpc("get_complete_host_ids");
+      if (completionError) throw completionError;
+      const hostIds = (completeHosts || []).map((row) => row.host_id);
+      if (!hostIds.length) {
+        setHosts([]);
+        return;
+      }
+
       const [
         hostsResult,
         eventsResult,
@@ -351,6 +359,8 @@ export default function Hosts() {
           .from("profiles")
           .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,created_at,is_verified")
           .eq("role", "host")
+          .eq("account_status", "active")
+          .in("id", hostIds)
           .order("created_at", { ascending: false }),
 
         supabase

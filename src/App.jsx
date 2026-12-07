@@ -136,6 +136,7 @@ function AppRoutes() {
   // za uređivanje. Postojeći admin tok ostaje dostupan administratorima.
   const hostCompletionExempt =
     location.pathname === "/edit-profile" ||
+    (profile?.role === "host" && location.pathname === "/notifications") ||
     location.pathname === "/blocked" ||
     location.pathname === "/delete-account" ||
     location.pathname === "/reset-password" ||

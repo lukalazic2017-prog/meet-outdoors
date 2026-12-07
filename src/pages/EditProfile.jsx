@@ -5,7 +5,7 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { uploadProfileFile } from "../utils/profileUpload";
@@ -1084,6 +1084,7 @@ export default function EditProfile() {
                 <strong style={{ display: "block", fontSize: 17, marginBottom: 8 }}>Vaš profil još nije kompletiran</strong>
                 <p style={{ margin: "0 0 8px" }}>Želimo da našim korisnicima preporučujemo pouzdane i kvalitetno predstavljene domaćine. Dok ne popunite sve obavezne podatke, vaš profil neće biti preporučen na početnoj stranici MeetOutdoors platforme.</p>
                 <p style={{ margin: 0 }}>Nakon kompletiranja profila, automatski stičete mogućnost prikazivanja među preporučenim domaćinima.</p>
+                <Link to="/notifications" style={{ display: "inline-block", marginTop: 12, color: "#233d32", fontWeight: 700, textDecoration: "underline" }}><Localized text="Obaveštenja" /></Link>
               </div>
             )}
 

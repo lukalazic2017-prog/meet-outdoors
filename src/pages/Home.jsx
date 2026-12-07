@@ -243,9 +243,9 @@ const homeMessages = {
     "registered members",
     "registrierte Mitglieder"
   ],
-  "aktivnih domaćina": [
-    "active hosts",
-    "aktive Gastgeber"
+  "registrovanih domaćina": [
+    "registered hosts",
+    "registrierte Gastgeber"
   ],
   "aktivnih avantura": [
     "active adventures",
@@ -727,6 +727,7 @@ function formatHomePrice(value, currency = "EUR", language = "sr") {
 }
 
 function notificationTarget(notification) {
+  if (notification?.type === "host_profile_completion") return "/edit-profile";
   if (notification?.event_id) return `/event/${notification.event_id}`;
   if (notification?.package_id) return `/package/${notification.package_id}`;
   return "/notifications";
@@ -820,8 +821,8 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
                     <small>{isBookingNotification(notification) ? tr("Rezervacija") : tr("Obaveštenje")}</small>
                     <span>{relativeTime(notification.created_at, language)}</span>
                   </div>
-                  <strong>{notification.title || tr("Novo obaveštenje")}</strong>
-                  <p>{notification.message || tr("Imaš novu aktivnost na MeetOutdoors nalogu.")}</p>
+                  <strong>{notification.type === "host_profile_completion" ? <Localized text="Dopuni profil domaćina" /> : notification.title || tr("Novo obaveštenje")}</strong>
+                  <p>{notification.type === "host_profile_completion" ? <Localized text="Dopuni obavezne podatke kako bi tvoj profil mogao da bude prikazan korisnicima MeetOutdoorsa." /> : notification.message || tr("Imaš novu aktivnost na MeetOutdoors nalogu.")}</p>
                 </div>
 
                 {unread && <span className="homeUnreadDot" />}
@@ -882,8 +883,7 @@ function useHomeLiveData(profile) {
               .from("profiles")
               .select("id", { count: "exact", head: true })
               .eq("role", "host")
-            .in("id", hostIds)
-              .in("id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"]),
+              .eq("account_status", "active"),
             supabase
               .from("events")
               .select("id", { count: "exact", head: true })
@@ -1683,7 +1683,7 @@ function GuestHome({ platformStats, discovery }) {
               </div>
               <div>
                 <strong>{platformStats.hosts}</strong>
-                <span>{tr("aktivnih domaćina")}</span>
+                <span>{tr("registrovanih domaćina")}</span>
               </div>
               <div>
                 <strong>{platformStats.events}</strong>

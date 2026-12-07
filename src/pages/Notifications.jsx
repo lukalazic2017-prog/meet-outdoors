@@ -204,6 +204,7 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  if (notification.type === "host_profile_completion") return { icon: "user", label: "Profil domaćina", tone: "gold", actionLabel: "Dopuni profil", priority: "action" };
   if (notification.type === "package_review_reply") return {icon:"star",label:"Odgovor domaćina",tone:"gold",actionLabel:"Pogledaj odgovor",priority:"info"};
   if (notification.type === "new_package_review") return {icon:"star",label:"Nova recenzija",tone:"gold",actionLabel:"Moje recenzije",priority:"action"};
 
@@ -403,7 +404,8 @@ function NotificationCard({
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type === "package_review_reply" && notification.booking_id
+  notification.type === "host_profile_completion" ? "/edit-profile"
+    : notification.type === "package_review_reply" && notification.booking_id
     ? `/my-bookings#booking-${notification.booking_id}`
     : notification.type === "new_package_review" && profile?.role === "host" && profile?.username
     ? `/h/${encodeURIComponent(profile.username)}?section=reviews#host-reviews`
@@ -457,7 +459,7 @@ function NotificationCard({
       <div className="notificationBody">
         <div className="notificationMeta">
           <div className="metaLeft">
-            <span>{meta.label}</span>
+            <span>{notification.type === "host_profile_completion" ? <Localized text={meta.label} /> : meta.label}</span>
             {meta.priority === "action" && (
               <b className="priorityBadge action">Akcija</b>
             )}
@@ -474,11 +476,11 @@ function NotificationCard({
         </div>
 
         <h3>
-          {notification.title || "Novo obaveštenje"}
+          {notification.type === "host_profile_completion" ? <Localized text="Dopuni profil domaćina" /> : notification.title || "Novo obaveštenje"}
         </h3>
 
         <p>
-          {notification.message ||
+          {notification.type === "host_profile_completion" ? <Localized text="Dopuni obavezne podatke kako bi tvoj profil mogao da bude prikazan korisnicima MeetOutdoorsa." /> : notification.message ||
             "Imaš novu aktivnost na svom MeetOutdoors nalogu."}
         </p>
 
@@ -494,7 +496,7 @@ function NotificationCard({
 
             {target && (
               <span className="detailAction">
-                {meta.actionLabel || "Pogledaj detalje"}
+                {notification.type === "host_profile_completion" ? <Localized text="Dopuni profil" /> : meta.actionLabel || "Pogledaj detalje"}
                 <Icon name="arrowRight" size={15} />
               </span>
             )}
@@ -563,6 +565,7 @@ export default function Notifications() {
   const {
     profile,
     loading: authLoading,
+    needsProfileCompletion,
   } = useAuth();
 
   const [notifications, setNotifications] =
@@ -877,6 +880,7 @@ export default function Notifications() {
     return {
       personal: notifications.filter(
         (notification) =>
+          notification.type === "host_profile_completion" ||
           notification.type === "event_application_confirmed" ||
           notification.type === "event_application_rejected" ||
           notification.type === "adventure_offer" ||
@@ -900,6 +904,7 @@ export default function Notifications() {
     if (filter === "personal") {
       return notifications.filter(
         (notification) =>
+          notification.type === "host_profile_completion" ||
           notification.type === "event_application_confirmed" ||
           notification.type === "event_application_rejected" ||
           notification.type === "adventure_offer" ||
@@ -988,6 +993,11 @@ export default function Notifications() {
             <div><span className="ntEyebrow">MEETOUTDOORS</span><h1><Localized text="Obaveštenja" /></h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
             <button type="button" className="ntRefresh" onClick={loadNotifications} aria-label="Osveži obaveštenja"><Icon name="refresh" size={19}/></button>
           </header>
+          {profile?.role === "host" && needsProfileCompletion && (
+            <Link to="/edit-profile" style={{ color: "#233d32", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+              <Localized text="Dopuni profil" /><Icon name="arrowRight" size={16} />
+            </Link>
+          )}
           {profile?.id && <PushSettings key={profile.id} userId={profile.id} />}
           <div className="ntOverview">
             <div><strong>{unreadCount}</strong><span>Nepročitano</span></div>

@@ -35,6 +35,10 @@ export function useLanguage() {
 }
 
 export const literalMessages = {
+  "Dopuni profil domaćina": ["Complete your host profile","Vervollständige dein Gastgeberprofil"],
+  "Dopuni obavezne podatke kako bi tvoj profil mogao da bude prikazan korisnicima MeetOutdoorsa.": ["Complete the required information so your profile can be displayed to MeetOutdoors users.","Ergänze die Pflichtangaben, damit dein Profil den MeetOutdoors-Nutzern angezeigt werden kann."],
+  "Dopuni profil": ["Complete profile","Profil vervollständigen"],
+  "Profil domaćina": ["Host profile","Gastgeberprofil"],
   "Početna": [
     "Home",
     "Startseite"
