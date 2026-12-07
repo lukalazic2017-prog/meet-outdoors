@@ -61,3 +61,20 @@ test("a mismatched profile never becomes an authorized account", async () => {
   await screen.findByText(/"loading":false,"error":true/);
   expect(screen.queryByText(/"profile":"wrong-account"/)).toBeNull();
 });
+
+test("pending invitations load only the signed-in owner's draft", async () => {
+  const draft={id:"pending-invitation",email:"host@example.invalid",profile:{full_name:"Host"},listings:[]};
+  supabase.rpc.mockImplementation(name=>name==="get_my_profile"?{single:()=>response({...profile,onboarding_required:true})}:response(name==="get_my_host_invitation"?draft:false));
+  function PendingProbe(){
+    const auth=useAuth();
+    return <div>{JSON.stringify({loading:auth.loading,pending:auth.profile?.hostInvitation?.id,access:auth.hasAccess})}</div>;
+  }
+  render(<AuthProvider><PendingProbe/></AuthProvider>);
+  await screen.findByText('{"loading":false,"pending":"pending-invitation","access":false}');
+});
+
+test("profile completion alone does not grant access without legal consent", async () => {
+  function AccessProbe(){const auth=useAuth();return <div>{JSON.stringify({loading:auth.loading,access:auth.hasAccess})}</div>;}
+  render(<AuthProvider><AccessProbe/></AuthProvider>);
+  await screen.findByText('{"loading":false,"access":false}');
+});

@@ -64,6 +64,8 @@ const HostBookings = lazy(() => import("./pages/HostBookings"));
 function LegacyBookingRedirect(){const location=useLocation();return <Navigate replace to={{pathname:"/host-bookings",search:location.search,hash:location.hash}} />;}
 const ExploreMap = lazy(() => import("./pages/ExploreMap"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
+const HostInvitations = lazy(() => import("./pages/HostInvitations"));
+const ActivateHost = lazy(() => import("./pages/ActivateHost"));
 const AdminExplore = lazy(() => import("./pages/AdminExplore"));
 const Agent = lazy(() => import("./pages/Agent"));
 
@@ -124,9 +126,9 @@ function AppRoutes() {
 
   const isAdminLogin = location.pathname === "/admin-login";
   const isAdminArea = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
-  const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion || location.pathname === "/reset-password";
+  const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion || ["/reset-password","/activate-host"].includes(location.pathname);
 
-  const publicAccountRoute = ["/reset-password", "/terms", "/privacy", "/host-terms", "/safety", "/cookies", "/delete-account", "/terms-of-service", "/privacy-policy"].includes(location.pathname);
+  const publicAccountRoute = ["/activate-host", "/reset-password", "/terms", "/privacy", "/host-terms", "/safety", "/cookies", "/delete-account", "/terms-of-service", "/privacy-policy"].includes(location.pathname);
   if (!loading && authError && !publicAccountRoute) return <RouteNotice error />;
 
   if (
@@ -139,13 +141,13 @@ function AppRoutes() {
   }
 
   if (!loading && profile?.onboarding_required && !isBanned && !isSuspended &&
-      !publicAccountRoute && !["/signup", "/blocked"].includes(location.pathname)) {
-    return <Navigate to="/signup" replace />;
+      !publicAccountRoute && (profile.hostInvitation || !["/signup", "/blocked"].includes(location.pathname))) {
+    return <Navigate to={profile.hostInvitation?"/activate-host":"/signup"} replace />;
   }
 
   if (!loading && profile && !profile.onboarding_required && !isBanned && !isSuspended &&
       (!profile.terms_accepted || !profile.privacy_accepted || !profile.legal_consent_at || (profile.role==="host" && (!profile.host_terms_accepted || !profile.safety_rules_accepted))) &&
-      !["/terms","/privacy","/host-terms","/safety","/cookies","/delete-account","/reset-password"].includes(location.pathname)) {
+      !publicAccountRoute) {
     return <LegalConsentGate profile={profile}/>;
   }
 
@@ -157,8 +159,8 @@ function AppRoutes() {
     (profile?.role === "host" && location.pathname === "/notifications") ||
     location.pathname === "/blocked" ||
     location.pathname === "/delete-account" ||
-    location.pathname === "/reset-password" ||
-    ["/terms", "/privacy", "/host-terms", "/safety", "/cookies"].includes(location.pathname) ||
+    ["/reset-password","/activate-host"].includes(location.pathname) ||
+    publicAccountRoute ||
     isAdminLogin ||
     (isAdmin && isAdminArea);
 
@@ -406,6 +408,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/signup" element={<Signup />} />
+        <Route path="/activate-host" element={<ActivateHost />} />
         <Route path="/register" element={<Navigate to="/signup" replace />} />
         <Route path="/login" element={<Login />} />
         <Route path="/admin-login" element={<AdminLogin />} />
@@ -463,6 +466,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/mesta/:slug" element={<PlaceDetails />} />
         <Route path="/explore/:id" element={<PlaceDetails />} />
         <Route path="/admin/explore" element={<AdminExplore />} />
+        <Route path="/admin/host-invitations" element={<HostInvitations />} />
         <Route path="*" element={<RouteNotice />} />
       </Routes>
       </Suspense>

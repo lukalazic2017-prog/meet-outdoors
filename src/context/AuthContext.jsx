@@ -90,6 +90,13 @@ export function AuthProvider({ children }) {
       }
 
       if (!active()) return;
+      // A pending admin invitation is private and fetched only for its owner.
+      if (resolvedProfile.onboarding_required) {
+        const {data: invitation,error: invitationError}=await supabase.rpc("get_my_host_invitation");
+        if (!active()) return;
+        if (invitationError) throw invitationError;
+        resolvedProfile={...resolvedProfile,hostInvitation:invitation||null};
+      }
       const { data: complete, error: completionError } = await supabase.rpc("is_my_profile_complete");
       if (completionError) throw completionError;
       if (!active()) return;
@@ -169,7 +176,9 @@ export function AuthProvider({ children }) {
     !loading && !authError &&
     !!user &&
     !!profile &&
-    accountStatus === "active" && !profile.onboarding_required && !needsProfileCompletion;
+    accountStatus === "active" && !profile.onboarding_required && !needsProfileCompletion &&
+    profile.terms_accepted === true && profile.privacy_accepted === true && !!profile.legal_consent_at &&
+    (profile.role !== "host" || (profile.host_terms_accepted === true && profile.safety_rules_accepted === true));
 
 
   return (
