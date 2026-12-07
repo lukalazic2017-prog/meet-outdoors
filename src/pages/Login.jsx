@@ -200,6 +200,11 @@ export default function Login() {
         return;
       }
 
+      if (typeof location.state?.bookingReturn==="string" && /^\/event\/\d+$/.test(location.state.bookingReturn)) {
+        navigate(location.state.bookingReturn,{replace:true});
+        return;
+      }
+
       if (typeof location.state?.requestLocation === "string" && location.state.requestLocation) {
         navigate(`/create-request?location=${encodeURIComponent(location.state.requestLocation)}`, { replace: true });
         return;

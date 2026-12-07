@@ -1,4 +1,4 @@
-import { AdminIssuerSetup } from "../components/BillingPanel";
+import { AdminIssuerSetup, AdminBookingReadiness } from "../components/BillingPanel";
 import InvoiceDocument from "../components/InvoiceDocument";
 import { Localized } from "../i18n";
 import React, {
@@ -2519,6 +2519,7 @@ export default function AdminExplore() {
               </div>
             )}
 
+            {activeTab === "hosts" && <AdminBookingReadiness />}
             {activeTab === "hosts" && (
               <div className="adminEntityGrid">
                 {filteredProfiles.filter((item) => item.role === "host").length === 0 ? (

@@ -1381,7 +1381,7 @@ export default function HostDashboard() {
 
 
 
-        <HostBillingSetup />
+        <HostBillingSetup username={profile?.username} />
         <HostFinanceSummary />
         <HostInvoiceList />
         <section className="hdMainGrid">
@@ -1504,7 +1504,7 @@ export default function HostDashboard() {
 
                         detailsUrl={`/event/${event.id}`}
 
-                        editUrl={`/event/${event.id}/edit`}
+                        editUrl={`/edit-event/${event.id}`}
 
                         status={event.is_active !== false}
 

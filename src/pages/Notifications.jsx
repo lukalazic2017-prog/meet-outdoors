@@ -204,6 +204,7 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  if (notification.type === "host_booking_setup") return { icon: "user", label: "Podešavanje rezervacija", tone: "gold", actionLabel: "Otvori poslovni panel", priority: "action" };
   if (notification.type === "host_profile_completion") return { icon: "user", label: "Profil domaćina", tone: "gold", actionLabel: "Dopuni profil", priority: "action" };
   if (notification.type === "package_review_reply") return {icon:"star",label:"Odgovor domaćina",tone:"gold",actionLabel:"Pogledaj odgovor",priority:"info"};
   if (notification.type === "new_package_review") return {icon:"star",label:"Nova recenzija",tone:"gold",actionLabel:"Moje recenzije",priority:"action"};
@@ -406,6 +407,7 @@ function NotificationCard({
   const target =
   notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
     : notification.booking_id && notification.type?.startsWith("booking_") ? ((notification.type==="booking_request" || (profile?.role==="host" && !["booking_approved","booking_rejected","booking_expired"].includes(notification.type)))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id
+    : notification.type === "host_booking_setup" ? "/dashboard#booking-setup"
     : notification.type === "host_profile_completion" ? "/edit-profile"
     : notification.type === "package_review_reply" && notification.booking_id
     ? `/my-bookings#booking-${notification.booking_id}`
@@ -882,6 +884,7 @@ export default function Notifications() {
     return {
       personal: notifications.filter(
         (notification) =>
+          notification.type === "host_booking_setup" ||
           notification.type === "host_profile_completion" ||
           notification.type === "event_application_confirmed" ||
           notification.type === "event_application_rejected" ||
@@ -906,6 +909,7 @@ export default function Notifications() {
     if (filter === "personal") {
       return notifications.filter(
         (notification) =>
+          notification.type === "host_booking_setup" ||
           notification.type === "host_profile_completion" ||
           notification.type === "event_application_confirmed" ||
           notification.type === "event_application_rejected" ||

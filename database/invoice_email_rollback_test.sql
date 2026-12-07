@@ -17,6 +17,10 @@ BEGIN
  IF has_column_privilege('authenticated','public.bookings','email','SELECT') OR has_column_privilege('authenticated','public.bookings','phone','SELECT') OR has_column_privilege('anon','public.bookings','email','SELECT') THEN RAISE EXCEPTION 'Contact privacy failure'; END IF;
  BEGIN
   PERFORM set_config('request.jwt.claim.sub',h::text,true);
+  PERFORM public.accept_my_legal_terms(true,true,true,true);
+  PERFORM set_config('request.jwt.claim.sub',g::text,true);
+  PERFORM public.accept_my_legal_terms(true,true,false,false);
+  PERFORM set_config('request.jwt.claim.sub',h::text,true);
   PERFORM public.accept_host_commercial_terms('2026-12-07-v1');
   PERFORM public.save_my_host_billing('{"legal_name":"TEST ONLY","country":"RS","address":"TEST ONLY","tax_id":"TEST"}');
   PERFORM public.admin_save_invoice_issuer('EUR','{"legal_name":"TEST ONLY","country":"RS","address":"TEST ONLY","tax_id":"TEST","bank_name":"TEST","bank_account":"TEST"}');

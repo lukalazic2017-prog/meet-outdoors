@@ -727,6 +727,7 @@ function formatHomePrice(value, currency = "EUR", language = "sr") {
 function notificationTarget(notification,hostMode) {
   if(notification?.type?.startsWith("invoice_") || notification?.type==="booking_commission")return "/dashboard";
   if(notification?.booking_id && notification?.type?.startsWith("booking_")) return (notification.type==="booking_request" || (hostMode && !["booking_approved","booking_rejected","booking_expired"].includes(notification.type))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id;
+  if (notification?.type === "host_booking_setup") return "/dashboard#booking-setup";
   if (notification?.type === "host_profile_completion") return "/edit-profile";
   if (notification?.event_id) return `/event/${notification.event_id}`;
   if (notification?.package_id) return `/package/${notification.package_id}`;

@@ -13,66 +13,68 @@ import ShareSheet from "../components/ShareSheet";
 import SeoHead from "../seo/SeoHead";
 
 
-function EventBooking({eventId, profile}) {
-  const [details,setDetails]=useState(null);
+function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
+  const {details,loading,error:loadError}=bookingDetails;
   const [start,setStart]=useState("");
   const [guests,setGuests]=useState(1);
   const [availability,setAvailability]=useState(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const [done,setDone]=useState(false);
+  const [checking,setChecking]=useState(false);
   useEffect(()=>{
     let active=true;
-    setDetails(null); setAvailability(null); setDone(false); setMessage("");
-    supabase.rpc("get_event_booking_details",{p_event_id:eventId}).then(({data,error})=>{
-      if(active){setDetails(data?.[0] || null); if(error)setMessage(error.message);}
-    });
-    return ()=>{active=false;};
-  },[eventId]);
-  useEffect(()=>{
-    let active=true;
-    setAvailability(null);
+    setAvailability(null);setMessage("");setChecking(false);
     if(!details?.booking_enabled || (details.booking_mode==="on_request" && !start)) return;
     const date=details.booking_mode==="on_request"?new Date(start):null;
     if(date && !Number.isFinite(date.getTime())) return;
+    setChecking(true);
     supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString() || null}).then(({data,error})=>{
-      if(active){setAvailability(data?.[0] || null);setMessage(error?error.message:!data?.length?"Termin nije dostupan.":"");}
+      if(active){setAvailability(data?.[0] || null);setMessage(error?error.message:!data?.length?"Termin nije dostupan. Izaberi drugi termin.":"");setChecking(false);}
     });
     return ()=>{active=false;};
   },[eventId,details,start]);
+  const total=Math.round((Number(details?.price||0)*guests+Number.EPSILON)*100)/100;
+  const canSubmit=!busy&&!checking&&!done&&!!profile?.id&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
   async function submit(e){
     e.preventDefault();
-    if(busy || done || !profile?.id || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity)return;
+    if(!canSubmit)return;
     setBusy(true);setMessage("");
     try{
       const {data:{user},error:authError}=await supabase.auth.getUser();
       if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
-      const {data:contacts,error:contactError}=await supabase.rpc("get_my_private_contacts");
-      if(contactError)throw contactError;
-      const phone=(Array.isArray(contacts)?contacts[0]:contacts)?.phone;
       const names=(profile.full_name || "").trim().split(/\s+/);
-      if(!phone || names.length<2)throw new Error("Dopuni ime, prezime i telefon na profilu.");
-      const {error}=await supabase.rpc("create_package_booking",{
-        target_package_id:details.package_id,booking_first_name:names[0],booking_last_name:names.slice(1).join(" "),booking_email:user.email,booking_phone:phone,booking_guests:guests,booking_note:null,booking_start_at:availability.scheduled_start_at
+      if(names.length<2)throw new Error("Dopuni ime i prezime na profilu.");
+      const {error}=await supabase.rpc("create_confirmed_booking",{
+        p_package_id:details.package_id,p_first_name:names[0],p_last_name:names.slice(1).join(" "),p_email:user.email,
+        p_guests:guests,p_quantity:1,p_start_at:availability.scheduled_start_at,p_end_at:availability.scheduled_end_at,
+        p_expected_total:total,p_expected_currency:details.currency,p_note:null
       });
-      if(error)throw error;
+      if(error){if(error.code==="PT409"){setAvailability(null);}throw error;}
       setDone(true);
     }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
   }
   return <section id="event-booking" className="eventPanel" style={{scrollMarginTop:110}}>
     <span className="eventPanelKicker">REZERVACIJA</span>
-    <h2>Rezerviši avanturu</h2>
-    {details && <h3>{Number(details.price).toLocaleString("sr-RS")} {details.currency} / osoba</h3>}
-    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno. Domaćin treba da kompletira profil, prihvati komercijalne uslove i definiše termin ili trajanje avanture.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings"><Localized text="Moje rezervacije" /></Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
-      {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme vašeg uređaja)<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+    <h2>{details?.booking_enabled?"Rezerviši avanturu":"Dostupnost rezervacije"}</h2>
+    {done?<p role="status">Zahtev je poslat. Čeka se potvrda domaćina. <Link to="/my-bookings">Moje rezervacije</Link></p>
+    :loading?<p role="status">Proveravamo dostupnost rezervacije…</p>
+    :loadError?<div role="alert"><p>Nismo uspeli da proverimo dostupnost. Pokušaj ponovo.</p><button type="button" onClick={onRefresh}>Proveri ponovo</button></div>
+    :!details?.booking_enabled?<p>Ova avantura je objavljena, ali rezervacije još nisu otvorene. Vrati se kasnije i proveri dostupnost.</p>
+    :<form onSubmit={submit} style={{display:"grid",gap:12}}>
+      <h3>{Number(details.price).toLocaleString("sr-RS")} {details.currency} / osoba</h3>
+      <fieldset disabled={busy} style={{display:"grid",gap:12,border:0,padding:0,minWidth:0}}>
+      {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>{setAvailability(null);setStart(e.target.value);}} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+      {checking&&<p role="status">Proveravamo slobodna mesta…</p>}
       {availability && <p>Slobodno mesta: {availability.available_capacity} · Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</p>}
-      <label>Broj učesnika<input style={{display:"block",width:"100%",padding:10}} type="number" min="1" max={availability?.available_capacity || details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
+      <label>Broj učesnika<input style={{display:"block",width:"100%",padding:10}} type="number" min="1" max={availability?.available_capacity ?? details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
-      <strong>Ukupno: {(Number(details.price)*guests).toLocaleString("sr-RS")} {details.currency}</strong>
+      <strong>Ukupno: {total.toLocaleString("sr-RS")} {details.currency}</strong>
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
-      {profile?.id?<button className="eventJoinButton" disabled={busy || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity}>{busy?"Slanje…":"Pošalji zahtev"}</button>:<Link to="/login">Prijavi se za rezervaciju</Link>}
+      {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":"Pošalji zahtev"}</button>:<Link to="/login" state={{bookingReturn:"/event/"+eventId}}>Prijavi se za rezervaciju</Link>}
+      </fieldset>
     </form>}
-    {message && <p role="alert">{message}</p>}
+    {message && <div role="alert"><p>{message}</p><button type="button" disabled={busy} onClick={onRefresh}>Osveži ponudu i proveri termin</button></div>}
   </section>;
 }
 
@@ -271,6 +273,18 @@ export default function EventDetails() {
   const [event, setEvent] = useState(null);
   const [host, setHost] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [bookingDetails,setBookingDetails]=useState({details:null,loading:true,error:null});
+  const [bookingRefresh,setBookingRefresh]=useState(0);
+  const refreshBooking=useCallback(()=>setBookingRefresh(n=>n+1),[]);
+  useEffect(()=>{
+    let active=true;setBookingDetails({details:null,loading:true,error:null});
+    supabase.rpc("get_event_booking_details",{p_event_id:id}).then(({data,error})=>{
+      if(active)setBookingDetails({details:data?.[0]||null,loading:false,error});
+    });
+    return ()=>{active=false;};
+  },[id,bookingRefresh]);
+  const bookingActionLabel=bookingDetails.loading?"Provera dostupnosti…":bookingDetails.details?.booking_enabled?"Rezerviši avanturu":"Status rezervisanja";
+
 
   const [comments, setComments] = useState([]);
   const [commentBody, setCommentBody] = useState("");
@@ -924,10 +938,10 @@ export default function EventDetails() {
                   type="button"
                   className="eventJoinButton"
                   onClick={() => document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"})}
-                  disabled={!host}
+                  disabled={!host || bookingDetails.loading}
                 >
                   <Icon name="phone" size={18} />
-                  Rezerviši avanturu
+                  {bookingActionLabel}
                 </button>
               )}
 
@@ -1120,7 +1134,8 @@ export default function EventDetails() {
             </div>
 
             <aside className="eventSidebar">
-              {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile}/>}
+              {isHost && <section className="eventPanel"><h2>Podešavanje rezervacija</h2><p>{bookingDetails.details?.booking_enabled?"Rezervacije ove avanture su otvorene.":"Rezervacije ove avanture još nisu otvorene."}</p><Link to="/dashboard#booking-setup">Proveri spremnost naloga</Link> · <Link to={`/edit-event/${event.id}`}>Uredi avanturu</Link></section>}
+              {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile} bookingDetails={bookingDetails} onRefresh={refreshBooking}/>}
               {host && (
                 <section className="eventPanel eventHostCard">
                   <span className="eventPanelKicker">
@@ -1172,7 +1187,7 @@ export default function EventDetails() {
                       
                     >
                       <Icon name="phone" size={17} />
-                      Rezerviši avanturu
+                      {bookingActionLabel}
                     </button>
                   )}
                 </section>
