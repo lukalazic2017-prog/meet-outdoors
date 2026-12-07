@@ -1,3 +1,4 @@
+import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -398,7 +399,7 @@ function formatDate(value) {
   }).format(date);
 }
 
-function formatPrice(value) {
+function formatPrice(value, currency="EUR") {
   const number = Number(value || 0);
 
   if (!Number.isFinite(number) || number <= 0) {
@@ -407,7 +408,7 @@ function formatPrice(value) {
 
   return new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
+    currency: currency || "EUR",
     maximumFractionDigits: 0,
   }).format(number);
 }
@@ -468,7 +469,7 @@ function EventCard({
               <Icon name="users" size={14} />
               {event.capacity > 0 ? `${event.capacity} mesta` : "Otvorena grupa"}
             </span>
-            <strong>{formatPrice(event.price)}</strong>
+            <strong>{formatPrice(event.price,event.currency)}</strong>
           </div>
 
           <div className="hostListingFooter adventureCardFooter">
@@ -551,7 +552,7 @@ function SingleAdventureFeature({
       <div className="singleFeatureContent">
         <div className="singleFeatureTopline">
           <span className="singleFeatureEyebrow">ISTAKNUTA AVANTURA</span>
-          <strong>{formatPrice(event.price)}</strong>
+          <strong>{formatPrice(event.price,event.currency)}</strong>
         </div>
 
         {event.description && <p>{event.description}</p>}
@@ -704,12 +705,12 @@ function getOfferCategories(type) {
 
 function formatOfferPrice(item) {
   if (item?.price_on_request) return "Cena na upit";
-  const value = Number(item?.price_from || 0);
-  if (!Number.isFinite(value) || value <= 0) return "Cena na upit";
+  const value = Number(item?.price_from);
+  if (item?.price_from == null || !Number.isFinite(value) || value < 0) return "Cena na upit";
   return `Od ${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
+    currency: item.currency || "EUR",
+    maximumFractionDigits: 2,
   }).format(value)}`;
 }
 
@@ -951,11 +952,11 @@ function OfferModal({
 
           <div className="offerFormGrid priceGrid">
             <label className="offerField">
-              <span>Cena od (€)</span>
+              <span>Cena od</span>
               <input
                 type="number"
                 min="0"
-                step="1"
+                step="0.01"
                 value={form.price_from}
                 disabled={form.price_on_request}
                 onChange={(event) =>
@@ -987,6 +988,7 @@ function OfferModal({
             </label>
           </div>
 
+          <BookingSettingsFields kind="offer" form={form} setForm={setForm} />
           <div className="stayGalleryEditor offerGalleryEditor">
             <div className="stayGalleryEditorHead">
               <div>
@@ -1103,12 +1105,12 @@ function OfferModal({
 
 function formatStayPrice(item) {
   if (item?.price_on_request) return "Cena na upit";
-  const value = Number(item?.price_per_night || 0);
-  if (!Number.isFinite(value) || value <= 0) return "Cena na upit";
+  const value = Number(item?.price_per_night);
+  if (item?.price_per_night == null || !Number.isFinite(value) || value < 0) return "Cena na upit";
   return `${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
-    maximumFractionDigits: 0,
+    currency: item.currency || "EUR",
+    maximumFractionDigits: 2,
   }).format(value)} / noć`;
 }
 
@@ -1554,11 +1556,11 @@ function AccommodationModal({
             </label>
 
             <label className="offerField">
-              <span>Cena po noći (€)</span>
+              <span>Cena po noći</span>
               <input
                 type="number"
                 min="0"
-                step="1"
+                step="0.01"
                 value={form.price_per_night}
                 disabled={form.price_on_request}
                 onChange={(event) =>
@@ -1587,6 +1589,7 @@ function AccommodationModal({
             </span>
           </label>
 
+          <BookingSettingsFields kind="stay" form={form} setForm={setForm} />
           <div className="stayGalleryEditor">
             <div className="stayGalleryEditorHead">
               <div>
@@ -1764,6 +1767,7 @@ export default function HostProfile() {
   const [loading, setLoading] = useState(true);
 
   const emptyOfferForm = {
+    ...bookingSettings("offer"),
     title: "",
     offer_type: "service",
     category: "",
@@ -1785,6 +1789,7 @@ export default function HostProfile() {
   const [contactModalOpen, setContactModalOpen] = useState(false);
 
   const emptyStayForm = {
+    ...bookingSettings("stay"),
     title: "",
     type: "",
     location: "",
@@ -2162,6 +2167,7 @@ export default function HostProfile() {
     setEditingOffer(item);
     setOfferModalMode("edit");
     setOfferForm({
+      ...bookingSettings("offer", item),
       title: item.title || "",
       offer_type: inferOfferType(item),
       category: item.category || "",
@@ -2323,6 +2329,7 @@ export default function HostProfile() {
     const description = offerForm.description.trim();
     const location = offerForm.location.trim();
 
+    if (!offerForm.price_on_request && (offerForm.price_from === "" || !Number.isFinite(Number(offerForm.price_from)) || Number(offerForm.price_from)<0)) { setOfferError("Unesi cenu ili označi cenu na upit."); return; }
     if (!title || !offerType || !category || !description || !location) {
       setOfferError("Popuni tip ponude, naziv, kategoriju, lokaciju i opis.");
       return;
@@ -2384,6 +2391,7 @@ export default function HostProfile() {
             ? Number(offerForm.price_from)
             : null,
         price_on_request: Boolean(offerForm.price_on_request),
+        ...bookingSettingsPayload("offer", offerForm),
         cover_url: coverUrl,
         gallery_urls: galleryUrls,
         updated_at: new Date().toISOString(),
@@ -2439,14 +2447,14 @@ export default function HostProfile() {
     if (!item?.id || !profile?.id || currentUserId !== profile.id) return;
 
     const confirmed = window.confirm(
-      `Obriši avanturu "${item.title}"? Ova radnja ne može da se poništi.`
+      `Povuci avanturu "${item.title}" iz ponude? Istorija rezervacija ostaje sačuvana.`
     );
 
     if (!confirmed) return;
 
     const { error } = await supabase
       .from("events")
-      .delete()
+      .update({is_active:false})
       .eq("id", item.id)
       .eq("host_id", profile.id);
 
@@ -2462,14 +2470,14 @@ export default function HostProfile() {
     if (!item?.id || !profile?.id || currentUserId !== profile.id) return;
 
     const confirmed = window.confirm(
-      `Obriši ponudu "${item.title}"? Ova radnja ne može da se poništi.`
+      `Povuci ponudu "${item.title}" iz ponude? Istorija rezervacija ostaje sačuvana.`
     );
 
     if (!confirmed) return;
 
     const { error } = await supabase
       .from("host_offers")
-      .delete()
+      .update({is_active:false})
       .eq("id", item.id)
       .eq("host_id", profile.id);
 
@@ -2510,6 +2518,7 @@ export default function HostProfile() {
     setEditingStay(item);
     setStayModalMode("edit");
     setStayForm({
+      ...bookingSettings("stay", item),
       title: item.title || "",
       type: item.type || "",
       location: item.location || "",
@@ -2660,6 +2669,7 @@ export default function HostProfile() {
     const location = stayForm.location.trim();
     const description = stayForm.description.trim();
 
+    if (!stayForm.price_on_request && (stayForm.price_per_night === "" || !Number.isFinite(Number(stayForm.price_per_night)) || Number(stayForm.price_per_night)<0 || Number(stayForm.max_guests)<1)) { setStayError("Unesi cenu i kapacitet gostiju ili označi cenu na upit."); return; }
     if (!title || !type || !location || !description) {
       setStayError("Popuni naziv, tip, lokaciju i opis.");
       return;
@@ -2718,6 +2728,7 @@ export default function HostProfile() {
             ? Number(stayForm.price_per_night)
             : null,
         price_on_request: Boolean(stayForm.price_on_request),
+        ...bookingSettingsPayload("stay", stayForm),
         cover_url: coverUrl,
         gallery_urls: galleryUrls,
         updated_at: new Date().toISOString(),
@@ -2770,13 +2781,13 @@ export default function HostProfile() {
     if (!item?.id || !profile?.id || currentUserId !== profile.id) return;
 
     const confirmed = window.confirm(
-      `Obriši smeštaj "${item.title}"? Ova radnja ne može da se poništi.`
+      `Povuci smeštaj "${item.title}" iz ponude? Istorija rezervacija ostaje sačuvana.`
     );
     if (!confirmed) return;
 
     const { error } = await supabase
       .from("host_accommodations")
-      .delete()
+      .update({is_active:false})
       .eq("id", item.id)
       .eq("host_id", profile.id);
 

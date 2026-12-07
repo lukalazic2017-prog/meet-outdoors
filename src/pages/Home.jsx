@@ -724,7 +724,9 @@ function formatHomePrice(value, currency = "EUR", language = "sr") {
   }).format(number);
 }
 
-function notificationTarget(notification) {
+function notificationTarget(notification,hostMode) {
+  if(notification?.type?.startsWith("invoice_") || notification?.type==="booking_commission")return "/dashboard";
+  if(notification?.booking_id && notification?.type?.startsWith("booking_")) return (notification.type==="booking_request" || (hostMode && !["booking_approved","booking_rejected","booking_expired"].includes(notification.type))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id;
   if (notification?.type === "host_profile_completion") return "/edit-profile";
   if (notification?.event_id) return `/event/${notification.event_id}`;
   if (notification?.package_id) return `/package/${notification.package_id}`;
@@ -806,7 +808,7 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
             return (
               <Link
                 key={notification.id}
-                to={notificationTarget(notification)}
+                to={notificationTarget(notification,hostMode)}
                 className={`homeNotificationCard ${unread ? "unread" : ""}`}
                 onClick={() => onRead(notification)}
               >
@@ -965,6 +967,7 @@ function useHomeLiveData(profile) {
               country,
               cover_url,
               price,
+              currency,
               capacity,
               start_date,
               created_at,
@@ -987,6 +990,7 @@ function useHomeLiveData(profile) {
               description,
               max_guests,
               price_per_night,
+              currency,
               price_on_request,
               cover_url,
               created_at,
@@ -1417,7 +1421,7 @@ function EventCards({ events = [] }) {
 
                 <div className="eventCardCleanPrice">
                   <small><Localized text="Cena" /></small>
-                  <strong>{formatHomePrice(event.price, "EUR", language)}</strong>
+                  <strong>{formatHomePrice(event.price, event.currency || "EUR", language)}</strong>
                 </div>
 
                 <span className="eventCardCleanArrow">
@@ -1548,7 +1552,7 @@ function HomeDiscoveryShowcase({ discovery }) {
               const stayPrice =
                 item.price_on_request || item.price_per_night == null
                   ? tr("Cena na upit")
-                  : `${Number(item.price_per_night).toLocaleString("sr-RS")} / noć`;
+                  : `${formatHomePrice(item.price_per_night,item.currency||"EUR",language)} / noć`;
 
               return (
                 <Link

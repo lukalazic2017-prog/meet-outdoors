@@ -7,7 +7,7 @@ import React, {
   useState,
 } from "react";
 import { BrowserQRCodeReader } from "@zxing/browser";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 
@@ -280,6 +280,7 @@ function ConfirmModal({
     booking.packages?.title || "ovaj paket";
 
   const isReject = action === "rejected";
+  const isCancel = action === "cancelled";
 
   return (
     <div className="bookingModalBackdrop" role="presentation">
@@ -291,11 +292,11 @@ function ConfirmModal({
       >
         <span
           className={`bookingModalIcon ${
-            isReject ? "danger" : "success"
+            isReject || isCancel ? "danger" : "success"
           }`}
         >
           <Icon
-            name={isReject ? "x" : "check"}
+            name={isReject || isCancel ? "x" : "check"}
             size={24}
           />
         </span>
@@ -307,13 +308,13 @@ function ConfirmModal({
         <h2 id="booking-modal-title">
           {isReject
             ? "Odbiti rezervaciju?"
-            : "Označiti rezervaciju kao završenu?"}
+            : "Otkazati rezervaciju?"}
         </h2>
 
         <p>
           {isReject
             ? `Odbićeš rezervaciju gosta ${bookingName} za “${packageTitle}”.`
-            : `Rezervaciju gosta ${bookingName} za “${packageTitle}” označićeš kao završenu.`}
+            : `Otkazaćeš rezervaciju gosta ${bookingName} za “${packageTitle}”. Korisnik će dobiti obaveštenje.`}
         </p>
 
         <div className="bookingModalActions">
@@ -328,7 +329,7 @@ function ConfirmModal({
 
           <button
             type="button"
-            className={isReject ? "danger" : "success"}
+            className={isReject || isCancel ? "danger" : "success"}
             onClick={onConfirm}
             disabled={loading}
           >
@@ -336,7 +337,7 @@ function ConfirmModal({
               ? "Čuvanje..."
               : isReject
               ? "Da, odbij"
-              : "Da, završi"}
+              : "Da, otkaži"}
           </button>
         </div>
       </div>
@@ -416,6 +417,7 @@ function bookingCategoryLabel(category) { return ({adventure:"Avantura",accommod
 
 export default function HostBookings() {
   const { profile, isHost, loading } = useAuth();
+  const { hash } = useLocation();
 
   const [bookings, setBookings] = useState([]);
   const [pageLoading, setPageLoading] = useState(true);
@@ -423,7 +425,7 @@ export default function HostBookings() {
   const [successMessage, setSuccessMessage] = useState("");
   const [updatingId, setUpdatingId] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
-  const [statusFilter, setStatusFilter] = useState("pending");
+  const [statusFilter, setStatusFilter] = useState(hash.startsWith("#booking-") ? "all" : "pending");
   const [categoryFilter,setCategoryFilter]=useState("all");
   const [sortOrder, setSortOrder] = useState("newest");
   const [confirmState, setConfirmState] = useState({
@@ -594,25 +596,38 @@ export default function HostBookings() {
     };
   }, [successMessage]);
 
+  useEffect(() => {
+    if (!hash.startsWith("#booking-")) return;
+    setStatusFilter("all");
+    setSearchTerm("");
+    setCategoryFilter("all");
+  }, [hash]);
+
+  useEffect(() => {
+    if (pageLoading || !bookings.length || statusFilter !== "all" || !hash.startsWith("#booking-")) return;
+    const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({block:"center"}));
+    return () => cancelAnimationFrame(frame);
+  }, [bookings, hash, pageLoading, statusFilter]);
+
   const updateBookingStatus = useCallback(
     async (booking, status) => {
       if (!profile?.id || !booking?.id) return;
 
-      if (booking.status !== "pending" || !["approved","rejected"].includes(status)) return;
+      if (!(booking.status==="pending" && ["approved","rejected"].includes(status)) && !(["approved","confirmed"].includes(booking.status) && status==="cancelled" && new Date(booking.scheduled_start_at)>new Date())) return;
       try {
         setUpdatingId(booking.id);
         setMessage("");
         setSuccessMessage("");
 
-        const {data,error} = await supabase.from("bookings").update({status}).eq("id",booking.id).eq("host_id",profile.id).eq("status","pending").select("id").maybeSingle();
+        const {data,error} = await supabase.from("bookings").update({status}).eq("id",booking.id).eq("host_id",profile.id).eq("status",booking.status).select("id").maybeSingle();
         if(error) throw error;
-        if(!data) throw new Error("Zahtev više nije na čekanju.");
+        if(!data) throw new Error("Status rezervacije se promenio. Osvežite stranicu.");
         await loadBookings(true);
         setSuccessMessage(
           status === "approved"
             ? "Rezervacija je odobrena i korisnik je obavešten."
-            : status === "completed"
-            ? "Rezervacija je označena kao završena."
+            : status === "cancelled"
+            ? "Rezervacija je otkazana i korisnik je obavešten."
             : "Rezervacija je odbijena i korisnik je obavešten."
         );
       } catch (error) {
@@ -1151,6 +1166,7 @@ export default function HostBookings() {
                 return (
                   <article
                     key={booking.id}
+                    id={`booking-${booking.id}`}
                     className={`hostBookingCard ${
                       isPending ? "priority" : ""
                     }`}
@@ -1413,8 +1429,8 @@ export default function HostBookings() {
                               </button>
                             </>
                           )}
+                          {["approved","confirmed"].includes(booking.status)&&booking.scheduled_start_at&&new Date(booking.scheduled_start_at)>new Date()&&<button type="button" className="reject" disabled={isUpdating} onClick={()=>setConfirmState({action:"cancelled",booking})}>Otkaži rezervaciju</button>}
 
-                          
                         </div>
                       </div>
                     </div>

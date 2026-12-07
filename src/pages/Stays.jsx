@@ -90,12 +90,12 @@ function Icon({ name, size = 18 }) {
 
 function priceLabel(item) {
   if (item.price_on_request) return "Cena na upit";
-  const value = Number(item.price_per_night || 0);
-  if (!Number.isFinite(value) || value <= 0) return "Cena na upit";
+  const value = Number(item.price_per_night);
+  if (item.price_per_night == null || !Number.isFinite(value) || value < 0) return "Cena na upit";
 
   return `${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
+    currency: item.currency || "EUR",
     maximumFractionDigits: 0,
   }).format(value)} / noć`;
 }
@@ -472,10 +472,10 @@ export default function Stays() {
         Number.isFinite(itemPrice) && itemPrice > 0 && !item.price_on_request;
 
       const matchesMinPrice =
-        !minPrice || !hasNumericPrice || itemPrice >= Number(minPrice);
+        !minPrice || ((item.currency || "EUR") === "EUR" && hasNumericPrice && itemPrice >= Number(minPrice));
 
       const matchesMaxPrice =
-        !maxPrice || !hasNumericPrice || itemPrice <= Number(maxPrice);
+        !maxPrice || ((item.currency || "EUR") === "EUR" && hasNumericPrice && itemPrice <= Number(maxPrice));
 
       const matchesPriceMode =
         priceMode === "all" ||
@@ -508,6 +508,11 @@ export default function Stays() {
     });
 
     return [...result].sort((a, b) => {
+      if (sortBy === "price_asc" || sortBy === "price_desc") {
+        if (Boolean(a.price_on_request) !== Boolean(b.price_on_request)) return a.price_on_request ? 1 : -1;
+        const byCurrency = (a.currency || "EUR").localeCompare(b.currency || "EUR");
+        if (byCurrency) return byCurrency;
+      }
       if (sortBy === "price_asc") {
         const ap = a.price_on_request ? Number.POSITIVE_INFINITY : Number(a.price_per_night || 0);
         const bp = b.price_on_request ? Number.POSITIVE_INFINITY : Number(b.price_per_night || 0);
@@ -608,8 +613,8 @@ export default function Stays() {
               <Icon name="sort" size={15} />
               <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                 <option value="newest">Najnovije</option>
-                <option value="price_asc">Cena: niža prvo</option>
-                <option value="price_desc">Cena: viša prvo</option>
+                <option value="price_asc">Cena po valuti: niža prvo</option>
+                <option value="price_desc">Cena po valuti: viša prvo</option>
                 <option value="guests_desc">Najveći kapacitet</option>
               </select>
             </label>
@@ -650,7 +655,7 @@ export default function Stays() {
               </label>
 
               <label>
-                <span>Minimalna cena</span>
+                <span>Minimalna cena (EUR)</span>
                 <input
                   type="number"
                   min="0"
@@ -661,7 +666,7 @@ export default function Stays() {
               </label>
 
               <label>
-                <span>Maksimalna cena</span>
+                <span>Maksimalna cena (EUR)</span>
                 <input
                   type="number"
                   min="0"

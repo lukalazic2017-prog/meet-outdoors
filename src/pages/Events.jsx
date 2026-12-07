@@ -118,7 +118,7 @@ function Icon({
   );
 }
 
-function formatPrice(value) {
+function formatPrice(value,currency="EUR") {
   const number = Number(value);
 
   if (!Number.isFinite(number) || number <= 0) {
@@ -127,7 +127,7 @@ function formatPrice(value) {
 
   return new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
+    currency: currency || "EUR",
     maximumFractionDigits: 0,
   }).format(number);
 }
@@ -336,7 +336,7 @@ function AdventureCard({ item }) {
         <div className="eventCardFooter">
           <div>
             <small>{priceLabel}</small>
-            <strong>{formatPrice(item.price)}</strong>
+            <strong>{formatPrice(item.price,item.currency)}</strong>
           </div>
 
           <span className="eventArrow">
@@ -509,9 +509,11 @@ export default function Events() {
       const matchesPrice =
         priceFilter === "all" ||
         (priceFilter === "free" && price <= 0) ||
-        (priceFilter === "under50" && price > 0 && price < 50) ||
-        (priceFilter === "50to100" && price >= 50 && price <= 100) ||
-        (priceFilter === "over100" && price > 100);
+        (priceFilter === "rsd" && (event.currency || "EUR") === "RSD") ||
+        ((event.currency || "EUR") === "EUR" && (
+          (priceFilter === "under50" && price > 0 && price < 50) ||
+          (priceFilter === "50to100" && price >= 50 && price <= 100) ||
+          (priceFilter === "over100" && price > 100)));
 
       return (
         matchesSearch &&
@@ -747,6 +749,7 @@ export default function Events() {
                 <option value="under50">Do 50 €</option>
                 <option value="50to100">50 € – 100 €</option>
                 <option value="over100">Preko 100 €</option>
+                <option value="rsd">Cene u RSD</option>
               </select>
             </div>
 

@@ -1,3 +1,5 @@
+import { AdminIssuerSetup } from "../components/BillingPanel";
+import InvoiceDocument from "../components/InvoiceDocument";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -401,10 +403,10 @@ function AdminDisputes() {
 function AdminFinances() {
   const [rows,setRows]=useState([]);
   const [filter,setFilter]=useState("all"),[currencyFilter,setCurrencyFilter]=useState("all"),[search,setSearch]=useState("");
-  const labels={draft:"Nacrt",issued:"Izdata",paid:"Plaćena",overdue:"Dospela",partially_paid:"Delimično plaćena",cancelled:"Otkazana"};
+  const labels={draft:"Nacrt",issued:"Izdata",paid:"Plaćena",overdue:"Dospela",cancelled:"Otkazana"};
   const visible=rows.filter(i=>(filter==="all"||i.status===filter)&&(currencyFilter==="all"||i.currency===currencyFilter)&&[i.host_name,i.username,i.invoice_number,i.billing_month].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase())));
   const totals={};for(const i of visible){if(["draft","cancelled"].includes(i.status))continue;const t=totals[i.currency]||(totals[i.currency]={commission:0,paid:0,remaining:0});t.commission+=Number(i.total_commission||0);t.paid+=Number(i.paid_amount||0);t.remaining+=Number(i.remaining_amount||0);}
-  const [month,setMonth]=useState(new Date().toISOString().slice(0,7));
+  const [month,setMonth]=useState(()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.toISOString().slice(0,7);});
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -430,6 +432,7 @@ function AdminFinances() {
   const buttonStyle={padding:"10px 14px",borderRadius:8,border:"1px solid #b7ceca",background:"#153d3c",color:"white",cursor:"pointer"};
   const inputStyle={padding:10,border:"1px solid #b7ceca",borderRadius:8,width:"100%",boxSizing:"border-box"};
   return <section style={{padding:"16px 0",color:"#153d3c"}}><div style={{background:"#153d3c",color:"white",padding:22,borderRadius:18,marginBottom:16}}><small><Localized text="FINANSIJSKA ADMINISTRACIJA" /></small><h2 style={{margin:"8px 0"}}><Localized text="Fakture i naplata provizije" /></h2><p>Generisanje obračuna, izdavanje faktura i evidencija uplata.</p></div>
+    <AdminIssuerSetup />
     <form style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}} onSubmit={e=>{e.preventDefault();if(window.confirm("Generisati fakture za "+month+"?"))run(()=>rpc("admin_generate_host_invoices",{p_month:month+"-01"}),"Fakture su generisane.");}}>
       <label>Obračunski mesec<input style={inputStyle} type="month" required value={month} onChange={e=>setMonth(e.target.value)}/></label>
       <button style={buttonStyle} disabled={busy}><Localized text="Generiši fakture" /></button>
@@ -446,15 +449,17 @@ function AdminFinances() {
         <p>Promet: {money(i.total_booking_amount,i.currency)} · Provizija: {money(i.total_commission,i.currency)}</p>
         <p>Uplaćeno: {money(i.paid_amount,i.currency)} · Preostalo: {money(i.remaining_amount,i.currency)}</p>
         <p>Rok uplate: {i.due_date || "—"}</p>
-        {i.status==="draft" && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"issue"});setNumber("");}}><Localized text="Izdaj fakturu" /></button>}
+        <InvoiceDocument invoiceId={i.invoice_id} />
+        {["issued","overdue"].includes(i.status)&&Number(i.paid_amount)===0&&<button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"void"});setNotes("");}}>Storniraj i kreiraj novi nacrt</button>}
+        {i.status==="draft" && Number(i.total_commission)>0 && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"issue"});setNumber("");}}><Localized text="Izdaj fakturu" /></button>}
         {i.status!=="draft" && i.status!=="cancelled" && Number(i.remaining_amount)>0 && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"payment"});setAmount(String(i.remaining_amount));setReference("");setNotes("");}}><Localized text="Evidentiraj uplatu" /></button>}
-        {selected?.invoice_id===i.invoice_id && <form style={{display:"grid",gap:8,marginTop:12}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete ovu finansijsku operaciju?"))return;run(async()=>{if(selected.mode==="issue"){await rpc("admin_issue_host_invoice",{p_invoice_id:i.invoice_id,p_invoice_number:number.trim()});}else{await rpc("admin_record_invoice_payment",{p_invoice_id:i.invoice_id,p_amount:Number(amount),p_payment_reference:reference.trim(),p_notes:notes.trim() || null});}setSelected(null);},"Operacija uspešno sačuvana.");}}>
-          {selected.mode==="issue"?<label>Broj fakture<input style={inputStyle} required value={number} onChange={e=>setNumber(e.target.value)}/></label>:<>
+        {selected?.invoice_id===i.invoice_id && <form style={{display:"grid",gap:8,marginTop:12}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete ovu finansijsku operaciju?"))return;run(async()=>{if(selected.mode==="issue"){await rpc("admin_issue_host_invoice",{p_invoice_id:i.invoice_id,p_invoice_number:number.trim()});}else if(selected.mode==="void"){await rpc("admin_void_host_invoice",{p_invoice_id:i.invoice_id,p_reason:notes.trim()});}else{await rpc("admin_record_invoice_payment",{p_invoice_id:i.invoice_id,p_amount:Number(amount),p_payment_reference:reference.trim(),p_notes:notes.trim() || null});}setSelected(null);},"Operacija uspešno sačuvana.");}}>
+          {selected.mode==="issue"?<label>Broj fakture<input style={inputStyle} required value={number} onChange={e=>setNumber(e.target.value)}/></label>:selected.mode==="void"?<label>Razlog storniranja<textarea style={inputStyle} minLength={10} maxLength={2000} required value={notes} onChange={e=>setNotes(e.target.value)}/></label>:<>
             <label>Iznos ({i.currency})<input style={inputStyle} type="number" min="0.01" max={i.remaining_amount} step="0.01" required value={amount} onChange={e=>setAmount(e.target.value)}/></label>
             <label>Poziv na broj / referenca uplate<input style={inputStyle} required value={reference} onChange={e=>setReference(e.target.value)}/></label>
             <label><Localized text="Napomena" /><input style={inputStyle} value={notes} onChange={e=>setNotes(e.target.value)}/></label>
           </>}
-          <button style={buttonStyle} disabled={busy || (selected.mode==="issue"?!number.trim():!reference.trim() || !(Number(amount)>0) || Number(amount)>Number(i.remaining_amount))}><Localized text="Potvrdi" /></button>
+          <button style={buttonStyle} disabled={busy || (selected.mode==="issue"?!number.trim():selected.mode==="void"?notes.trim().length<10:!reference.trim() || !(Number(amount)>0) || Number(amount)>Number(i.remaining_amount))}><Localized text="Potvrdi" /></button>
           <button type="button" disabled={busy} onClick={()=>setSelected(null)}><Localized text="Odustani" /></button>
         </form>}
       </article>)}
@@ -623,8 +628,6 @@ export default function AdminExplore() {
         currency,
         first_name,
         last_name,
-        email,
-        phone,
         created_at,
         updated_at,
         user:user_id (
@@ -2570,26 +2573,7 @@ export default function AdminExplore() {
                   <EmptyState icon="clock" title="Nema rezervacija." text="Nijedna rezervacija ne odgovara trenutnoj pretrazi." />
                 ) : (
                   filteredBookings.map((item) => (
-                    <BookingAdminCard
-                      key={item.id}
-                      booking={item}
-                      working={workingId === item.id}
-                      onStatus={(status) =>
-                        updateRow({
-                          id: item.id,
-                          table: "bookings",
-                          values: {
-                            status,
-                            ...(status === "approved" ? { approved_at: new Date().toISOString() } : {}),
-                            ...(status === "rejected" ? { rejected_at: new Date().toISOString() } : {}),
-                            ...(status === "cancelled" ? { cancelled_at: new Date().toISOString() } : {}),
-                            ...(status === "completed" ? { completed_at: new Date().toISOString() } : {}),
-                          },
-                          successMessage: `Rezervacija je postavljena na ${status}.`,
-                          reload: loadBookings,
-                        })
-                      }
-                    />
+                    <BookingAdminCard key={item.id} booking={item}                    />
                   ))
                 )}
               </div>
@@ -3099,7 +3083,7 @@ function PackageAdminCard({ item, working, onToggle }) {
   );
 }
 
-function BookingAdminCard({ booking, working, onStatus }) {
+function BookingAdminCard({ booking }) {
   return (
     <article className="adminBookingCard">
       <header>
@@ -3118,17 +3102,12 @@ function BookingAdminCard({ booking, working, onStatus }) {
 
       <div className="adminContentMeta four">
         <article><span>Gosti</span><strong>{booking.guests ?? "—"}</strong></article>
-        <article><span>Plaćanje</span><strong>{booking.payment_status || "—"}</strong></article>
-        <article><span><Localized text="Email" /></span><strong>{booking.email || "—"}</strong></article>
-        <article><span><Localized text="Telefon" /></span><strong>{booking.phone || "—"}</strong></article>
+        <article><span>Plaćanje</span><strong>Direktno domaćinu</strong></article>
+
+
       </div>
 
-      <footer>
-        <button type="button" className="approve" disabled={working} onClick={() => onStatus("approved")}><Localized text="Odobri" /></button>
-        <button type="button" className="flag" disabled={working} onClick={() => onStatus("completed")}>Završi</button>
-        <button type="button" className="neutral" disabled={working} onClick={() => onStatus("cancelled")}><Localized text="Otkaži" /></button>
-        <button type="button" className="reject" disabled={working} onClick={() => onStatus("rejected")}><Localized text="Odbij" /></button>
-      </footer>
+      <p>Pregled rezervacije. Promena ishoda je dostupna kroz postupak rešavanja spora, sa evidentiranim obrazloženjem.</p>
     </article>
   );
 }

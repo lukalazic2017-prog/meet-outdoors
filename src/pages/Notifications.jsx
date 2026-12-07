@@ -404,7 +404,9 @@ function NotificationCard({
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type === "host_profile_completion" ? "/edit-profile"
+  notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
+    : notification.booking_id && notification.type?.startsWith("booking_") ? ((notification.type==="booking_request" || (profile?.role==="host" && !["booking_approved","booking_rejected","booking_expired"].includes(notification.type)))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id
+    : notification.type === "host_profile_completion" ? "/edit-profile"
     : notification.type === "package_review_reply" && notification.booking_id
     ? `/my-bookings#booking-${notification.booking_id}`
     : notification.type === "new_package_review" && profile?.role === "host" && profile?.username

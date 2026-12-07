@@ -1,3 +1,4 @@
+import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -10,12 +11,12 @@ const FALLBACK =
 
 const MAX_UNIT_PHOTOS = 6;
 
-function money(value, suffix = "") {
-  const number = Number(value || 0);
-  if (!Number.isFinite(number) || number <= 0) return "Cena na upit";
+function money(value, suffix = "", currency = "EUR") {
+  const number = Number(value);
+  if (value == null || !Number.isFinite(number) || number < 0) return "Cena na upit";
   return `${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
+    currency: currency || "EUR",
     maximumFractionDigits: 0,
   }).format(number)}${suffix}`;
 }
@@ -49,6 +50,7 @@ function ContactPanel({ profile }) {
 
 function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
   const [form, setForm] = useState({
+    ...bookingSettings("unit"),
     title: "",
     description: "",
     max_guests: "",
@@ -62,6 +64,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
   useEffect(() => {
     if (!open) return;
     setForm({
+      ...bookingSettings("unit", unit),
       title: unit?.title || "",
       description: unit?.description || "",
       max_guests: unit?.max_guests ? String(unit.max_guests) : "",
@@ -128,10 +131,14 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
       return;
     }
 
+    if (!form.price_on_request && (form.price_per_night.trim() === "" || !Number.isFinite(Number(form.price_per_night)) || Number(form.price_per_night)<0)) {
+      setError("Unesite cenu po noći ili izaberite cenu na upit.");return;
+    }
     setSaving(true);
     setError("");
 
     try {
+      const settings=bookingSettingsPayload("unit", form);
       const urls = [];
       for (let i = 0; i < photos.length; i += 1) {
         const photo = photos[i];
@@ -177,6 +184,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
             ? Number(form.price_per_night)
             : null,
         price_on_request: Boolean(form.price_on_request),
+        ...settings,
         cover_url: urls[0] || null,
         gallery_urls: urls.slice(1, MAX_UNIT_PHOTOS),
         updated_at: new Date().toISOString(),
@@ -251,10 +259,12 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
               />
             </label>
             <label>
-              Cena / noć (€)
+              Cena / noć
               <input
                 type="number"
                 min="0"
+                step="0.01"
+                required={!form.price_on_request}
                 value={form.price_per_night}
                 disabled={form.price_on_request}
                 onChange={(e) => setForm((v) => ({ ...v, price_per_night: e.target.value }))}
@@ -273,6 +283,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
             Cena na upit
           </label>
 
+          <BookingSettingsFields kind="unit" form={form} setForm={setForm} />
           <div className="photoEditor">
             <div className="photoEditorHead">
               <strong>Fotografije jedinice</strong>
@@ -425,19 +436,20 @@ export default function AccommodationDetails() {
   }
 
   const isOwner = userId === accommodation.host_id;
+  const visibleUnits = isOwner ? units : units.filter(u=>u.is_active !== false);
 
   const deleteUnit = async (unit) => {
-    if (!isOwner || !window.confirm(`Obriši jedinicu "${unit.title}"?`)) return;
+    if (!isOwner || !window.confirm(`${unit.is_active===false?"Aktiviraj":"Deaktiviraj"} jedinicu "${unit.title}"?`)) return;
     const { error } = await supabase
       .from("accommodation_units")
-      .delete()
+      .update({is_active:unit.is_active===false})
       .eq("id", unit.id)
       .eq("host_id", accommodation.host_id);
     if (error) {
       window.alert(error.message);
       return;
     }
-    setUnits((current) => current.filter((item) => item.id !== unit.id));
+    setUnits((current) => current.map((item) => item.id === unit.id ? {...item,is_active:unit.is_active===false} : item));
   };
 
   return (
@@ -500,7 +512,7 @@ export default function AccommodationDetails() {
                   <strong>
                     {accommodation.price_on_request
                       ? "Cena na upit"
-                      : money(accommodation.price_per_night, " / noć")}
+                      : money(accommodation.price_per_night, " / noć", accommodation.currency)}
                   </strong>
                 </div>
               </div>
@@ -565,13 +577,13 @@ export default function AccommodationDetails() {
                   <strong>
                     {accommodation.price_on_request
                       ? "Cena na upit"
-                      : money(accommodation.price_per_night, " / noć")}
+                      : money(accommodation.price_per_night, " / noć", accommodation.currency)}
                   </strong>
                 </div>
 
                 <div className="stayFact">
                   <span>Smeštajne jedinice</span>
-                  <strong>{units.length > 0 ? units.length : "1"}</strong>
+                  <strong>{visibleUnits.length > 0 ? units.length : "1"}</strong>
                 </div>
               </div>
 
@@ -606,14 +618,14 @@ export default function AccommodationDetails() {
               )}
 
 
-              {(units.length > 0 || isOwner) && (
+              {(visibleUnits.length > 0 || isOwner) && (
                 <>
                   <section className="unitsSection">
                 <div className="sectionHead">
                   <div>
                     <span className="eyebrow">JEDINICE</span>
                     <h2>
-                      {units.length > 0
+                      {visibleUnits.length > 0
                         ? "Izaberi smeštajnu jedinicu"
                         : "Dodaj smeštajne jedinice"}
                     </h2>
@@ -637,9 +649,9 @@ export default function AccommodationDetails() {
                   )}
                 </div>
 
-                {units.length > 0 && (
+                {visibleUnits.length > 0 && (
                   <div className="unitGrid">
-                    {units.map((unit) => {
+                    {visibleUnits.map((unit) => {
                       const unitPhotos = [
                         unit.cover_url,
                         ...(Array.isArray(unit.gallery_urls) ? unit.gallery_urls : []),
@@ -650,11 +662,11 @@ export default function AccommodationDetails() {
                           <img src={unitPhotos[0] || accommodation.cover_url || FALLBACK} alt={unit.title} />
                           <div className="unitBody">
                             <div className="unitTop">
-                              <h3>{unit.title}</h3>
+                              <h3>{unit.title}{unit.is_active===false?" (neaktivna)":""}</h3>
                               <strong>
                                 {unit.price_on_request
                                   ? "Cena na upit"
-                                  : money(unit.price_per_night, " / noć")}
+                                  : money(unit.price_per_night, " / noć", unit.currency || accommodation.currency)}
                               </strong>
                             </div>
                             {unit.description && <p>{unit.description}</p>}
@@ -674,7 +686,7 @@ export default function AccommodationDetails() {
                                   <Localized text="Izmeni" />
                                 </button>
                                 <button type="button" onClick={() => deleteUnit(unit)}>
-                                  <Localized text="Obriši" />
+                                  <Localized text={unit.is_active===false?"Aktiviraj":"Deaktiviraj"} />
                                 </button>
                               </div>
                             )}

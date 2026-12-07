@@ -63,11 +63,11 @@ function EventBooking({eventId, profile}) {
     <span className="eventPanelKicker">REZERVACIJA</span>
     <h2>Rezerviši avanturu</h2>
     {details && <h3>{Number(details.price).toLocaleString("sr-RS")} {details.currency} / osoba</h3>}
-    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings"><Localized text="Moje rezervacije" /></Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
-      {details.booking_mode==="on_request"?<label>Željeni datum i vreme<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+    {!details?.booking_enabled ? <p>Rezervisanje trenutno nije dostupno. Domaćin treba da kompletira profil, prihvati komercijalne uslove i definiše termin ili trajanje avanture.</p> : done ? <p role="status">Zahtev je poslat. <Link to="/my-bookings"><Localized text="Moje rezervacije" /></Link></p> : <form onSubmit={submit} style={{display:"grid",gap:12}}>
+      {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme vašeg uređaja)<input style={{display:"block",width:"100%",padding:10}} type="datetime-local" value={start} onChange={e=>setStart(e.target.value)} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
       {availability && <p>Slobodno mesta: {availability.available_capacity} · Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</p>}
       <label>Broj učesnika<input style={{display:"block",width:"100%",padding:10}} type="number" min="1" max={availability?.available_capacity || details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
-      <small>Minimalan broj za realizaciju grupe: {details.min_participants}</small>
+      <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
       <strong>Ukupno: {(Number(details.price)*guests).toLocaleString("sr-RS")} {details.currency}</strong>
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
       {profile?.id?<button className="eventJoinButton" disabled={busy || !availability || guests<1 || !Number.isInteger(guests) || guests>availability.available_capacity}>{busy?"Slanje…":"Pošalji zahtev"}</button>:<Link to="/login">Prijavi se za rezervaciju</Link>}

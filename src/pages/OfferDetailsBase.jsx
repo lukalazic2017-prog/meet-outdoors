@@ -1,3 +1,4 @@
+import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -11,13 +12,13 @@ const FALLBACK =
 const MAX_VARIANT_PHOTOS = 6;
 
 
-function money(value) {
-  const number = Number(value || 0);
-  if (!Number.isFinite(number) || number <= 0) return "Cena na upit";
+function money(value, currency = "EUR") {
+  const number = Number(value);
+  if (value == null || !Number.isFinite(number) || number < 0) return "Cena na upit";
 
   return `Od ${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
-    currency: "EUR",
+    currency: currency || "EUR",
     maximumFractionDigits: 0,
   }).format(number)}`;
 }
@@ -67,6 +68,7 @@ function VariantEditor({
   const meta = kindMeta(kind);
 
   const [form, setForm] = useState({
+    ...bookingSettings("variant"),
     title: "",
     description: "",
     price_from: "",
@@ -83,6 +85,7 @@ function VariantEditor({
     if (!open) return;
 
     setForm({
+      ...bookingSettings("variant", variant),
       title: variant?.title || "",
       description: variant?.description || "",
       price_from:
@@ -185,10 +188,17 @@ function VariantEditor({
       return;
     }
 
+    if (!form.price_on_request && (form.price_from.trim() === "" || !Number.isFinite(Number(form.price_from)) || Number(form.price_from)<0)) {
+      setError("Unesite cenu ili izaberite cenu na upit.");return;
+    }
+    if (!form.price_on_request && offer.capacity_mode==="independent" && (!Number.isSafeInteger(Number(form.quantity))||Number(form.quantity)<1)) {
+      setError("Unesite raspoloživu količinu za ovu opciju.");return;
+    }
     setSaving(true);
     setError("");
 
     try {
+      const settings=bookingSettingsPayload("variant", form);
       const urls = [];
 
       for (let i = 0; i < photos.length; i += 1) {
@@ -239,14 +249,15 @@ function VariantEditor({
             ? Number(form.price_from)
             : null,
         price_on_request: Boolean(form.price_on_request),
+        ...settings,
         max_people: form.max_people ? Number(form.max_people) : null,
         quantity:
-          kind === "rental" && form.quantity !== ""
+          form.quantity !== ""
             ? Number(form.quantity)
             : null,
         cover_url: urls[0] || null,
         gallery_urls: urls.slice(1, MAX_VARIANT_PHOTOS),
-        is_active: true,
+        is_active: variant?.is_active !== false,
         updated_at: new Date().toISOString(),
       };
 
@@ -338,6 +349,7 @@ function VariantEditor({
                 type="number"
                 min="0"
                 step="0.01"
+                required={!form.price_on_request}
                 disabled={form.price_on_request}
                 value={form.price_from}
                 onChange={(event) =>
@@ -364,7 +376,7 @@ function VariantEditor({
               />
             </label>
 
-            {kind === "rental" && (
+            {(kind === "rental" || offer.capacity_mode==="independent") && (
               <label>
                 <Localized text="Količina" />
                 <input
@@ -396,6 +408,7 @@ function VariantEditor({
             Cena na upit
           </label>
 
+          <BookingSettingsFields kind="variant" form={form} setForm={setForm} />
           <div className="variantPhotoEditor">
             <div className="variantPhotoHead">
               <div>
@@ -626,14 +639,14 @@ export default function OfferDetailsBase({ kind }) {
     if (!isOwner) return;
 
     const confirmed = window.confirm(
-      `Obriši "${variant.title}"?`
+      `Deaktiviraj "${variant.title}"?`
     );
 
     if (!confirmed) return;
 
     const { error } = await supabase
       .from("host_offer_variants")
-      .delete()
+      .update({is_active:false})
       .eq("id", variant.id)
       .eq("host_id", offer.host_id);
 
@@ -643,7 +656,7 @@ export default function OfferDetailsBase({ kind }) {
     }
 
     setVariants((current) =>
-      current.filter((item) => item.id !== variant.id)
+      current.map((item) => item.id === variant.id ? {...item,is_active:false} : item)
     );
   };
 
@@ -732,7 +745,7 @@ export default function OfferDetailsBase({ kind }) {
                   <strong>
                     {offer.price_on_request
                       ? "Cena na upit"
-                      : money(offer.price_from)}
+                      : money(offer.price_from, offer.currency)}
                   </strong>
                 </div>
               </div>
@@ -793,7 +806,7 @@ export default function OfferDetailsBase({ kind }) {
                   <strong>
                     {offer.price_on_request
                       ? "Cena na upit"
-                      : money(offer.price_from)}
+                      : money(offer.price_from, offer.currency)}
                   </strong>
                 </div>
 
@@ -915,7 +928,7 @@ export default function OfferDetailsBase({ kind }) {
                               <strong>
                                 {variant.price_on_request
                                   ? "Cena na upit"
-                                  : money(variant.price_from)}
+                                  : money(variant.price_from, variant.currency || offer.currency)}
                               </strong>
 
                               {variant.max_people && (
