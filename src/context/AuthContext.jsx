@@ -1,10 +1,12 @@
 import React, {
   createContext,
   useContext,
+  useCallback,
+  useRef,
   useEffect,
   useState,
 } from "react";
-import { supabase } from "../supabaseClient";
+import { supabase, passwordRecovery } from "../supabaseClient";
 
 const AuthContext = createContext(null);
 
@@ -44,79 +46,110 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [profileComplete, setProfileComplete] = useState(false);
 
-  async function loadAuth() {
+  const [authError, setAuthError] = useState(false);
+  const request = useRef(0);
+  const currentAccount = useRef(null);
+  const invalidate = useCallback(() => { ++request.current; }, []);
+
+  const loadAuth = useCallback(async () => {
+    const id = ++request.current;
+    const active = () => id === request.current;
     setLoading(true);
-    setProfileComplete(false);
-
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-
-    const currentUser = session?.user || null;
-    setUser(currentUser);
-
-    if (!currentUser) {
-      setProfile(null);
-      setLoading(false);
-      return;
-    }
-
-    const { data, error } = await supabase
-      .rpc("get_my_profile")
-      .single();
-
-    if (error) {
-      console.error("Profile load error:", error);
-      setProfile(null);
-    } else {
-      if (
-        data.account_status === "suspended" &&
-        data.suspended_until &&
-        new Date(data.suspended_until).getTime() <= Date.now()
-      ) {
-        const { error: restoreError } = await supabase.rpc(
-          "restore_expired_suspensions"
-        );
-
-        if (!restoreError) {
-          const { data: refreshedProfile } = await supabase
-            .rpc("get_my_profile")
-      .single();
-
-          setProfile(refreshedProfile || data);
-        } else {
-          setProfile(data);
-        }
-      } else {
-        setProfile(data);
+    setAuthError(false);
+    try {
+      await passwordRecovery.ready;
+      if (!active()) return;
+      const { data, error } = await supabase.auth.getSession();
+      if (error) throw error;
+      const currentUser = data?.session?.user || null;
+      if (!active()) return;
+      if (currentAccount.current !== currentUser?.id) {
+        setProfile(null);
+        setProfileComplete(false);
       }
+      currentAccount.current = currentUser?.id || null;
+      setUser(currentUser);
+      if (!currentUser) {
+        setProfile(null);
+        setProfileComplete(false);
+        return;
+      }
+
+      const { data: ownProfile, error: profileError } = await supabase.rpc("get_my_profile").single();
+      if (profileError || !ownProfile || ownProfile.id !== currentUser.id) throw new Error("Profile unavailable");
+      if (!active()) return;
+      let resolvedProfile = ownProfile;
+      if (ownProfile.account_status === "suspended" && ownProfile.suspended_until &&
+          new Date(ownProfile.suspended_until).getTime() <= Date.now()) {
+        const { error: restoreError } = await supabase.rpc("restore_expired_suspensions");
+        if (!active()) return;
+        if (!restoreError) {
+          const { data: refreshedProfile } = await supabase.rpc("get_my_profile").single();
+          if (refreshedProfile?.id === currentUser.id) resolvedProfile = refreshedProfile;
+        }
+      }
+
+      if (!active()) return;
+      const { data: complete, error: completionError } = await supabase.rpc("is_my_profile_complete");
+      if (completionError) throw completionError;
+      if (!active()) return;
+      setProfile(resolvedProfile);
+      setProfileComplete(complete === true);
+    } catch {
+      if (active()) {
+        setProfile(null);
+        setProfileComplete(false);
+        setAuthError(true);
+      }
+    } finally {
+      if (active()) setLoading(false);
     }
-
-    const { data: complete, error: completionError } = await supabase.rpc("is_my_profile_complete");
-    if (completionError) console.error("Profile completion check failed:", completionError);
-    setProfileComplete(!completionError && complete === true);
-    setLoading(false);
-  }
-
-  useEffect(() => {
-    loadAuth();
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(() => {
-      setTimeout(() => loadAuth(), 0);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
   }, []);
 
+  useEffect(() => {
+    let timer;
+    loadAuth();
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // A refresh for the same account does not require remounting the UI.
+      if ((event === "TOKEN_REFRESHED" || event === "SIGNED_IN") &&
+          currentAccount.current && currentAccount.current === session?.user?.id) return;
+      if (event === "INITIAL_SESSION") return;
+      invalidate(); // invalidate old in-flight reads immediately
+      clearTimeout(timer);
+      if (!session || currentAccount.current !== session.user?.id) {
+        currentAccount.current = session?.user?.id || null;
+        setUser(session?.user || null);
+        setProfile(null);
+        setProfileComplete(false);
+      }
+      setLoading(true);
+      // Never make Supabase API calls inside the auth event callback.
+      timer = setTimeout(loadAuth, 0);
+    });
+    return () => {
+      clearTimeout(timer);
+      invalidate();
+      subscription.unsubscribe();
+    };
+  }, [loadAuth, invalidate]);
+
   async function logout() {
-    await supabase.auth.signOut();
-    setUser(null);
-    setProfile(null);
-    setProfileComplete(false);
+    invalidate();
+    setLoading(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      currentAccount.current = null;
+      setUser(null);
+      setProfile(null);
+      setProfileComplete(false);
+      setAuthError(false);
+    } catch {
+      // Do not claim sign-out succeeded if the server rejected it.
+      setAuthError(true);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const accountStatus =
@@ -133,6 +166,7 @@ export function AuthProvider({ children }) {
   const needsProfileCompletion = !!profile && !profile.is_admin && !profileComplete;
 
   const hasAccess =
+    !loading && !authError &&
     !!user &&
     !!profile &&
     accountStatus === "active" && !profile.onboarding_required && !needsProfileCompletion;
@@ -144,6 +178,7 @@ export function AuthProvider({ children }) {
         user,
         profile,
         loading,
+        authError,
         isLoggedIn: !!user,
         isHost:
           profile?.role === "host" &&

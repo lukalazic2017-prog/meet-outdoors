@@ -857,7 +857,7 @@ export default function EventDetails() {
             <div className="eventHeroJoinLine">
               <span className="eventHeroLiveDot" />
               <strong>
-                Rezerviši avanturu za dostupnost
+                {bookingDetails.loading ? "Provera dostupnosti…" : bookingDetails.error ? "Dostupnost nije potvrđena" : bookingDetails.details?.booking_enabled ? "Rezerviši avanturu za dostupnost" : "Rezervacije još nisu otvorene"}
               </strong>
             </div>
           </div>
@@ -912,11 +912,11 @@ export default function EventDetails() {
               </span>
 
               <strong>
-                Zanima te ova avantura? Pošalji zahtev za rezervaciju.
+                {bookingDetails.loading ? "Proveravamo dostupnost rezervacije." : bookingDetails.error ? "Dostupnost trenutno nije moguće proveriti." : bookingDetails.details?.booking_enabled ? "Zanima te ova avantura? Pošalji zahtev za rezervaciju." : "Ova avantura je objavljena, ali rezervacije još nisu otvorene."}
               </strong>
 
               <small>
-                Kontakt podaci se otključavaju nakon odobrenja rezervacije.
+                {bookingDetails.details?.booking_enabled ? "Kontakt podaci se otključavaju nakon odobrenja rezervacije." : "Pogledaj detalje avanture i profil domaćina."}
               </small>
             </div>
 

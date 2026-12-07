@@ -1,7 +1,7 @@
 import { useLanguage } from "../i18n";
 import React, { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { supabase } from "../supabaseClient";
+import { supabase, passwordRecovery } from "../supabaseClient";
 
 function Icon({ name, size = 20, strokeWidth = 2 }) {
   const icons = {
@@ -103,59 +103,22 @@ export default function ResetPassword() {
 
   useEffect(() => {
     let mounted = true;
-    let recoveryEventReceived = false;
-
-    // Ordinary signed-in sessions must never authorize this recovery screen.
-    const query = new URLSearchParams(window.location.search);
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event) => {
-        if (!mounted) return;
-        if (event === "PASSWORD_RECOVERY") {
-          recoveryEventReceived = true;
-          setValidRecovery(true);
-          setCheckingSession(false);
-        }
-      }
-    );
-
-    async function checkRecoverySession() {
+    // The controller starts at client initialization, before this page mounts.
+    const refresh = () => {
+      if (mounted) setValidRecovery(passwordRecovery.isValid());
+    };
+    const unsubscribe = passwordRecovery.subscribe(refresh);
+    passwordRecovery.ready.then(async () => {
       try {
-        // Supabase normally consumes the recovery URL automatically when
-        // detectSessionInUrl is enabled on the shared client.
-        let { data, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-
-        // Fallback for PKCE projects where the code has not yet been exchanged.
-        if (!data?.session && query.has("code")) {
-          const result = await supabase.auth.exchangeCodeForSession(query.get("code"));
-          if (result.error) throw result.error;
-          data = result.data;
-        }
-
-        if (!mounted) return;
-        if (recoveryEventReceived && data?.session?.user) {
-          setValidRecovery(true);
-          // Remove one-time tokens from the address bar after verification.
-          window.history.replaceState({}, "", window.location.pathname);
-        } else if (!recoveryEventReceived) {
-          setValidRecovery(false);
-        }
-      } catch (err) {
-        if (mounted && !recoveryEventReceived) {
-          console.error("Recovery session verification:", err);
-          setValidRecovery(false);
-        }
+        const valid = await passwordRecovery.verifyCurrentSession();
+        if (mounted) setValidRecovery(valid);
+      } catch {
+        if (mounted) setValidRecovery(false);
       } finally {
         if (mounted) setCheckingSession(false);
       }
-    }
-
-    checkRecoverySession();
-    return () => {
-      mounted = false;
-      subscription.unsubscribe();
-    };
+    });
+    return () => { mounted = false; unsubscribe(); };
   }, []);
 
   async function handleSubmit(event) {
@@ -176,12 +139,18 @@ export default function ResetPassword() {
     setLoading(true);
 
     try {
+      if (!await passwordRecovery.verifyCurrentSession()) {
+        passwordRecovery.clear();
+        setValidRecovery(false);
+        return;
+      }
       const { error: updateError } = await supabase.auth.updateUser({
         password,
       });
 
       if (updateError) throw updateError;
 
+      passwordRecovery.clear();
       setSuccess(true);
 
       // Recovery link creates an authenticated session.
@@ -210,6 +179,8 @@ export default function ResetPassword() {
     }
   }
 
+  const localized = (sr, en, de) => language === "de" ? de : language === "en" ? en : sr;
+
   if (checkingSession) {
     return (
       <>
@@ -217,8 +188,8 @@ export default function ResetPassword() {
         <main className="resetPage">
           <section className="resetCard resetState">
             <span className="resetLoader" />
-            <h1>Proveravamo link...</h1>
-            <p>Samo trenutak dok potvrđujemo zahtev za promenu lozinke.</p>
+            <h1>{localized("Proveravamo link...", "Checking your link...", "Link wird geprüft...")}</h1>
+            <p>{localized("Samo trenutak dok potvrđujemo zahtev za promenu lozinke.", "Please wait while we verify your password reset request.", "Bitte warte, während wir deine Anfrage zum Zurücksetzen des Passworts prüfen.")}</p>
           </section>
         </main>
       </>
@@ -236,7 +207,7 @@ export default function ResetPassword() {
             </span>
 
             <span className="resetKicker">{tr("Lozinka promenjena")}</span>
-            <h1>Sve je spremno.</h1>
+            <h1>{localized("Sve je spremno.", "All set.", "Alles bereit.")}</h1>
             <p>
               {tr("Nova lozinka je sačuvana. Sada se prijavi sa novim podacima.")}
             </p>
@@ -268,8 +239,7 @@ export default function ResetPassword() {
             <span className="resetKicker">{tr("Nevažeći link")}</span>
             <h1>{tr("Ovaj link više ne važi.")}</h1>
             <p>
-              Link je možda istekao, već je iskorišćen ili nije pravilno
-              otvoren. Zatraži novi link za promenu lozinke.
+              {localized("Link je možda istekao, već je iskorišćen ili nije otvoren u pregledaču u kom je zatražen. Zatraži novi link za promenu lozinke.", "The link may have expired, been used, or opened in a different browser. Request a new password reset link.", "Der Link ist möglicherweise abgelaufen, wurde bereits verwendet oder in einem anderen Browser geöffnet. Fordere einen neuen Link an.")}
             </p>
 
             <Link to="/forgot-password" className="primaryButton">

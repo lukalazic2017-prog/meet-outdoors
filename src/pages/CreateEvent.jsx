@@ -602,7 +602,7 @@ export default function CreateEvent() {
   }
 
   function handleCancel() {
-    navigate("/host-dashboard");
+    navigate("/dashboard");
   }
 
   if (loading) {

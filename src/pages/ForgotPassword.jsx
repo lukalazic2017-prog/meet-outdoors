@@ -67,6 +67,8 @@ export default function ForgotPassword() {
  const translations={"Unesi email adresu.":["Enter your email address.","Gib deine E-Mail-Adresse ein."],"Greška prilikom slanja linka.":["Could not send the link.","Der Link konnte nicht gesendet werden."],"Proveri email":["Check your email","Prüfe deine E-Mails"],"Pošalji ponovo":["Send again","Erneut senden"],"Nazad na prijavu":["Back to login","Zurück zur Anmeldung"],"Oporavak naloga":["Account recovery","Kontowiederherstellung"],"Zaboravio si lozinku?":["Forgot your password?","Passwort vergessen?"],"Email adresa":["Email address","E-Mail-Adresse"],"Pošalji link za reset":["Send reset link","Link zum Zurücksetzen senden"],"Nova lozinka mora imati najmanje 8 karaktera.":["The new password must have at least 8 characters.","Das neue Passwort muss mindestens 8 Zeichen haben."],"Lozinke se ne poklapaju.":["Passwords do not match.","Die Passwörter stimmen nicht überein."],"Nova lozinka mora biti drugačija od prethodne.":["The new password must differ from the previous one.","Das neue Passwort muss sich vom bisherigen unterscheiden."],"Link za promenu lozinke je istekao ili više nije važeći.":["The password reset link has expired or is invalid.","Der Link zum Zurücksetzen ist abgelaufen oder ungültig."],"Promena lozinke nije uspela. Pokušaj ponovo.":["Password change failed. Try again.","Passwortänderung fehlgeschlagen. Versuche es erneut."],"Lozinka promenjena":["Password changed","Passwort geändert"],"Idi na prijavu":["Go to login","Zur Anmeldung"],"Nevažeći link":["Invalid link","Ungültiger Link"],"Ovaj link više ne važi.":["This link is no longer valid.","Dieser Link ist nicht mehr gültig."],"Pošalji novi link":["Send a new link","Neuen Link senden"],"Nova lozinka":["New password","Neues Passwort"],"Zaštiti svoj nalog.":["Protect your account.","Schütze dein Konto."],"Ponovi novu lozinku":["Repeat new password","Neues Passwort wiederholen"],"Sačuvaj novu lozinku":["Save new password","Neues Passwort speichern"],"Čuvanje...":["Saving...","Wird gespeichert..."],"Sakrij lozinku":["Hide password","Passwort ausblenden"],"Prikaži lozinku":["Show password","Passwort anzeigen"],"Postavi novu lozinku koju ne koristiš na drugim servisima.":["Choose a new password you do not use on other services.","Wähle ein neues Passwort, das du bei keinem anderen Dienst verwendest."],"Nova lozinka je sačuvana. Sada se prijavi sa novim podacima.":["Your new password is saved. Log in with your new credentials.","Dein neues Passwort wurde gespeichert. Melde dich mit den neuen Daten an."]};
  const tr=v=>language==="sr"?v:translations[v]?.[language==="de"?1:0]??v;
 
+  const localized = (sr, en, de) => language === "de" ? de : language === "en" ? en : sr;
+
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -115,19 +117,16 @@ export default function ForgotPassword() {
             </span>
 
             <span className="recoveryKicker">{tr("Proveri email")}</span>
-            <h1>Link je poslat.</h1>
+            <h1>{localized("Link je poslat.", "Link sent.", "Link gesendet.")}</h1>
 
             <p>
-              Ako postoji MeetOutdoors nalog povezan sa adresom
-              <strong> {email.trim()}</strong>, dobićeš email sa linkom za
-              promenu lozinke.
+              {localized("Ako postoji MeetOutdoors nalog povezan sa adresom", "If a MeetOutdoors account is associated with", "Falls ein MeetOutdoors-Konto mit der Adresse")} <strong>{email.trim()}</strong>{localized(", dobićeš email sa linkom za promenu lozinke.", ", you will receive a password reset email.", " verbunden ist, erhältst du eine E-Mail zum Zurücksetzen des Passworts.")}
             </p>
 
             <div className="recoveryNotice">
               <Icon name="shield" size={17} />
               <span>
-                Iz bezbednosnih razloga ne potvrđujemo da li određena email
-                adresa postoji u sistemu.
+                {localized("Iz bezbednosnih razloga ne potvrđujemo da li određena email adresa postoji u sistemu.", "For security, we do not confirm whether an email address exists in the system.", "Aus Sicherheitsgründen bestätigen wir nicht, ob eine E-Mail-Adresse im System vorhanden ist.")}
               </span>
             </div>
 
@@ -170,8 +169,7 @@ export default function ForgotPassword() {
           <span className="recoveryKicker">{tr("Oporavak naloga")}</span>
           <h1>{tr("Zaboravio si lozinku?")}</h1>
           <p className="recoveryLead">
-            Unesi email adresu svog MeetOutdoors naloga. Poslaćemo ti siguran
-            link preko kog možeš da postaviš novu lozinku.
+            {localized("Unesi email adresu svog MeetOutdoors naloga. Poslaćemo ti siguran link preko kog možeš da postaviš novu lozinku.", "Enter the email address of your MeetOutdoors account. We will send a secure link to set a new password.", "Gib die E-Mail-Adresse deines MeetOutdoors-Kontos ein. Wir senden dir einen sicheren Link, mit dem du ein neues Passwort festlegen kannst.")}
           </p>
 
           <form className="recoveryForm" onSubmit={handleSubmit}>
@@ -209,7 +207,7 @@ export default function ForgotPassword() {
               {loading ? (
                 <>
                   <span className="buttonLoader" />
-                  Slanje...
+                  {localized("Slanje...", "Sending...", "Wird gesendet...")}
                 </>
               ) : (
                 <>
@@ -223,8 +221,7 @@ export default function ForgotPassword() {
           <div className="securityNote">
             <Icon name="shield" size={16} />
             <span>
-              Link za promenu lozinke šalje se samo na email adresu povezanu sa
-              nalogom.
+              {localized("Otvori link u istom pregledaču i na istom uređaju sa kog si ga zatražio.", "Open the link in the same browser and on the same device you requested it from.", "Öffne den Link im selben Browser und auf demselben Gerät, mit dem du ihn angefordert hast.")}
             </span>
           </div>
         </section>

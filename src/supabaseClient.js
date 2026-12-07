@@ -1,6 +1,9 @@
 
 
 import { createClient } from "@supabase/supabase-js";
+import { createRecoveryController, recoveryCodeAt } from "./utils/passwordRecovery";
+
+const recoveryCode = recoveryCodeAt(new URL(window.location.href));
 
 const supabaseUrl = "https://gvdhpruhnwzsnrjeekmd.supabase.co";
 
@@ -12,7 +15,20 @@ export const supabase = createClient(supabaseUrl, supabaseKey, {
     storage: localStorage,
     persistSession: true,
     autoRefreshToken: true,
-    detectSessionInUrl: true,
+    detectSessionInUrl: !recoveryCode,
     flowType: "pkce",
+  },
+});
+// Starts before React mounts, so a recovery event cannot be missed while
+// the application is loading the profile or lazy-loading a route.
+export const passwordRecovery = createRecoveryController(supabase.auth, {
+  code: recoveryCode,
+  onRecoveryPage: () => window.location.pathname === "/reset-password",
+  cleanUrl: () => {
+    if (window.location.pathname !== "/reset-password") return;
+    const url = new URL(window.location.href);
+    url.searchParams.delete("code");
+    url.hash = "";
+    window.history.replaceState(window.history.state, "", url);
   },
 });

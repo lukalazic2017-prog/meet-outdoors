@@ -576,8 +576,8 @@ export default function MyBookings() {
                 pratiti njegov status.
               </p>
 
-              <Link to="/packages">
-                Pregledaj pakete
+              <Link to="/events">
+                Pregledaj avanture
                 <Icon name="arrowRight" size={16} />
               </Link>
             </section>
@@ -799,8 +799,8 @@ export default function MyBookings() {
               </p>
             </div>
 
-            <Link to="/packages">
-              Pregledaj pakete
+            <Link to="/events">
+              Pregledaj avanture
               <Icon name="arrowRight" size={16} />
             </Link>
           </section>

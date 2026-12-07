@@ -95,9 +95,24 @@ function LegalConsentGate({profile}) {
     </form></main>;
 }
 
+function RouteNotice({error=false}) {
+  const {language,t}=useLanguage();
+  const {reloadAuth,logout}=useAuth();
+  const tr=(sr,en,de)=>language==="de"?de:language==="en"?en:sr;
+  return <main style={{minHeight:"75vh",display:"grid",placeItems:"center",padding:24,background:"#eef1ec",color:"#20352a"}}>
+    <section style={{width:"100%",maxWidth:460,background:"white",padding:28,borderRadius:18,boxSizing:"border-box",display:"grid",gap:16}}>
+      <strong>MEETOUTDOORS</strong>
+      <h1>{error?tr("Nalog trenutno nije dostupan","Account temporarily unavailable","Konto vorübergehend nicht verfügbar"):tr("Stranica nije pronađena","Page not found","Seite nicht gefunden")}</h1>
+      <p role={error?"alert":undefined}>{error?tr("Nismo uspeli da proverimo sesiju ili učitamo profil. Pokušaj ponovo ili se odjavi.","We could not verify your session or load your profile. Try again or sign out.","Deine Sitzung oder dein Profil konnte nicht geladen werden. Versuche es erneut oder melde dich ab."):tr("Možda je link zastareo ili je stranica premeštena.","This link may be outdated or the page may have moved.","Dieser Link ist möglicherweise veraltet oder die Seite wurde verschoben.")}</p>
+      {error?<><button type="button" onClick={reloadAuth}>{t("retry")}</button><button type="button" onClick={logout}>{t("logout")}</button></>:<Link to="/">{t("home")} →</Link>}
+    </section>
+  </main>;
+}
+
 function AppRoutes() {
   const {
     loading,
+    authError,
     profile,
     isBanned,
     isSuspended,
@@ -108,20 +123,23 @@ function AppRoutes() {
   const location = useLocation();
 
   const isAdminLogin = location.pathname === "/admin-login";
-  const isAdminArea = location.pathname.startsWith("/admin/");
-  const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion;
+  const isAdminArea = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
+  const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion || location.pathname === "/reset-password";
+
+  const publicAccountRoute = ["/reset-password", "/terms", "/privacy", "/host-terms", "/safety", "/cookies", "/delete-account", "/terms-of-service", "/privacy-policy"].includes(location.pathname);
+  if (!loading && authError && !publicAccountRoute) return <RouteNotice error />;
 
   if (
     !loading &&
     (isBanned || isSuspended) &&
-    location.pathname !== "/blocked" &&
+    location.pathname !== "/blocked" && !publicAccountRoute &&
     !isAdminLogin
   ) {
     return <Navigate to="/blocked" replace />;
   }
 
   if (!loading && profile?.onboarding_required && !isBanned && !isSuspended &&
-      !["/signup", "/terms", "/privacy", "/host-terms", "/safety", "/delete-account"].includes(location.pathname)) {
+      !publicAccountRoute && !["/signup", "/blocked"].includes(location.pathname)) {
     return <Navigate to="/signup" replace />;
   }
 
@@ -420,6 +438,10 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         {/* NOVO - IZNAJMLJIVANJE */}
         <Route path="/rental/:id" element={<RentalDetails />} />
         <Route path="/dashboard" element={<HostDashboard />} />
+        <Route path="/host-dashboard" element={<Navigate to="/dashboard" replace />} />
+        <Route path="/packages" element={<Navigate to="/events" replace />} />
+        <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
+        <Route path="/terms-of-service" element={<Navigate to="/terms" replace />} />
         <Route path="/edit-event/:id" element={<EditEvent />} />
         <Route path="/event/:id/interested" element={<InterestedUsers />} />
         <Route path="/my-events" element={<MyInterestedEvents />} />
@@ -441,7 +463,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/mesta/:slug" element={<PlaceDetails />} />
         <Route path="/explore/:id" element={<PlaceDetails />} />
         <Route path="/admin/explore" element={<AdminExplore />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<RouteNotice />} />
       </Routes>
       </Suspense>
     </>
