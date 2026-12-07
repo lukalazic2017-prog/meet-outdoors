@@ -3,9 +3,9 @@ DECLARE gu uuid:=gen_random_uuid(); eu uuid:=gen_random_uuid(); p record;
 BEGIN
  BEGIN
   -- Synthetic account records only. SQL does not send a registration email.
-  INSERT INTO auth.users(id,aud,role,email,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
-  VALUES(eu,'authenticated','authenticated',eu::text||'@example.invalid','{"provider":"email","providers":["email"]}','{"role":"host","full_name":"Rollback Test","username":"rollback"}',now(),now()),
-        (gu,'authenticated','authenticated',gu::text||'@example.invalid','{"provider":"google","providers":["google"]}','{"name":"Rollback Test"}',now(),now());
+  INSERT INTO auth.users(id,aud,role,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data,created_at,updated_at)
+  VALUES(eu,'authenticated','authenticated',eu::text||'@example.invalid',now(),'{"provider":"email","providers":["email"]}','{"role":"host","full_name":"Rollback Test","username":"rollback"}',now(),now()),
+        (gu,'authenticated','authenticated',gu::text||'@example.invalid',now(),'{"provider":"google","providers":["google"]}','{"name":"Rollback Test"}',now(),now());
   IF (SELECT count(*) FROM public.profile_private_contacts WHERE profile_id IN(eu,gu))<>2 THEN RAISE EXCEPTION 'Signup did not create private contact row'; END IF;
   PERFORM set_config('request.jwt.claim.sub',eu::text,true);
   PERFORM set_config('request.jwt.claims',jsonb_build_object('role','authenticated','sub',eu)::text,true);
