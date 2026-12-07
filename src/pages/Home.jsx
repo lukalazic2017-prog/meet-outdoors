@@ -4,6 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
 import CookieSettingsButton from "../components/CookieSettingsButton";
+import { featuredHomeHosts, hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
 
 /* =========================================================
    ICONS
@@ -391,17 +392,17 @@ const homeMessages = {
     "Discover the latest hosts, stays and locations from our community.",
     "Entdecke neue Gastgeber, Unterkünfte und Orte aus unserer Gemeinschaft."
   ],
-  "Novi domaćini": [
-    "New hosts",
-    "Neue Gastgeber"
+  "Izdvojeni domaćini": [
+    "Featured hosts",
+    "Ausgewählte Gastgeber"
   ],
   "Upoznaj ljude iza avantura.": [
     "Meet the people behind the adventures.",
     "Lerne die Menschen hinter den Abenteuern kennen."
   ],
-  "Najnoviji aktivni host profili na MeetOutdoors.": [
-    "The newest active host profiles on MeetOutdoors.",
-    "Die neuesten aktiven Gastgeberprofile auf MeetOutdoors."
+  "Upoznaj domaćine iz MeetOutdoors zajednice.": [
+    "Meet hosts from the MeetOutdoors community.",
+    "Lerne Gastgeber aus der MeetOutdoors-Gemeinschaft kennen."
   ],
   "Svi domaćini": [
     "All hosts",
@@ -411,9 +412,9 @@ const homeMessages = {
     "Verified host",
     "Verifizierter Gastgeber"
   ],
-  "Novi domaćin": [
-    "New host",
-    "Neuer Gastgeber"
+  "Domaćin": [
+    "Host",
+    "Gastgeber"
   ],
   "MeetOutdoors domaćin": [
     "MeetOutdoors host",
@@ -423,9 +424,9 @@ const homeMessages = {
     "No new hosts yet.",
     "Noch keine neuen Gastgeber."
   ],
-  "Novi host profili će se automatski pojaviti ovde.": [
-    "New host profiles will appear here automatically.",
-    "Neue Gastgeberprofile erscheinen automatisch hier."
+  "Domaćini sa imenom i fotografijom će se automatski pojaviti ovde.": [
+    "Hosts with a name and photo will appear here automatically.",
+    "Gastgeber mit Namen und Foto erscheinen automatisch hier."
   ],
   "Smeštaj u prirodi": [
     "Stays in nature",
@@ -694,9 +695,6 @@ const categories = [
 const HOME_FALLBACK_COVER =
   "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=88";
 
-const HOME_FALLBACK_AVATAR =
-  "https://api.dicebear.com/8.x/initials/svg?seed=MeetOutdoors";
-
 function formatHomeDate(value, language = "sr") {
   if (!value) return homeText(language, "Termin uskoro");
 
@@ -822,7 +820,7 @@ function HomeNotifications({ notifications, onRead, hostMode = false }) {
                     <span>{relativeTime(notification.created_at, language)}</span>
                   </div>
                   <strong>{notification.type === "host_profile_completion" ? <Localized text="Dopuni profil domaćina" /> : notification.title || tr("Novo obaveštenje")}</strong>
-                  <p>{notification.type === "host_profile_completion" ? <Localized text="Dopuni obavezne podatke kako bi tvoj profil mogao da bude prikazan korisnicima MeetOutdoorsa." /> : notification.message || tr("Imaš novu aktivnost na MeetOutdoors nalogu.")}</p>
+                  <p>{notification.type === "host_profile_completion" ? <Localized text="Dopuni obavezne podatke da bi tvoj profil bio kompletan i da bi mogao da koristiš sve funkcije za domaćine." /> : notification.message || tr("Imaš novu aktivnost na MeetOutdoors nalogu.")}</p>
                 </div>
 
                 {unread && <span className="homeUnreadDot" />}
@@ -886,9 +884,10 @@ function useHomeLiveData(profile) {
               .eq("account_status", "active"),
             supabase
               .from("events")
-              .select("id", { count: "exact", head: true })
+              .select("id,host:profiles!events_host_id_fkey!inner(id)", { count: "exact", head: true })
               .eq("is_active", true)
-              .in("host_id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"]),
+              .eq("host.role", "host")
+              .eq("host.account_status", "active"),
             supabase
               .from("host_accommodations")
               .select("id", { count: "exact", head: true })
@@ -931,10 +930,6 @@ function useHomeLiveData(profile) {
         const { data: completeHosts, error: completeError } = await supabase.rpc("get_complete_host_ids");
         if (completeError) throw completeError;
         const hostIds = (completeHosts || []).map(row => row.host_id);
-        if (!hostIds.length) {
-          if (mounted) setHomeDiscovery({ hosts: [], events: [], stays: [] });
-          return;
-        }
         const [
           hostsRes,
           eventsRes,
@@ -954,11 +949,11 @@ function useHomeLiveData(profile) {
               created_at
             `)
             .eq("role", "host")
-            .in("id", hostIds)
             .neq("username", "meetoutdoors")
             .eq("account_status", "active")
-            .order("created_at", { ascending: false })
-            .limit(6),
+            .not("full_name", "is", null)
+            .or("avatar_url.not.is.null,cover_url.not.is.null")
+            .order("created_at", { ascending: false }),
 
           supabase
             .from("events")
@@ -973,10 +968,12 @@ function useHomeLiveData(profile) {
               capacity,
               start_date,
               created_at,
-              is_active
+              is_active,
+              host:profiles!events_host_id_fkey!inner(id)
             `)
             .eq("is_active", true)
-            .in("host_id", hostIds)
+            .eq("host.role", "host")
+            .eq("host.account_status", "active")
             .order("created_at", { ascending: false }),
 
           supabase
@@ -996,7 +993,7 @@ function useHomeLiveData(profile) {
               is_active
             `)
             .eq("is_active", true)
-            .in("host_id", hostIds)
+            .in("host_id", hostIds.length ? hostIds : ["00000000-0000-0000-0000-000000000000"])
             .order("created_at", { ascending: false })
             .limit(8),
 
@@ -1019,7 +1016,7 @@ function useHomeLiveData(profile) {
         if (!mounted) return;
 
         setHomeDiscovery({
-          hosts: hostsRes.data ?? [],
+          hosts: featuredHomeHosts(hostsRes.data ?? []),
           events: eventsRes.data ?? [],
           stays: staysRes.data ?? [],
         });
@@ -1459,9 +1456,9 @@ function HomeDiscoveryShowcase({ discovery }) {
 
       <div className="homeDiscoveryBlock">
         <SectionHeader
-          kicker={tr("Novi domaćini")}
+          kicker={tr("Izdvojeni domaćini")}
           title={tr("Upoznaj ljude iza avantura.")}
-          description={tr("Najnoviji aktivni host profili na MeetOutdoors.")}
+          description={tr("Upoznaj domaćine iz MeetOutdoors zajednice.")}
           linkTo="/hosts"
           linkLabel={tr("Svi domaćini")}
         />
@@ -1482,7 +1479,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                 >
                   <div className="homeHostCover">
                     <img loading="lazy" decoding="async"
-                      src={host.cover_url || HOME_FALLBACK_COVER}
+                      src={hostCardCover(host)}
                       alt=""
                     />
                     <div />
@@ -1493,14 +1490,14 @@ function HomeDiscoveryShowcase({ discovery }) {
                           {tr("Verifikovan domaćin")}
                         </>
                       ) : (
-                        "Novi domaćin"
+                        tr("Domaćin")
                       )}
                     </span>
                   </div>
 
                   <div className="homeHostIdentity">
                     <img loading="lazy" decoding="async"
-                      src={host.avatar_url || HOME_FALLBACK_AVATAR}
+                      src={hostCardAvatar(host)}
                       alt={host.full_name || host.username || "Host"}
                     />
 
@@ -1530,7 +1527,7 @@ function HomeDiscoveryShowcase({ discovery }) {
             </span>
             <div>
               <strong>{tr("Još nema novih domaćina za prikaz.")}</strong>
-              <p>{tr("Novi host profili će se automatski pojaviti ovde.")}</p>
+              <p>{tr("Domaćini sa imenom i fotografijom će se automatski pojaviti ovde.")}</p>
             </div>
           </div>
         )}

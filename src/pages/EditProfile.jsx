@@ -1081,9 +1081,9 @@ export default function EditProfile() {
 
             {isHost && needsProfileCompletion && (
               <div role="status" style={{ marginBottom: 20, padding: "20px 22px", border: "1px solid #e4d7b9", borderRadius: 16, background: "#fffaf0", color: "#604b28", lineHeight: 1.65 }}>
-                <strong style={{ display: "block", fontSize: 17, marginBottom: 8 }}>Vaš profil još nije kompletiran</strong>
-                <p style={{ margin: "0 0 8px" }}>Želimo da našim korisnicima preporučujemo pouzdane i kvalitetno predstavljene domaćine. Dok ne popunite sve obavezne podatke, vaš profil neće biti preporučen na početnoj stranici MeetOutdoors platforme.</p>
-                <p style={{ margin: 0 }}>Nakon kompletiranja profila, automatski stičete mogućnost prikazivanja među preporučenim domaćinima.</p>
+                <strong style={{ display: "block", fontSize: 17, marginBottom: 8 }}><Localized text="Vaš profil još nije kompletiran" /></strong>
+                <p style={{ margin: "0 0 8px" }}><Localized text="Profil sa imenom i fotografijom može biti prikazan korisnicima, ali je potrebno popuniti sve obavezne podatke za korišćenje funkcija domaćina." /></p>
+                <p style={{ margin: 0 }}><Localized text="Nakon kompletiranja profila možete nastaviti sa korišćenjem platforme." /></p>
                 <Link to="/notifications" style={{ display: "inline-block", marginTop: 12, color: "#233d32", fontWeight: 700, textDecoration: "underline" }}><Localized text="Obaveštenja" /></Link>
               </div>
             )}

@@ -480,7 +480,7 @@ function NotificationCard({
         </h3>
 
         <p>
-          {notification.type === "host_profile_completion" ? <Localized text="Dopuni obavezne podatke kako bi tvoj profil mogao da bude prikazan korisnicima MeetOutdoorsa." /> : notification.message ||
+          {notification.type === "host_profile_completion" ? <Localized text="Dopuni obavezne podatke da bi tvoj profil bio kompletan i da bi mogao da koristiš sve funkcije za domaćine." /> : notification.message ||
             "Imaš novu aktivnost na svom MeetOutdoors nalogu."}
         </p>
 

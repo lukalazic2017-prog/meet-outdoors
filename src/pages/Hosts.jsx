@@ -2,12 +2,7 @@ import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-
-const FALLBACK_AVATAR =
-  "https://api.dicebear.com/8.x/initials/svg?seed=Host";
-
-const FALLBACK_COVER =
-  "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1400&q=85";
+import { hasPublicHostCard, hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
 
 
 function offerLabel(type) {
@@ -197,7 +192,7 @@ function HostCard({ host }) {
         aria-label={`Pogledaj profil ${displayName}`}
       >
         <img loading="lazy" decoding="async"
-          src={host.cover_url || FALLBACK_COVER}
+          src={hostCardCover(host)}
           alt=""
           className="hostCoverImage"
         />
@@ -221,7 +216,7 @@ function HostCard({ host }) {
         <div className="hostIdentity">
           <Link to={`/h/${host.username}`} className="hostAvatarWrap">
             <img loading="lazy" decoding="async"
-              src={host.avatar_url || FALLBACK_AVATAR}
+              src={hostCardAvatar(host)}
               alt={displayName}
               className="hostAvatar"
             />
@@ -341,14 +336,6 @@ export default function Hosts() {
     setError("");
 
     try {
-      const { data: completeHosts, error: completionError } = await supabase.rpc("get_complete_host_ids");
-      if (completionError) throw completionError;
-      const hostIds = (completeHosts || []).map((row) => row.host_id);
-      if (!hostIds.length) {
-        setHosts([]);
-        return;
-      }
-
       const [
         hostsResult,
         eventsResult,
@@ -360,7 +347,8 @@ export default function Hosts() {
           .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,created_at,is_verified")
           .eq("role", "host")
           .eq("account_status", "active")
-          .in("id", hostIds)
+          .not("full_name", "is", null)
+          .or("avatar_url.not.is.null,cover_url.not.is.null")
           .order("created_at", { ascending: false }),
 
         supabase
@@ -387,7 +375,7 @@ export default function Hosts() {
         : accommodationsResult.data || [];
       const offers = offersResult.error ? [] : offersResult.data || [];
 
-      const enrichedHosts = (hostsResult.data || []).map((host) => {
+      const enrichedHosts = (hostsResult.data || []).filter(hasPublicHostCard).map((host) => {
         const hostEvents = events.filter((item) => item.host_id === host.id);
         const hostAccommodations = accommodations.filter(
           (item) => item.host_id === host.id

@@ -35,8 +35,11 @@ export function useLanguage() {
 }
 
 export const literalMessages = {
+  "Vaš profil još nije kompletiran": ["Your profile is not complete yet","Dein Profil ist noch nicht vollständig"],
+  "Profil sa imenom i fotografijom može biti prikazan korisnicima, ali je potrebno popuniti sve obavezne podatke za korišćenje funkcija domaćina.": ["A profile with a name and photo may appear to users, but all required information must be completed to use host features.","Ein Profil mit Namen und Foto kann angezeigt werden, aber für die Gastgeberfunktionen müssen alle Pflichtangaben ausgefüllt sein."],
+  "Nakon kompletiranja profila možete nastaviti sa korišćenjem platforme.": ["Once your profile is complete, you can continue using the platform.","Sobald dein Profil vollständig ist, kannst du die Plattform weiter nutzen."],
   "Dopuni profil domaćina": ["Complete your host profile","Vervollständige dein Gastgeberprofil"],
-  "Dopuni obavezne podatke kako bi tvoj profil mogao da bude prikazan korisnicima MeetOutdoorsa.": ["Complete the required information so your profile can be displayed to MeetOutdoors users.","Ergänze die Pflichtangaben, damit dein Profil den MeetOutdoors-Nutzern angezeigt werden kann."],
+  "Dopuni obavezne podatke da bi tvoj profil bio kompletan i da bi mogao da koristiš sve funkcije za domaćine.": ["Complete the required information to finish your profile and use all host features.","Ergänze die Pflichtangaben, um dein Profil zu vervollständigen und alle Gastgeberfunktionen zu nutzen."],
   "Dopuni profil": ["Complete profile","Profil vervollständigen"],
   "Profil domaćina": ["Host profile","Gastgeberprofil"],
   "Početna": [
