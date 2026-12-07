@@ -14,7 +14,7 @@ import React, {
 
 } from "react";
 
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 
 import { supabase } from "../supabaseClient";
 
@@ -620,11 +620,14 @@ const financeMoney=(v,c)=>new Intl.NumberFormat("sr-Latn-RS",{style:"currency",c
 const invoiceLabels={issued:"Izdata",paid:"Plaćena",overdue:"Dospela",cancelled:"Otkazana"};
 function HostInvoiceList() {
  const {profile}=useAuth();
+ const {hash}=useLocation();
  const [invoices,setInvoices]=ReactFinance.useState([]),[error,setError]=ReactFinance.useState(""),[loading,setLoading]=ReactFinance.useState(true),[filter,setFilter]=ReactFinance.useState("all"),[month,setMonth]=ReactFinance.useState(""),[refresh,setRefresh]=ReactFinance.useState(0);
  ReactFinance.useEffect(()=>{let active=true;if(!profile?.id)return;setLoading(true);supabase.from("host_invoices").select("id,billing_month,invoice_number,currency,total_commission,status,due_date,paid_at,host_invoice_payments(amount)").eq("host_id",profile.id).neq("status","draft").order("billing_month",{ascending:false}).then(({data,error})=>{if(!active)return;setInvoices(data||[]);setError(error?.message||"");setLoading(false);});return()=>{active=false;};},[profile?.id,refresh]);
+ ReactFinance.useEffect(()=>{if(!hash.startsWith("#invoice-"))return;setFilter("all");setMonth("");},[hash]);
+ ReactFinance.useEffect(()=>{if(loading||!hash.startsWith("#invoice-")||filter!=="all"||month)return;const frame=requestAnimationFrame(()=>document.getElementById(hash.slice(1))?.scrollIntoView({block:"center"}));return()=>cancelAnimationFrame(frame);},[filter,hash,invoices,loading,month]);
  const visible=invoices.filter(i=>(filter==="all"||i.status===filter)&&(!month||i.billing_month?.slice(0,7)===month));
  return <section className="moFinance"><div className="moFinanceHead"><div><small><Localized text="OBRAČUNI" /></small><h2><Localized text="Moje fakture" /></h2></div><button onClick={()=>setRefresh(v=>v+1)} disabled={loading}><Localized text="Osveži" /></button></div><div className="moFinanceFilters"><select aria-label="Status fakture" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all"><Localized text="Svi statusi" /></option>{Object.entries(invoiceLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><input aria-label="Obračunski mesec" type="month" value={month} onChange={e=>setMonth(e.target.value)}/><button onClick={()=>{setMonth("");setFilter("all");}}><Localized text="Resetuj" /></button></div>
- {loading?<p><Localized text="Učitavanje…" /></p>:error?<p role="alert">{error}</p>:!visible.length?<p><Localized text="Nema faktura za izabrani prikaz." /></p>:<div className="moInvoiceGrid">{visible.map(i=><article key={i.id} className="moInvoice"><div className="moFinanceHead"><strong>{i.invoice_number||"—"}</strong><span className={"moInvoiceStatus "+i.status}>{invoiceLabels[i.status]||i.status}</span></div><small>Obračunski mesec · {i.billing_month?.slice(0,7)}</small><h3>{financeMoney(i.total_commission,i.currency)}</h3><div>Rok uplate: <strong>{i.due_date||"—"}</strong></div><div><Localized text="Uplaćeno" />: {financeMoney((i.host_invoice_payments||[]).reduce((sum,p)=>sum+Number(p.amount||0),0),i.currency)}</div><div><Localized text="Preostalo za uplatu" />: <strong>{financeMoney(i.status==="cancelled"?0:Math.max(0,Number(i.total_commission)- (i.host_invoice_payments||[]).reduce((sum,p)=>sum+Number(p.amount||0),0)),i.currency)}</strong></div>{i.paid_at&&<div>Plaćeno: {i.paid_at.slice(0,10)}</div>}<InvoiceDocument invoiceId={i.id}/></article>)}</div>}</section>;
+ {loading?<p><Localized text="Učitavanje…" /></p>:error?<p role="alert">{error}</p>:!visible.length?<p><Localized text="Nema faktura za izabrani prikaz." /></p>:<div className="moInvoiceGrid">{visible.map(i=><article key={i.id} id={`invoice-${i.id}`} className="moInvoice"><div className="moFinanceHead"><strong>{i.invoice_number||"—"}</strong><span className={"moInvoiceStatus "+i.status}>{invoiceLabels[i.status]||i.status}</span></div><small>Obračunski mesec · {i.billing_month?.slice(0,7)}</small><h3>{financeMoney(i.total_commission,i.currency)}</h3><div>Rok uplate: <strong>{i.due_date||"—"}</strong></div><div><Localized text="Uplaćeno" />: {financeMoney((i.host_invoice_payments||[]).reduce((sum,p)=>sum+Number(p.amount||0),0),i.currency)}</div><div><Localized text="Preostalo za uplatu" />: <strong>{financeMoney(i.status==="cancelled"?0:Math.max(0,Number(i.total_commission)- (i.host_invoice_payments||[]).reduce((sum,p)=>sum+Number(p.amount||0),0)),i.currency)}</strong></div>{i.paid_at&&<div>Plaćeno: {i.paid_at.slice(0,10)}</div>}<InvoiceDocument invoiceId={i.id}/></article>)}</div>}</section>;
 }
 function HostFinanceSummary(){
  const [rows,setRows]=ReactFinance.useState([]),[error,setError]=ReactFinance.useState(""),[busy,setBusy]=ReactFinance.useState(true),[refresh,setRefresh]=ReactFinance.useState(0);

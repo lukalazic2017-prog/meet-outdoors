@@ -402,6 +402,19 @@ function AdminDisputes() {
 
 function AdminFinances() {
   const [rows,setRows]=useState([]);
+  const [emailStatuses,setEmailStatuses]=useState({});
+  const [emailConfig,setEmailConfig]=useState(null);
+  const [emailWarning,setEmailWarning]=useState("");
+  const [testRecipient,setTestRecipient]=useState("");
+  const emailLabels={pending:"Čeka slanje",blocked:"Potrebna potvrđena mejl adresa",sending:"Slanje u toku",accepted:"Mejl prihvaćen za slanje",failed:"Slanje nije uspelo",needs_review:"Potrebna ručna provera",cancelled:"Slanje otkazano",not_configured:"Mejl servis nije podešen",unavailable:"Obračun nije dostupan"};
+  const eligible=rows.filter(i=>["issued","overdue","paid"].includes(i.status)&&!["accepted","needs_review","cancelled"].includes(emailStatuses[i.invoice_id]?.state));
+  async function dispatchInvoice(invoiceId){
+    try{
+      const {data,error}=await supabase.functions.invoke("invoice-email",{body:{action:"send",invoice_id:invoiceId}});
+      if(error)return "failed";
+      return data?.state||"failed";
+    }catch{return "failed";}
+  }
   const [filter,setFilter]=useState("all"),[currencyFilter,setCurrencyFilter]=useState("all"),[search,setSearch]=useState("");
   const labels={draft:"Nacrt",issued:"Izdata",paid:"Plaćena",overdue:"Dospela",cancelled:"Otkazana"};
   const visible=rows.filter(i=>(filter==="all"||i.status===filter)&&(currencyFilter==="all"||i.currency===currencyFilter)&&[i.host_name,i.username,i.invoice_number,i.billing_month].some(v=>String(v||"").toLowerCase().includes(search.trim().toLowerCase())));
@@ -416,13 +429,21 @@ function AdminFinances() {
   const [reference,setReference]=useState("");
   const [notes,setNotes]=useState("");
   const load = useCallback(async ()=>{
-    const {data,error}=await supabase.rpc("admin_get_host_invoices");
-    if(error) throw error;
-    setRows(data || []);
+    const [invoices,statuses,config]=await Promise.allSettled([
+      supabase.rpc("admin_get_host_invoices"),
+      supabase.rpc("admin_get_invoice_email_statuses"),
+      supabase.functions.invoke("invoice-email",{body:{action:"status"}}),
+    ]);
+    if(invoices.status==="rejected")throw invoices.reason;
+    if(invoices.value.error)throw invoices.value.error;
+    setRows(invoices.value.data||[]);
+    setEmailStatuses(statuses.status==="fulfilled"&&!statuses.value.error?statuses.value.data||{}:{});
+    setEmailConfig(config.status==="fulfilled"&&!config.value.error?config.value.data:null);
+    setEmailWarning(statuses.status==="rejected"||statuses.value?.error?"Status slanja trenutno nije dostupan.":"");
   },[]);
   const run = useCallback(async (action,message)=>{
     setBusy(true);setError("");setNotice("");
-    try {await action();setNotice(message);await load();}
+    try {const result=await action();setNotice(typeof result==="string"?result:message);await load();}
     catch(e){setError(e.message || "Operacija nije uspela.");}
     finally{setBusy(false);}
   },[load]);
@@ -433,6 +454,19 @@ function AdminFinances() {
   const inputStyle={padding:10,border:"1px solid #b7ceca",borderRadius:8,width:"100%",boxSizing:"border-box"};
   return <section style={{padding:"16px 0",color:"#153d3c"}}><div style={{background:"#153d3c",color:"white",padding:22,borderRadius:18,marginBottom:16}}><small><Localized text="FINANSIJSKA ADMINISTRACIJA" /></small><h2 style={{margin:"8px 0"}}><Localized text="Fakture i naplata provizije" /></h2><p>Generisanje obračuna, izdavanje faktura i evidencija uplata.</p></div>
     <AdminIssuerSetup />
+    <div style={{background:"#f2f6f3",border:"1px solid #dce5e1",borderRadius:14,padding:16,marginBottom:16}}>
+      <h3 style={{marginTop:0}}><Localized text="Slanje obračuna mejlom"/></h3>
+      <p><Localized text="Pri izdavanju obračun se evidentira za dostavu na potvrđenu mejl adresu domaćina. Mejl sadrži obračun i uputstva, a PDF je dostupan u poslovnom panelu."/></p>
+      <p role="status"><strong><Localized text={emailConfig?.configured?"Mejl servis je konfigurisan":emailConfig===null?"Status mejl servisa nije dostupan":"Mejl servis nije podešen"}/></strong></p>
+      {!emailConfig?.configured&&<p><Localized text="U Supabase Edge Function Secrets treba podesiti RESEND_API_KEY i INVOICE_EMAIL_FROM (verifikovani pošiljalac). Fakture ostaju evidentirane i bez slanja."/></p>}
+      {emailWarning&&<p role="alert">{emailWarning}</p>}
+      <label style={{display:"block",margin:"10px 0"}}><Localized text="Adresa za test (opciono, prazno: mejl administratorskog naloga)"/><input type="email" style={inputStyle} autoComplete="email" placeholder="ime@primer.com" value={testRecipient} onChange={e=>setTestRecipient(e.target.value)}/></label>
+      <div style={{display:"flex",gap:10,flexWrap:"wrap"}}>
+        <button type="button" style={buttonStyle} disabled={busy||!emailConfig?.configured||(!testRecipient.trim()&&!emailConfig?.test_recipient_verified)||(Boolean(testRecipient.trim())&&!/^[^\s<>@]+@[^\s<>@]+\.[^\s<>@]+$/.test(testRecipient.trim()))} onClick={()=>{if(!window.confirm("Poslati jedan TESTNI obračun na "+(testRecipient.trim()||"potvrđenu adresu vašeg administratorskog naloga")+"?"))return;run(async()=>{const {data,error}=await supabase.functions.invoke("invoice-email",{body:{action:"test",recipient:testRecipient.trim()||undefined}});if(error)throw error;return data?.state==="accepted"?"Testni mejl je prihvaćen za slanje. Proverite prijemno sanduče.":("Testni mejl: "+(emailLabels[data?.state]||"Slanje nije uspelo"));},"");}}><Localized text="Pošalji testni obračun"/></button>
+        <button type="button" style={buttonStyle} disabled={busy||!emailConfig?.configured||!eligible.length} onClick={()=>{if(!window.confirm("Poslati samo neisporučene izdate obračune ("+eligible.length+") na potvrđene adrese domaćina?"))return;run(async()=>{let accepted=0;for(const [index,row] of eligible.entries()){if(await dispatchInvoice(row.invoice_id)==="accepted")accepted++;if(index<eligible.length-1)await new Promise(resolve=>setTimeout(resolve,650));}return "Mejl servis je prihvatio "+accepted+" od "+eligible.length+" obračuna. Proverite statuse ostalih.";},"");}}><Localized text="Pošalji neposlate obračune"/> ({eligible.length})</button>
+      </div>
+      <small><Localized text="Prihvaćeno za slanje ne znači potvrđenu isporuku u prijemno sanduče. Zakazani poslovi ostaju isključeni."/></small>
+    </div>
     <form style={{display:"flex",gap:10,flexWrap:"wrap",alignItems:"end"}} onSubmit={e=>{e.preventDefault();if(window.confirm("Generisati fakture za "+month+"?"))run(()=>rpc("admin_generate_host_invoices",{p_month:month+"-01"}),"Fakture su generisane.");}}>
       <label>Obračunski mesec<input style={inputStyle} type="month" required value={month} onChange={e=>setMonth(e.target.value)}/></label>
       <button style={buttonStyle} disabled={busy}><Localized text="Generiši fakture" /></button>
@@ -450,10 +484,16 @@ function AdminFinances() {
         <p>Uplaćeno: {money(i.paid_amount,i.currency)} · Preostalo: {money(i.remaining_amount,i.currency)}</p>
         <p>Rok uplate: {i.due_date || "—"}</p>
         <InvoiceDocument invoiceId={i.invoice_id} />
+        {["issued","overdue","paid"].includes(i.status)&&<div style={{margin:"10px 0",padding:12,background:"#f2f6f3",borderRadius:10}}>
+          <strong><Localized text="Mejl obračuna"/>: <Localized text={emailLabels[emailStatuses[i.invoice_id]?.state||"pending"]||"Čeka slanje"}/></strong>
+          {emailStatuses[i.invoice_id]?.accepted_at&&<p style={{margin:5}}>{new Date(emailStatuses[i.invoice_id].accepted_at).toLocaleString("sr-Latn-RS")}</p>}
+          {emailStatuses[i.invoice_id]?.state==="needs_review"&&<p><Localized text="Proverite prethodno slanje kod mejl servisa pre novog pokušaja."/></p>}
+          {!["accepted","needs_review","cancelled"].includes(emailStatuses[i.invoice_id]?.state)&&<button type="button" style={{...buttonStyle,marginTop:8}} disabled={busy||!emailConfig?.configured} onClick={()=>{if(!window.confirm("Poslati ovaj obračun na potvrđenu mejl adresu domaćina?"))return;run(async()=>emailLabels[await dispatchInvoice(i.invoice_id)]||"Slanje nije uspelo","");}}><Localized text="Pošalji / ponovi slanje"/></button>}
+        </div>}
         {["issued","overdue"].includes(i.status)&&Number(i.paid_amount)===0&&<button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"void"});setNotes("");}}>Storniraj i kreiraj novi nacrt</button>}
         {i.status==="draft" && Number(i.total_commission)>0 && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"issue"});setNumber("");}}><Localized text="Izdaj fakturu" /></button>}
         {i.status!=="draft" && i.status!=="cancelled" && Number(i.remaining_amount)>0 && <button style={buttonStyle} disabled={busy} onClick={()=>{setSelected({...i,mode:"payment"});setAmount(String(i.remaining_amount));setReference("");setNotes("");}}><Localized text="Evidentiraj uplatu" /></button>}
-        {selected?.invoice_id===i.invoice_id && <form style={{display:"grid",gap:8,marginTop:12}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete ovu finansijsku operaciju?"))return;run(async()=>{if(selected.mode==="issue"){await rpc("admin_issue_host_invoice",{p_invoice_id:i.invoice_id,p_invoice_number:number.trim()});}else if(selected.mode==="void"){await rpc("admin_void_host_invoice",{p_invoice_id:i.invoice_id,p_reason:notes.trim()});}else{await rpc("admin_record_invoice_payment",{p_invoice_id:i.invoice_id,p_amount:Number(amount),p_payment_reference:reference.trim(),p_notes:notes.trim() || null});}setSelected(null);},"Operacija uspešno sačuvana.");}}>
+        {selected?.invoice_id===i.invoice_id && <form style={{display:"grid",gap:8,marginTop:12}} onSubmit={e=>{e.preventDefault();if(!window.confirm("Potvrđujete ovu finansijsku operaciju?"))return;run(async()=>{if(selected.mode==="issue"){await rpc("admin_issue_host_invoice",{p_invoice_id:i.invoice_id,p_invoice_number:number.trim()});setSelected(null);const delivery=await dispatchInvoice(i.invoice_id);return "Obračun je izdat. "+(emailLabels[delivery]||"Mejl čeka slanje.");}else if(selected.mode==="void"){await rpc("admin_void_host_invoice",{p_invoice_id:i.invoice_id,p_reason:notes.trim()});}else{await rpc("admin_record_invoice_payment",{p_invoice_id:i.invoice_id,p_amount:Number(amount),p_payment_reference:reference.trim(),p_notes:notes.trim() || null});}setSelected(null);},"Operacija uspešno sačuvana.");}}>
           {selected.mode==="issue"?<label>Broj fakture<input style={inputStyle} required value={number} onChange={e=>setNumber(e.target.value)}/></label>:selected.mode==="void"?<label>Razlog storniranja<textarea style={inputStyle} minLength={10} maxLength={2000} required value={notes} onChange={e=>setNotes(e.target.value)}/></label>:<>
             <label>Iznos ({i.currency})<input style={inputStyle} type="number" min="0.01" max={i.remaining_amount} step="0.01" required value={amount} onChange={e=>setAmount(e.target.value)}/></label>
             <label>Poziv na broj / referenca uplate<input style={inputStyle} required value={reference} onChange={e=>setReference(e.target.value)}/></label>
