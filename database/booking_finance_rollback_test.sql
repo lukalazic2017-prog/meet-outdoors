@@ -102,12 +102,35 @@ BEGIN
    UPDATE mo_rollback_completion SET status='completed' WHERE id=bid;
   END LOOP;
   IF (SELECT array_agg(commission_amount ORDER BY booking_number) FROM public.booking_commissions WHERE host_id=h) IS DISTINCT FROM ARRAY[0,0,0,20]::numeric[] THEN RAISE EXCEPTION 'Commission tier incorrect'; END IF;
+  -- The fifth realization is in another currency; free slots are global.
+  SELECT id INTO bid FROM public.bookings WHERE booking_category='service' AND host_id=h LIMIT 1;
+  IF bid IS NULL THEN RAISE EXCEPTION 'Missing RSD test booking'; END IF;
+  INSERT INTO mo_rollback_completion VALUES(bid,h,4000,'RSD','approved');
+  UPDATE mo_rollback_completion SET status='completed' WHERE id=bid;
+  IF NOT EXISTS(SELECT 1 FROM public.booking_commissions WHERE booking_id=bid AND booking_number=5 AND commission_rate=10 AND commission_amount=400) THEN RAISE EXCEPTION 'Cross-currency free tier reset'; END IF;
   UPDATE public.booking_commissions SET completed_at=month_start::timestamp AT TIME ZONE 'Europe/Belgrade' WHERE host_id=h;
+  d:=public.admin_preview_monthly_finances(month_start);
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(d->'groups') x WHERE x->>'currency'='EUR' AND (x->>'commission')::numeric=20 AND (x->>'unallocated')::numeric=20 AND (x->>'free_bookings')::int=3)
+  OR NOT EXISTS(SELECT 1 FROM jsonb_array_elements(d->'groups') x WHERE x->>'currency'='RSD' AND (x->>'commission')::numeric=400 AND (x->>'unallocated')::numeric=400 AND (x->>'free_bookings')::int=0) THEN RAISE EXCEPTION 'Monthly preview mismatch: %',d; END IF;
+  d:=public.get_my_host_commission_history(2,0);
+  IF (d->>'total')::int<>5 OR (d->>'remaining_free_bookings')::int<>0 OR jsonb_array_length(d->'entries')<>2 OR (d->'entries'->0->>'booking_number')::int<>5 THEN RAISE EXCEPTION 'Host ledger mismatch'; END IF;
+  PERFORM set_config('request.jwt.claim.sub',g::text,true);
+  caught:=false; BEGIN PERFORM public.admin_preview_monthly_finances(month_start); EXCEPTION WHEN OTHERS THEN caught:=true; END;
+  IF NOT caught THEN RAISE EXCEPTION 'Admin preview exposed to guest'; END IF;
+  caught:=false; BEGIN PERFORM public.get_my_host_commission_history(25,0); EXCEPTION WHEN OTHERS THEN caught:=true; END;
+  IF NOT caught THEN RAISE EXCEPTION 'Host ledger exposed to guest'; END IF;
+  PERFORM set_config('request.jwt.claim.sub',h::text,true);
   PERFORM public.admin_generate_host_invoices(month_start);
   SELECT id INTO inv FROM public.host_invoices WHERE host_id=h AND currency='EUR' AND billing_month=month_start;
   IF inv IS NULL THEN RAISE EXCEPTION 'Draft missing'; END IF;
   PERFORM public.admin_generate_host_invoices(month_start);
   IF (SELECT count(*) FROM public.host_invoices WHERE host_id=h AND currency='EUR')<>1 OR (SELECT count(*) FROM public.host_invoice_items WHERE invoice_id=inv)<>4 THEN RAISE EXCEPTION 'Invoice generation not idempotent'; END IF;
+  d:=public.admin_preview_monthly_finances(month_start);
+  IF NOT EXISTS(SELECT 1 FROM jsonb_array_elements(d->'groups') x WHERE x->>'currency'='EUR' AND x->>'invoice_status'='draft' AND (x->>'unallocated')::numeric=0) THEN RAISE EXCEPTION 'Draft preview not reconciled'; END IF;
+  UPDATE public.host_invoices SET total_commission=21 WHERE id=inv;
+  caught:=false; BEGIN PERFORM public.admin_issue_host_invoice(inv,'ROLLBACK-STALE'); EXCEPTION WHEN OTHERS THEN caught:=SQLERRM LIKE 'Nacrt nije uskladjen%'; END;
+  IF NOT caught OR (SELECT status FROM public.host_invoices WHERE id=inv)<>'draft' THEN RAISE EXCEPTION 'Stale invoice issued'; END IF;
+  PERFORM public.admin_generate_host_invoices(month_start);
   PERFORM public.admin_issue_host_invoice(inv,'ROLLBACK-TEST-001');
   d:=public.get_invoice_document(inv);
   IF (d->>'total_commission')::numeric<>20 OR jsonb_array_length(d->'items')<>4 OR d->'issuer_snapshot'->>'legal_name'<>'TEST ONLY' OR d->'recipient_snapshot'->>'legal_name'<>'TEST ONLY' OR (d->>'due_date')::date<>(d->>'issued_at')::timestamptz::date+15 THEN RAISE EXCEPTION 'Invoice document incorrect: %',d; END IF;
@@ -119,8 +142,19 @@ BEGIN
   replacement:=public.admin_void_host_invoice(inv,'Rollback smoke test only');
   IF (public.get_invoice_document(inv)->>'remaining_amount')::numeric<>0 OR (SELECT count(*) FROM public.host_invoice_items WHERE invoice_id=replacement AND is_active)<>4 THEN RAISE EXCEPTION 'Invoice void/replacement failed'; END IF;
   PERFORM public.admin_issue_host_invoice(replacement,'ROLLBACK-TEST-002');
-  rem:=public.admin_record_invoice_payment(replacement,5,'TEST-TRANSFER-1',NULL);
-  IF rem<>15 THEN RAISE EXCEPTION 'Partial payment failed'; END IF;
+  -- Due status must be correct even though the overdue cron is disabled.
+  UPDATE public.host_invoices SET due_date=(now() AT TIME ZONE 'Europe/Belgrade')::date-1 WHERE id=replacement;
+  IF (public.get_invoice_document(replacement)->>'status')<>'overdue' OR NOT EXISTS(SELECT 1 FROM public.admin_get_host_invoices() WHERE invoice_id=replacement AND status='overdue')
+   OR (SELECT status FROM public.host_invoices WHERE id=replacement)<>'issued' THEN RAISE EXCEPTION 'Effective overdue status incorrect'; END IF;
+  d:=public.admin_record_invoice_payment_at(replacement,5,'TEST-TRANSFER-1',(now() AT TIME ZONE 'Europe/Belgrade')::date,NULL);
+  IF (d->>'remaining')::numeric<>15 OR (d->>'already_recorded')::boolean OR d->>'status'<>'overdue' THEN RAISE EXCEPTION 'Partial payment failed: %',d; END IF;
+  d:=public.admin_record_invoice_payment_at(replacement,5,'TEST-TRANSFER-1',(now() AT TIME ZONE 'Europe/Belgrade')::date,NULL);
+  IF (d->>'remaining')::numeric<>15 OR NOT (d->>'already_recorded')::boolean OR (SELECT count(*) FROM public.host_invoice_payments WHERE invoice_id=replacement)<>1 THEN RAISE EXCEPTION 'Duplicate partial payment'; END IF;
+  caught:=false; BEGIN PERFORM public.admin_record_invoice_payment_at(replacement,6,'TEST-TRANSFER-1',(now() AT TIME ZONE 'Europe/Belgrade')::date,NULL); EXCEPTION WHEN OTHERS THEN caught:=true; END;
+  IF NOT caught THEN RAISE EXCEPTION 'Conflicting bank reference accepted'; END IF;
+  caught:=false; BEGIN PERFORM public.admin_record_invoice_payment_at(replacement,1,'TEST-FUTURE',(now() AT TIME ZONE 'Europe/Belgrade')::date+1,NULL); EXCEPTION WHEN OTHERS THEN caught:=true; END;
+  IF NOT caught THEN RAISE EXCEPTION 'Future bank payment accepted'; END IF;
+  IF NOT EXISTS(SELECT 1 FROM public.host_invoice_payments WHERE invoice_id=replacement AND (paid_at AT TIME ZONE 'Europe/Belgrade')::date=(now() AT TIME ZONE 'Europe/Belgrade')::date) THEN RAISE EXCEPTION 'Bank date not captured'; END IF;
   caught:=false;
   BEGIN PERFORM public.admin_record_invoice_payment(replacement,16,'TEST-TRANSFER-2',NULL); EXCEPTION WHEN OTHERS THEN caught:=true; END;
   IF NOT caught THEN RAISE EXCEPTION 'Overpayment accepted'; END IF;
@@ -129,6 +163,8 @@ BEGIN
   IF NOT caught THEN RAISE EXCEPTION 'Invoice with payment voided'; END IF;
   rem:=public.admin_record_invoice_payment(replacement,15,'TEST-TRANSFER-3',NULL);
   IF rem<>0 OR (public.get_invoice_document(replacement)->>'status')<>'paid' THEN RAISE EXCEPTION 'Paid invoice not closed'; END IF;
+  d:=public.admin_record_invoice_payment_at(replacement,15,'TEST-TRANSFER-3',NULL,NULL);
+  IF NOT(d->>'already_recorded')::boolean OR (d->>'remaining')::numeric<>0 OR (SELECT count(*) FROM public.host_invoice_payments WHERE invoice_id=replacement)<>2 THEN RAISE EXCEPTION 'Settled payment retry duplicated'; END IF;
   -- Intentional rollback of ALL changes above; any other exception fails the test.
   RAISE SQLSTATE 'PT999' USING MESSAGE='MO_TEST_PASSED_ROLLBACK';
  EXCEPTION WHEN SQLSTATE 'PT999' THEN
@@ -137,5 +173,5 @@ BEGIN
  IF EXISTS(SELECT 1 FROM public.bookings) OR EXISTS(SELECT 1 FROM public.booking_commissions) OR EXISTS(SELECT 1 FROM public.host_invoices) OR EXISTS(SELECT 1 FROM public.events WHERE id=-987654321) THEN RAISE EXCEPTION 'Test mutations did not roll back'; END IF;
 END;
 $test$;
-SELECT 'PASS: all four categories, pricing, shared and independent availability, cancellation, contact privacy, actual commission trigger tiers, invoice generation/issue/document/void/payment and rollback' AS result;
+SELECT 'PASS: all four categories, pricing, shared and independent availability, cancellation, contact privacy, actual commission trigger tiers, invoice preview/reconciliation/issue/document/void/payment, cross-currency tiers, effective overdue, bank dates, idempotent payments, role access, rollback' AS result;
 
