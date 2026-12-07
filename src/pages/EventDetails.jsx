@@ -441,26 +441,6 @@ export default function EventDetails() {
 
       setCommentBody("");
       await loadComments(event.id);
-
-      if (event.host_id !== profile.id) {
-        const { error: notificationError } = await supabase
-          .from("notifications")
-          .insert({
-            user_id: event.host_id,
-            from_user_id: profile.id,
-            event_id: event.id,
-            type: "event_comment",
-            title: "Novi komentar",
-            message: `${
-              profile.full_name || profile.username || "Korisnik"
-            } je komentarisao/la avanturu: ${event.title}`,
-            is_read: false,
-          });
-
-        if (notificationError) {
-          console.error("Obaveštenje nije poslato:", notificationError);
-        }
-      }
     } catch (commentError) {
       console.error(
         "Greška pri objavljivanju komentara:",

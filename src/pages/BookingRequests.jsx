@@ -321,54 +321,6 @@ export default function BookingRequests() {
     loadBookings();
   }, [loadBookings]);
 
-  async function sendStatusNotification(
-    booking,
-    status
-  ) {
-    if (
-      !booking?.user_id ||
-      !profile?.id
-    ) {
-      return;
-    }
-
-    const approved =
-      status === "approved";
-
-    const {
-      error: notificationError,
-    } = await supabase
-      .from("notifications")
-      .insert({
-        user_id: booking.user_id,
-        from_user_id: profile.id,
-        package_id:
-          booking.package_id || null,
-        type: approved
-          ? "booking_approved"
-          : "booking_rejected",
-        title: approved
-          ? "Rezervacija je odobrena"
-          : "Rezervacija je odbijena",
-        message: approved
-          ? `Tvoja rezervacija za paket ${
-              booking.packages?.title ||
-              "MeetOutdoors paket"
-            } je odobrena.`
-          : `Tvoja rezervacija za paket ${
-              booking.packages?.title ||
-              "MeetOutdoors paket"
-            } je odbijena.`,
-      });
-
-    if (notificationError) {
-      console.error(
-        "Rezervacija je ažurirana, ali notifikacija nije poslata:",
-        notificationError
-      );
-    }
-  }
-
   async function updateStatus(
     booking,
     nextStatus
@@ -451,11 +403,6 @@ export default function BookingRequests() {
               }
             : item
         )
-      );
-
-      await sendStatusNotification(
-        booking,
-        status
       );
     } catch (updateError) {
       console.error(

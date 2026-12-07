@@ -749,7 +749,7 @@ export default function PlaceDetails() {
         throw photoError;
       }
 
-      setNotice("Fotografija je dodata.");
+      setNotice("Fotografija je poslata na odobravanje.");
 
       await Promise.all([
         loadCommunity(place.id),

@@ -531,27 +531,7 @@ export default function PackageDetails() {
     setInterested(true);
     setInterestedCount((previous) => previous + 1);
 
-    if (item.host_id !== profile.id) {
-      const { error: notificationError } = await supabase
-        .from("notifications")
-        .insert({
-          user_id: item.host_id,
-          from_user_id: profile.id,
-          package_id: item.id,
-          type: "package_interested",
-          title: "Novo interesovanje za paket",
-          message: `${
-            profile.full_name || profile.username
-          } je zainteresovan/a za paket: ${item.title}`,
-        });
 
-      if (notificationError) {
-        console.error(
-          "Greška pri slanju notifikacije:",
-          notificationError
-        );
-      }
-    }
   }
 
   async function openBookingModal() {
@@ -668,28 +648,6 @@ export default function PackageDetails() {
       );
       setBookingModalOpen(false);
 
-      if (item.host_id !== profile.id) {
-        const { error: notificationError } =
-          await supabase
-            .from("notifications")
-            .insert({
-              user_id: item.host_id,
-              from_user_id: profile.id,
-              package_id: item.id,
-              type: "package_booking",
-              title: "Novi zahtev za rezervaciju",
-              message: `${bookingForm.firstName.trim()} ${bookingForm.lastName.trim()} je poslao/la zahtev za ${guests} ${
-                guests === 1 ? "osobu" : "osobe"
-              } za paket ${item.title}.`,
-            });
-
-        if (notificationError) {
-          console.error(
-            "Greška pri slanju notifikacije:",
-            notificationError
-          );
-        }
-      }
 
       alert("Zahtev za rezervaciju je poslat.");
     } catch (bookingError) {
@@ -730,27 +688,6 @@ export default function PackageDetails() {
 
       if (commentError) throw commentError;
 
-      if (item.host_id !== profile.id) {
-        const { error: notificationError } = await supabase
-          .from("notifications")
-          .insert({
-            user_id: item.host_id,
-            from_user_id: profile.id,
-            package_id: item.id,
-            type: "package_comment",
-            title: "Novi komentar na paketu",
-            message: `${
-              profile.full_name || profile.username
-            } je komentarisao/la paket: ${item.title}`,
-          });
-
-        if (notificationError) {
-          console.error(
-            "Greška pri slanju notifikacije:",
-            notificationError
-          );
-        }
-      }
 
       setCommentBody("");
       await loadComments(item.id);
@@ -786,27 +723,6 @@ export default function PackageDetails() {
 
       if (reviewError) throw reviewError;
 
-      if (item.host_id !== profile.id) {
-        const { error: notificationError } = await supabase
-          .from("notifications")
-          .insert({
-            user_id: item.host_id,
-            from_user_id: profile.id,
-            package_id: item.id,
-            type: "package_review",
-            title: "Nova recenzija paketa",
-            message: `${
-              profile.full_name || profile.username
-            } je ocenio/la paket ${rating}/5: ${item.title}`,
-          });
-
-        if (notificationError) {
-          console.error(
-            "Greška pri slanju notifikacije:",
-            notificationError
-          );
-        }
-      }
 
       setReviewText("");
       setRating(5);

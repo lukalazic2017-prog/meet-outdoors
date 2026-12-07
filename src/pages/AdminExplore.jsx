@@ -553,7 +553,6 @@ export default function AdminExplore() {
         city,
         country,
         avatar_url,
-        phone,
         is_verified,
         is_admin,
         account_status,
@@ -1530,12 +1529,12 @@ export default function AdminExplore() {
     setNotice("");
 
     try {
-      const { error: updateError } = await supabase
-        .from(table)
-        .update(values)
-        .eq("id", id);
+      const { data, error: updateError } = await supabase.rpc("admin_moderate_row", {
+        p_table: table, p_id: String(id), p_values: values,
+      });
 
       if (updateError) throw updateError;
+      if (data !== true) throw new Error("Izmena nije potvrđena u bazi.");
 
       setNotice(successMessage);
       await Promise.all([
@@ -1569,15 +1568,15 @@ export default function AdminExplore() {
     setNotice("");
 
     try {
-      const { error: deleteError } = await supabase
-        .from(table)
-        .delete()
-        .eq("id", id);
+      const { data, error: deleteError } = await supabase.rpc("admin_moderate_row", {
+        p_table: table, p_id: String(id), p_delete: true,
+      });
 
       if (deleteError) throw deleteError;
+      if (data !== true) throw new Error("Brisanje nije potvrđeno u bazi.");
 
       setNotice(successMessage);
-      await reload?.();
+      await Promise.all([reload?.(), loadLogs()].filter(Boolean));
     } catch (actionError) {
       setError(
         actionError?.message ||
@@ -2807,7 +2806,7 @@ export default function AdminExplore() {
                       <p>
                         <b>{log.action}</b>{" "}
                         {log.entity_type} ·{" "}
-                        {log.entity_id}
+                        {log.metadata?.record_id || log.entity_id}
                       </p>
 
                       {log.reason && (
