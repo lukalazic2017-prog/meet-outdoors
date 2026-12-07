@@ -47,11 +47,57 @@ Deno.serve(async (req: Request) => {
     // on the page avoids mail security scanners consuming the invite.
     const verificationType=generated.verification_type==="invite"?"invite":type==="invite"?"invite":"magiclink";
     const link="https://www.meetoutdoors.app/activate-host#"+new URLSearchParams({token_hash:generated.hashed_token,type:verificationType}).toString();
-    const name=html(String(claim.name||""));
+    const recipientName=String(claim.name||"").trim();
+    const greeting=recipientName?`Dobro došli, ${html(recipientName)}!`:"Dobro došli!";
+    const safeLink=html(link);
     const message={
-      from,to:[claim.email],subject:"Dobro došli na MeetOutdoors — aktivirajte nalog domaćina",
-      html:`<div style="background:#eef1eb;padding:28px;font-family:Arial,sans-serif;color:#233d32"><div style="max-width:550px;margin:auto;background:white;border-radius:16px;overflow:hidden"><div style="background:#233d32;padding:24px;color:#cbd9b8"><h1 style="margin:0;color:white">MeetOutdoors</h1><p>ISTRAŽI. DOŽIVI. PAMTI.</p></div><div style="padding:26px"><h2>Dobro došli, ${name}!</h2><p>Pripremili smo vaš nalog domaćina. Potvrdite e-mail, postavite svoju lozinku, proverite pripremljene podatke i prihvatite uslove korišćenja.</p><p>Ponude će biti objavljene tek nakon vaše potvrde.</p><p style="margin:28px 0"><a href="${html(link)}" style="background:#233d32;color:white;padding:14px 20px;border-radius:8px;text-decoration:none;display:inline-block">Aktivirajte nalog</a></p><p style="font-size:13px">Ako niste tražili nalog, zanemarite poruku. Link važi ograničeno vreme. Lozinku nikome ne šaljite.</p><p>MeetOutdoors tim</p></div></div></div>`,
-      text:`Dobro došli na MeetOutdoors! Aktivirajte nalog, postavite svoju lozinku i prihvatite uslove: ${link}\nAko niste tražili nalog, zanemarite poruku.`,
+      from,to:[claim.email],subject:"Dobro došli na MeetOutdoors — vaš nalog domaćina je spreman",
+      html:`<!doctype html>
+<html lang="sr-Latn">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dobro došli na MeetOutdoors</title></head>
+<body style="margin:0;padding:0;background:#eef1eb;font-family:Arial,Helvetica,sans-serif;color:#233d32;">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#eef1eb;">Vaš nalog domaćina je spreman za aktivaciju. Napravimo zajedno prostor za nezaboravne doživljaje u prirodi.</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#eef1eb" style="width:100%;background:#eef1eb;"><tr><td align="center" style="padding:24px 12px;">
+<!--[if mso]><table role="presentation" width="600" align="center" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;border-radius:20px;overflow:hidden;border:1px solid #dce4d9;background:#ffffff;">
+<tr><td bgcolor="#233d32" style="background:#233d32;padding:30px 28px 32px;border-radius:19px 19px 0 0;">
+  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td valign="middle" style="padding-right:12px;"><img src="https://www.meetoutdoors.app/logo192.png" width="50" height="50" alt="" style="display:block;width:50px;height:50px;background:#ffffff;border-radius:10px;border:0;outline:none;"></td>
+    <td valign="middle"><div style="font-size:22px;font-weight:700;letter-spacing:-0.6px;line-height:27px;color:#ffffff;">MeetOutdoors</div><div style="font-size:9px;letter-spacing:1.6px;font-weight:700;line-height:15px;color:#cbd9b8;">ISTRAŽI. DOŽIVI. PAMTI.</div></td>
+  </tr></table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td height="26" style="font-size:1px;line-height:26px;">&nbsp;</td></tr><tr><td style="border-top:1px solid #526b56;padding-top:24px;">
+    <div style="font-size:11px;font-weight:700;letter-spacing:2px;line-height:18px;color:#cbd9b8;">POZIV ZA DOMAĆINE</div>
+    <h1 style="margin:14px 0 12px;font-size:32px;line-height:38px;letter-spacing:-0.7px;font-weight:700;color:#ffffff;">Vaša priča u prirodi<br>počinje ovde.</h1>
+    <p style="margin:0;font-size:15px;line-height:24px;color:#e1e9d7;">Povežimo vašu ponudu sa ljudima koji žele da istražuju, dožive i pamte.</p>
+  </td></tr></table>
+</td></tr>
+<tr><td bgcolor="#ffffff" style="background:#ffffff;padding:30px 28px 26px;">
+  <h2 style="margin:0 0 16px;font-size:24px;color:#233d32;line-height:31px;font-weight:700;overflow-wrap:anywhere;">${greeting}</h2>
+  <p style="font-size:15px;line-height:25px;margin:0 0 14px;color:#32463d;">Drago nam je što možemo da vam poželimo dobrodošlicu u MeetOutdoors zajednicu. Pripremili smo vaš nalog domaćina, kako biste što jednostavnije predstavili ono što radite.</p>
+  <p style="font-size:15px;line-height:25px;margin:0 0 24px;color:#32463d;">Ne morate da prolazite kroz klasičnu registraciju. Sve što je potrebno jeste da preuzmete svoj nalog i potvrdite pripremljene podatke.</p>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#f4f5ee" style="background:#f4f5ee;border:1px solid #e1e7d8;border-radius:12px;"><tr><td style="padding:20px 18px;">
+    <div style="font-size:12px;font-weight:700;letter-spacing:1.3px;color:#4b6454;margin:0 0 16px;">TRI KORAKA DO AKTIVACIJE</div>
+    ${[
+      ["01","Potvrdite e-mail adresu","Otvorite pozivnicu i potvrdite da je nalog vaš."],
+      ["02","Preuzmite svoj profil","Pregledajte pripremljene podatke i postavite svoju lozinku."],
+      ["03","Aktivirajte nalog","Prihvatite uslove korišćenja i potvrdite pripremljene ponude."]
+    ].map(([number,title,description],i)=>`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="42" valign="top" style="padding:4px 10px ${i===2?0:14}px 0;"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" valign="middle" bgcolor="#dce7d1" style="background:#dce7d1;border-radius:8px;color:#233d32;font-size:12px;font-weight:700;">${number}</td></tr></table></td><td valign="top" style="padding:4px 0 ${i===2?0:14}px;"><div style="font-size:14px;font-weight:700;line-height:20px;color:#233d32;">${title}</div><div style="font-size:13px;line-height:20px;color:#46594d;">${description}</div></td></tr></table>`).join("")}
+  </td></tr></table>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" style="padding:26px 0 10px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td align="center" bgcolor="#233d32" style="background:#233d32;border-radius:9px;mso-padding-alt:16px 22px;"><a href="${safeLink}" style="display:block;padding:16px 22px;border-radius:9px;color:#ffffff;font-size:16px;font-weight:700;line-height:22px;text-decoration:none;mso-padding-alt:0;">Aktivirajte nalog domaćina &nbsp; &#8594;</a></td></tr></table></td></tr></table>
+  <p style="font-size:12px;line-height:19px;text-align:center;margin:0 0 26px;color:#54675c;">Pripremljene ponude postaju javne tek nakon vaše potvrde.</p>
+  <p style="font-size:15px;line-height:24px;margin:0;color:#32463d;">Radujemo se saradnji i svim avanturama koje su pred nama.</p>
+  <p style="font-size:15px;line-height:23px;margin:14px 0 0;color:#233d32;"><strong>Vaš MeetOutdoors tim</strong></p>
+</td></tr>
+<tr><td bgcolor="#f6f7f3" style="background:#f6f7f3;border-top:1px solid #e3e8dd;padding:22px 28px;border-radius:0 0 19px 19px;">
+  <div style="font-size:11px;font-weight:700;letter-spacing:1px;color:#4b6454;margin:0 0 8px;">BEZBEDNOST VAŠEG NALOGA</div>
+  <p style="margin:0 0 12px;font-size:12px;line-height:19px;color:#4f6257;">Ovaj link je namenjen samo vama i važi ograničeno vreme. Lozinku i link nemojte deliti ni sa kim. Ako niste tražili nalog, slobodno zanemarite ovu poruku.</p>
+  <p style="margin:0;font-size:12px;line-height:20px;color:#4f6257;"><a href="https://www.meetoutdoors.app" style="color:#233d32;font-weight:700;text-decoration:underline;">www.meetoutdoors.app</a> &nbsp;·&nbsp; MeetOutdoors</p>
+</td></tr>
+</table>
+<!--[if mso]></td></tr></table><![endif]-->
+</td></tr></table>
+</body></html>`,
+      text:`${recipientName?`Dobro došli, ${recipientName}!`:"Dobro došli!"}\n\nVaša priča u prirodi počinje ovde.\nPripremili smo vaš nalog domaćina na MeetOutdoors-u.\n\n1. Potvrdite e-mail adresu.\n2. Pregledajte pripremljene podatke i postavite svoju lozinku.\n3. Prihvatite uslove korišćenja i potvrdite pripremljene ponude.\n\nAktivirajte nalog: ${link}\n\nPripremljene ponude postaju javne tek nakon vaše potvrde.\n\nRadujemo se saradnji!\nVaš MeetOutdoors tim\nhttps://www.meetoutdoors.app\n\nLink je namenjen samo vama i važi ograničeno vreme. Ne delite link ni lozinku. Ako niste tražili nalog, zanemarite poruku.`,
     };
     const send=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify(message),signal:AbortSignal.timeout(20000)});
     const delivered=await send.json().catch(()=>null);
