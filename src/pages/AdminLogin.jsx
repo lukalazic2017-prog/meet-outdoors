@@ -1,8 +1,9 @@
 import { Localized } from "../i18n";
-import React, { useEffect, useState } from "react";
-import { Navigate, useNavigate } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
+import { markAdminLinkRequested, clearAdminLinkRequest } from "../utils/adminEmailLogin";
 
 function AdminLoginStyles() {
   return (
@@ -147,6 +148,30 @@ function AdminLoginStyles() {
         cursor: wait;
       }
 
+      .adminLoginPage .adminLoginCard { color: #153d3c; box-sizing: border-box; }
+      .adminLoginPage .adminLoginBrand small,
+      .adminLoginPage .adminLoginIntro span { color: #327967; }
+      .adminLoginPage .adminLoginIntro p,
+      .adminLoginPage .adminLoginFoot { color: #526962; }
+      .adminLoginPage .adminLoginField span { color: #254b45; }
+      .adminLoginPage .adminLoginField input { color: #153d3c; }
+      .adminLoginPage .adminLoginError { color: #9a2929; background: #fff3f3; }
+      .adminLoginNotice {
+        margin: 0; padding: 14px; border: 1px solid #bddbd0;
+        border-radius: 12px; background: #edf8f2; color: #225e49;
+        font-size: 14px; line-height: 1.55; overflow-wrap: anywhere;
+      }
+      .adminLoginSwitch {
+        border: 0; background: transparent; color: #245e50;
+        font: inherit; font-weight: 700; font-size: 14px; cursor: pointer;
+        text-decoration: underline; text-underline-offset: 4px;
+        padding: 8px 0;
+      }
+      .adminLoginHelp { color: #526962; font-size: 13px; line-height: 1.55; margin: 0; }
+      .adminLoginHelp a { color: #245e50; font-weight: 700; }
+      .adminLoginButton:focus-visible, .adminLoginSwitch:focus-visible {
+        outline: 2px solid #087e82; outline-offset: 3px;
+      }
       .adminLoginFoot {
         margin: 22px 0 0;
         padding-top: 20px;
@@ -170,7 +195,7 @@ export default function AdminLogin() {
   const navigate = useNavigate();
   const {
     user,
-    profile,
+    isAdmin,
     loading: authLoading,
     reloadAuth,
   } = useAuth();
@@ -179,14 +204,10 @@ export default function AdminLogin() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [mode, setMode] = useState("email");
+  const [sent, setSent] = useState(false);
 
-  useEffect(() => {
-    if (!authLoading && user && profile?.is_admin === true) {
-      navigate("/admin/explore", { replace: true });
-    }
-  }, [authLoading, navigate, profile?.is_admin, user]);
-
-  if (!authLoading && user && profile?.is_admin === true) {
+  if (!authLoading && user && isAdmin) {
     return <Navigate to="/admin/explore" replace />;
   }
 
@@ -195,15 +216,43 @@ export default function AdminLogin() {
 
     const normalizedEmail = email.trim().toLowerCase();
 
-    if (!normalizedEmail || !password) {
-      setError("Unesi admin email i lozinku.");
+    if (!normalizedEmail || (mode === "password" && !password)) {
+      setError(mode === "email" ? "Unesi email adresu." : "Unesi admin email i lozinku.");
       return;
     }
 
     setBusy(true);
     setError("");
+    setSent(false);
 
     try {
+      if (mode === "email") {
+        // The request is not authentication. Supabase must verify the email
+        // and the server-backed admin profile must pass the existing guard.
+        markAdminLinkRequested();
+        const { error: linkError } = await supabase.auth.signInWithOtp({
+          email: normalizedEmail,
+          options: {
+            shouldCreateUser: false,
+            emailRedirectTo: window.location.origin + "/admin-login",
+          },
+        });
+        if (linkError) {
+          clearAdminLinkRequest();
+          if (/rate|too many|seconds/i.test(linkError.message || "")) {
+            setError("Sačekaj minut pre ponovnog slanja linka.");
+          } else if (/not found|not allowed|signup|signups|user does not exist/i.test(linkError.message || "")) {
+            // Do not expose which email addresses are registered.
+            setSent(true);
+          } else {
+            setError("Link trenutno nije moguće poslati. Pokušaj ponovo ili koristi reset lozinke.");
+          }
+          return;
+        }
+        setSent(true);
+        return;
+      }
+      clearAdminLinkRequest();
       const { data: loginData, error: loginError } =
         await supabase.auth.signInWithPassword({
           email: normalizedEmail,
@@ -242,6 +291,11 @@ export default function AdminLogin() {
       await reloadAuth();
       navigate("/admin/explore", { replace: true });
     } catch (loginError) {
+      if (mode === "email") {
+        clearAdminLinkRequest();
+        setError("Link trenutno nije moguće poslati. Pokušaj ponovo.");
+        return;
+      }
       console.error("Admin login error:", loginError);
 
       const message = String(loginError?.message || "").toLowerCase();
@@ -280,8 +334,7 @@ export default function AdminLogin() {
             <span>Administratorski pristup</span>
             <h1>Admin prijava</h1>
             <p>
-              Prijavi se direktno administratorskim nalogom. Nije potrebno
-              prethodno ulaziti preko korisničkog ili host profila.
+              {mode === "email" ? "Prijavi se bez lozinke. Poslaćemo ti jednokratni, sigurni link na email." : "Prijavi se direktno administratorskim nalogom."}
             </p>
           </div>
 
@@ -292,33 +345,41 @@ export default function AdminLogin() {
                 type="email"
                 autoComplete="username"
                 value={email}
-                onChange={(event) => setEmail(event.target.value)}
+                required
+                onChange={(event) => { setEmail(event.target.value); setSent(false); setError(""); }}
                 placeholder="admin@..."
                 disabled={busy}
               />
             </label>
 
-            <label className="adminLoginField">
+            {mode === "password" && <label className="adminLoginField">
               <span><Localized text="Lozinka" /></span>
               <input
                 type="password"
+                required
                 autoComplete="current-password"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="••••••••"
                 disabled={busy}
               />
-            </label>
+            </label>}
 
-            {error && <p className="adminLoginError">{error}</p>}
+            {error && <p className="adminLoginError" role="alert">{error}</p>}
+            {sent && <p className="adminLoginNotice" role="status"><strong>Proveri email.</strong><br />Ako nalog postoji, stići će ti link za prijavu. Otvori ga u istom pregledaču u kom si zatražio link. Proveri i spam folder. Ako se otvori početna strana, vrati se na Admin prijavu.</p>}
+            {!authLoading && user && !isAdmin && <p className="adminLoginNotice">Trenutno prijavljeni nalog nema aktivan administratorski pristup. Koristi administratorski email.</p>}
 
             <button
               type="submit"
               className="adminLoginButton"
               disabled={busy}
             >
-              {busy ? "Prijavljujemo..." : "Uđi u Control Center"}
+              {busy ? (mode === "email" ? "Šaljemo link..." : "Prijavljujemo...") : (mode === "email" ? (sent ? "Pošalji link ponovo" : "Pošalji link za prijavu") : "Uđi u Control Center")}
             </button>
+            <button type="button" className="adminLoginSwitch" disabled={busy} onClick={() => { setMode(mode === "email" ? "password" : "email"); setError(""); setSent(false); setPassword(""); }}>
+              {mode === "email" ? "Prijavi se lozinkom" : "Prijavi se preko email linka"}
+            </button>
+            <p className="adminLoginHelp"><Link to="/forgot-password">Zaboravljena lozinka?</Link></p>
           </form>
 
           <p className="adminLoginFoot">

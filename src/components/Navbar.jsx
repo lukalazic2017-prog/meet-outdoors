@@ -268,7 +268,7 @@ export default function Navbar() {
 
   const location = useLocation();
 
-  const { profile, loading, logout } = useAuth();
+  const { profile, loading, logout, isAdmin } = useAuth();
 
 
 
@@ -621,6 +621,11 @@ export default function Navbar() {
 
 
         <div className="moActions">
+          {!loading && isAdmin && (
+            <Link to="/admin" className="moAdminShortcut" aria-label="Admin panel">
+              <Icon name="dashboard" size={18} /> Admin
+            </Link>
+          )}
 
           {!loading && profile && (
 
@@ -773,6 +778,7 @@ export default function Navbar() {
 
 
               <div className="moAccountLinks">
+                {isAdmin && <Link to="/admin"><Icon name="dashboard" size={17} />Admin panel</Link>}
 
                 <Link to={profileUrl}>
 
@@ -4054,6 +4060,8 @@ function NavbarStyles() {
       .moDesktopLinks a{color:#496461;font-size:12px;font-weight:700;padding:10px 9px;border-radius:9px}
       .moDesktopLinks a:hover,.moDesktopLinks a.active{color:#087e82;background:#eaf5f2;box-shadow:none}
       .moActions{margin-left:auto;gap:8px;flex-shrink:0}
+      .moNav .moAdminShortcut{display:inline-flex;align-items:center;gap:6px;border:1px solid #dce5e1;border-radius:12px;color:#153d3c!important;background:#f4f8f6;padding:10px 12px;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
+      @media(max-width:1000px){.moNav .moAdminShortcut{display:none}}
       .moNav .moBell,.moNav .moAvatar,.moNav .moMobileMenu{width:42px;height:42px;border:1px solid #dce5e1;border-radius:50%;background:#f4f8f6;color:#153d3c!important;box-shadow:none;padding:0}
       .moNav .moAvatar img,.moNav .moAvatar>span{border-radius:50%}
       .moNav .moAvatar>span,.moAccountAvatar>span{background:#d2ebe5;color:#153d3c;font-size:13px}

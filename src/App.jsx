@@ -1,5 +1,5 @@
 import "./pages/PublicRedesign.css";
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useState, useEffect } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -17,6 +17,7 @@ import {
 import Navbar from "./components/Navbar";
 import { supabase } from "./supabaseClient";
 import { useLanguage } from "./i18n";
+import { clearAdminLinkRequest, hasAdminLinkRequest } from "./utils/adminEmailLogin";
 
 import Home from "./pages/Home";
 const Signup = lazy(() => import("./pages/Signup"));
@@ -128,10 +129,18 @@ function AppRoutes() {
 
   const isAdminLogin = location.pathname === "/admin-login";
   const isAdminArea = location.pathname === "/admin" || location.pathname.startsWith("/admin/");
+  // A provider may fall back to the configured site URL rather than the requested
+  // callback. Only a verified active admin receives the convenience redirect.
+  const returnToAdmin = !loading && !authError && isAdmin &&
+    location.pathname === "/" && hasAdminLinkRequest();
+  useEffect(() => {
+    if (!loading && !authError && isAdmin && isAdminArea) clearAdminLinkRequest();
+  }, [loading, authError, isAdmin, isAdminArea]);
   const hideNavbar = isAdminLogin || isAdminArea || needsProfileCompletion || ["/reset-password","/activate-host"].includes(location.pathname);
 
   const publicAccountRoute = ["/activate-host", "/reset-password", "/terms", "/privacy", "/host-terms", "/safety", "/cookies", "/delete-account", "/terms-of-service", "/privacy-policy"].includes(location.pathname);
   if (!loading && authError && !publicAccountRoute) return <RouteNotice error />;
+  if (returnToAdmin) return <Navigate to="/admin/explore" replace />;
 
   if (
     !loading &&
