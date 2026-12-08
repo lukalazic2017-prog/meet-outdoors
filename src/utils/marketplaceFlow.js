@@ -52,11 +52,12 @@ export function compareOfferOrder(a,b,mode) {
   return (priority[a.status]??4)-(priority[b.status]??4)||recent();
 }
 export const DEMAND_NOTICE_TYPES=["adventure_demand","accommodation_demand","mixed_demand","service_demand","rental_demand"];
-export const OFFER_NOTICE_TYPES=["adventure_offer","adventure_offer_accepted","adventure_offer_rejected","adventure_offer_updated","adventure_offer_withdrawn","adventure_demand_closed"];
+export const OFFER_NOTICE_TYPES=["adventure_offer","adventure_offer_accepted","adventure_offer_rejected","adventure_offer_updated","adventure_offer_withdrawn","adventure_demand_closed","marketplace_outcome_host","marketplace_outcome_user"];
 export const isMarketplaceNotice=(n)=>DEMAND_NOTICE_TYPES.includes(n.type)||OFFER_NOTICE_TYPES.includes(n.type);
 export function marketplaceNoticeMeta(n){
   if(!isMarketplaceNotice(n))return null;
   const title=(n.title||"").toLowerCase();
+  if(n.type==="marketplace_outcome_host"||n.type==="marketplace_outcome_user")return {icon:title.includes("potvrđena")?"check":"clock",tone:title.includes("potvrđena")?"success":"offer",label:"Ishod dogovora",actionLabel:"Otvori dogovor",priority:title.includes("potvrđena")?"status":"action"};
   if(DEMAND_NOTICE_TYPES.includes(n.type))return {icon:"sparkle",tone:"adventure",label:({"accommodation_demand":"Potražnja za smeštajem","mixed_demand":"Kombinovana potražnja","service_demand":"Potražnja za uslugom","rental_demand":"Potražnja za opremom"})[n.type]||"Nova potražnja",actionLabel:"Otvori potražnju",priority:"action"};
   if(n.type==="adventure_offer_accepted")return {icon:"check",tone:"success",label:"Ponuda prihvaćena",actionLabel:"Otvori dogovor",priority:"status"};
   if(n.type==="adventure_demand_closed"||title.includes("zatvoren"))return {icon:"clock",tone:"neutral",label:"Potražnja zatvorena",actionLabel:"Pogledaj detalje",priority:"status"};
@@ -67,6 +68,8 @@ export function marketplaceNoticeMeta(n){
 }
 export function marketplaceNoticeTarget(n,role){
   if(!isMarketplaceNotice(n))return null;
+  if(n.type==="marketplace_outcome_host")return n.adventure_intent_id?`/host/demand/${encodeURIComponent(n.adventure_intent_id)}`:"/my-offers";
+  if(n.type==="marketplace_outcome_user")return n.adventure_intent_id?`/agent/request/${encodeURIComponent(n.adventure_intent_id)}`:"/my-requests";
   if(DEMAND_NOTICE_TYPES.includes(n.type)||["adventure_offer_accepted","adventure_offer_rejected","adventure_demand_closed"].includes(n.type)){
     return role==="host"?(n.adventure_intent_id?`/host/demand/${encodeURIComponent(n.adventure_intent_id)}`:"/marketplace"):null;
   }

@@ -1,3 +1,4 @@
+import MarketplaceOutcome from "../components/MarketplaceOutcome";
 import "./MarketplaceFlow.css";
 import { displayMoney, groupBudget } from "../utils/marketplaceFlow";
 import { Localized } from "../i18n";
@@ -1437,6 +1438,7 @@ export default function HostDemandDetails() {
 
                           )}
 
+                        {existingOffer?.status==="accepted" && demand?.status==="matched" && <MarketplaceOutcome key={existingOffer.id} responseId={existingOffer.id}/>}
                         <button
                           type="button"
                           className="secondaryAction"

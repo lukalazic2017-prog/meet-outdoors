@@ -1923,7 +1923,7 @@ export default function AdminExplore() {
             </button>
           </div>
 
-          <div style={{position:"relative",zIndex:3,marginTop:14}}><Link to="/admin/host-invitations" style={{display:"inline-block",background:"#cbd9b8",color:"#233d32",padding:"12px 18px",borderRadius:9,fontWeight:750}}>+ Pozovi domaćina</Link></div>
+          <div style={{position:"relative",zIndex:3,marginTop:14}}><Link to="/admin/host-invitations" style={{display:"inline-block",background:"#cbd9b8",color:"#233d32",padding:"12px 18px",borderRadius:9,fontWeight:750}}>+ Pozovi domaćina</Link><Link to="/admin/marketplace" style={{display:"inline-block",background:"#e9f3eb",color:"#233d32",padding:"12px 18px",borderRadius:9,fontWeight:750,marginLeft:8,marginTop:8}}>Marketplace · Potražnje i realizacija →</Link></div>
           <div className="adminHeroCopy">
             <span className="adminEyebrow">
               <i />

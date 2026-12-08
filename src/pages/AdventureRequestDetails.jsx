@@ -1,3 +1,4 @@
+import MarketplaceOutcome from "../components/MarketplaceOutcome";
 import "./MarketplaceFlow.css";
 import { groupBudget, displayMoney, linkedListingPath, compareOfferOrder, demandCategories, demandValidation } from "../utils/marketplaceFlow";
 import { Localized } from "../i18n";
@@ -1124,7 +1125,7 @@ export default function AdventureRequestDetails() {
                           </div>
 
                         )}
-
+                        {accepted && request?.status==="matched" && <MarketplaceOutcome key={offer.id} responseId={offer.id}/>}
                       </article>
 
                     );

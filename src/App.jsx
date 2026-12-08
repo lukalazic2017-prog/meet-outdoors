@@ -68,6 +68,7 @@ const AddPlace = lazy(() => import("./pages/AddPlace"));
 const HostInvitations = lazy(() => import("./pages/HostInvitations"));
 const ActivateHost = lazy(() => import("./pages/ActivateHost"));
 const AdminExplore = lazy(() => import("./pages/AdminExplore"));
+const AdminMarketplace = lazy(() => import("./pages/AdminMarketplace"));
 const Agent = lazy(() => import("./pages/Agent"));
 
 function LegalConsentGate({profile}) {
@@ -467,6 +468,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/mesta/:slug" element={<PlaceDetails />} />
         <Route path="/explore/:id" element={<PlaceDetails />} />
         <Route path="/admin/explore" element={<AdminExplore />} />
+        <Route path="/admin/marketplace" element={<AdminMarketplace />} />
         <Route path="/admin/host-invitations" element={<HostInvitations />} />
         <Route path="*" element={<RouteNotice />} />
       </Routes>
