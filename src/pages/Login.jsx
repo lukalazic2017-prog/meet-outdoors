@@ -205,6 +205,10 @@ export default function Login() {
         return;
       }
 
+      if (location.state?.requestDraft && typeof location.state.requestDraft === "object") {
+        navigate("/create-request", { replace:true, state:{requestDraft:location.state.requestDraft} });
+        return;
+      }
       if (typeof location.state?.requestLocation === "string" && location.state.requestLocation) {
         navigate(`/create-request?location=${encodeURIComponent(location.state.requestLocation)}`, { replace: true });
         return;

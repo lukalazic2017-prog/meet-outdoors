@@ -469,7 +469,7 @@ export default function Navbar() {
     { to: "/", label: labels[0], icon: "compass" },
 
     { to: "/agent", label: "Agent", icon: "sparkle" },
-    ...(profile?.role === "host" ? [{ to: "/marketplace", label: t("marketplace"), icon: "calendar" }] : []),
+    { to: "/marketplace", label: t("marketplace"), icon: "calendar" },
     ...(profile?.role === "user" ? [{ to: "/my-requests", label: labels[1], icon: "calendar" }] : []),
 
     { to: "/explore", label: labels[2], icon: "map" },

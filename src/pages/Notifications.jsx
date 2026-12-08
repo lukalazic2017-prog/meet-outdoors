@@ -1,3 +1,5 @@
+import "./MarketplaceFlow.css";
+import { isMarketplaceNotice, marketplaceNoticeMeta, marketplaceNoticeTarget } from "../utils/marketplaceFlow";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -204,6 +206,8 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  const marketplace=marketplaceNoticeMeta(notification);
+  if(marketplace)return marketplace;
   if (notification.type === "host_booking_setup") return { icon: "user", label: "Podešavanje rezervacija", tone: "gold", actionLabel: "Otvori poslovni panel", priority: "action" };
   if (notification.type === "host_profile_completion") return { icon: "user", label: "Profil domaćina", tone: "gold", actionLabel: "Dopuni profil", priority: "action" };
   if (notification.type === "package_review_reply") return {icon:"star",label:"Odgovor domaćina",tone:"gold",actionLabel:"Pogledaj odgovor",priority:"info"};
@@ -275,45 +279,6 @@ function notificationMeta(notification) {
       tone: "blue",
       actionLabel: "Otvori avanturu",
       priority: "info",
-    };
-  }
-
-  if (notification.type === "adventure_demand") {
-    return {
-      icon: "sparkle",
-      label: "Nova potražnja",
-      tone: "adventure",
-      actionLabel: "Otvori potražnju",
-      priority: "action",
-    };
-  }
-
-  if (notification.type === "adventure_offer") {
-    return {
-      icon: "sparkle",
-      label: "Nova ponuda",
-      tone: "offer",
-      actionLabel: "Pogledaj ponudu",
-      priority: "action",
-    };
-  }
-
-  if (notification.type === "adventure_offer_accepted") {
-    return {
-      icon: "check",
-      label: "Ponuda prihvaćena",
-      tone: "success",
-      actionLabel: null,
-      priority: "status",
-    };
-  }
-
-  if (notification.type === "adventure_offer_rejected") {
-    return {
-      icon: "alert",
-      label: "Ponuda odbijena",
-      tone: "neutral",
-      actionLabel: null,
     };
   }
 
@@ -405,7 +370,7 @@ function NotificationCard({
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
+  isMarketplaceNotice(notification) ? marketplaceNoticeTarget(notification,profile?.role) : notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
     : notification.booking_id && notification.type?.startsWith("booking_") ? ((notification.type==="booking_request" || (profile?.role==="host" && !["booking_approved","booking_rejected","booking_expired"].includes(notification.type)))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id
     : notification.type === "host_booking_setup" ? "/dashboard#booking-setup"
     : notification.type === "host_profile_completion" ? "/edit-profile"
@@ -413,22 +378,6 @@ function NotificationCard({
     ? `/my-bookings#booking-${notification.booking_id}`
     : notification.type === "new_package_review" && profile?.role === "host" && profile?.username
     ? `/h/${encodeURIComponent(profile.username)}?section=reviews#host-reviews`
-    : notification.type === "adventure_demand" &&
-  notification.adventure_intent_id
-    ? `/host/demand/${notification.adventure_intent_id}`
-
-    : notification.type === "adventure_offer" &&
-        notification.adventure_intent_id
-      ? `/agent/request/${notification.adventure_intent_id}`
-
-      : notification.type === "adventure_offer_accepted" &&
-          notification.adventure_intent_id
-        ? `/host/demand/${notification.adventure_intent_id}`
-
-        : notification.type === "adventure_offer_rejected" &&
-            notification.adventure_intent_id
-          ? `/host/demand/${notification.adventure_intent_id}`
-
           : notification.type === "event_chat_message" &&
               notification.event_id
             ? `/event/${notification.event_id}?chat=1`
@@ -439,11 +388,7 @@ function NotificationCard({
               : null;
 
   const unread = notification.is_read !== true;
-  const isAdventure =
-    notification.type === "adventure_demand" ||
-    notification.type === "adventure_offer" ||
-    notification.type === "adventure_offer_accepted" ||
-    notification.type === "adventure_offer_rejected";
+  const isAdventure = isMarketplaceNotice(notification);
 
   const isRecent =
     notification.created_at &&
@@ -538,6 +483,10 @@ function NotificationCard({
     <article
       className={className}
       onClick={() => onOpen(notification)}
+      role={unread?"button":undefined}
+      tabIndex={unread?0:undefined}
+      aria-label={unread?"Označi obaveštenje kao pročitano":undefined}
+      onKeyDown={e=>{if(unread&&(e.key==="Enter"||e.key===" ")){e.preventDefault();onOpen(notification);}}}
       style={{
         cursor: unread ? "pointer" : "default",
       }}
@@ -565,6 +514,14 @@ function LoadingState() {
   );
 }
 
+function notificationDay(value){
+  const now=new Date(), date=new Date(value);
+  if(!value||Number.isNaN(date.getTime()))return "Ranije";
+  if(date.toDateString()===now.toDateString())return "Danas";
+  const yesterday=new Date(now);yesterday.setDate(yesterday.getDate()-1);
+  if(date.toDateString()===yesterday.toDateString())return "Juče";
+  return "Ranije";
+}
 export default function Notifications() {
   const {
     profile,
@@ -579,6 +536,7 @@ export default function Notifications() {
   const [markingAll, setMarkingAll] =
     useState(false);
   const [filter, setFilter] = useState("all");
+  const [showPush,setShowPush]=useState(false);
   const [visibleCount, setVisibleCount] = useState(8);
 
   const loadNotifications = useCallback(async () => {
@@ -597,7 +555,7 @@ export default function Notifications() {
         error: notificationsError,
       } = await supabase
         .from("notifications")
-        .select("*")
+        .select("id,user_id,type,title,message,event_id,package_id,place_id,booking_id,adventure_intent_id,is_read,created_at")
         .eq("user_id", profile.id)
         .order("created_at", {
           ascending: false,
@@ -844,16 +802,6 @@ export default function Notifications() {
     []
   );
 
-  const agentTypes = useMemo(
-    () => [
-      "adventure_demand",
-      "adventure_offer",
-      "adventure_offer_accepted",
-      "adventure_offer_rejected",
-    ],
-    []
-  );
-
   const interactionTypes = useMemo(
     () => ["event_comment", "comment", "review", "interest"],
     []
@@ -898,14 +846,18 @@ export default function Notifications() {
       messages: notifications.filter((notification) =>
         chatTypes.includes(notification.type)
       ).length,
-      agent: notifications.filter((notification) =>
-        agentTypes.includes(notification.type)
-      ).length,
+      agent: notifications.filter(isMarketplaceNotice).length,
+      unread: notifications.filter(n=>n.is_read!==true).length,
+      action: notifications.filter(n=>n.is_read!==true&&notificationMeta(n).priority==="action").length,
+      bookings:notifications.filter(n=>n.type?.startsWith("booking_")||n.type?.startsWith("invoice_")).length,
       interactions: notifications.filter(matchesInteraction).length,
     };
-  }, [notifications, eventApplicationTypes, chatTypes, agentTypes, interactionTypes]);
+  }, [notifications, eventApplicationTypes, chatTypes, interactionTypes]);
 
   const filteredNotifications = useMemo(() => {
+    if(filter==="unread")return notifications.filter(n=>n.is_read!==true);
+    if(filter==="action")return notifications.filter(n=>n.is_read!==true&&notificationMeta(n).priority==="action");
+    if(filter==="bookings")return notifications.filter(n=>n.type?.startsWith("booking_")||n.type?.startsWith("invoice_"));
     if (filter === "personal") {
       return notifications.filter(
         (notification) =>
@@ -933,7 +885,7 @@ export default function Notifications() {
 
     if (filter === "agent") {
       return notifications.filter((notification) =>
-        agentTypes.includes(notification.type)
+        isMarketplaceNotice(notification)
       );
     }
 
@@ -966,7 +918,6 @@ export default function Notifications() {
     filter,
     eventApplicationTypes,
     chatTypes,
-    agentTypes,
     interactionTypes,
   ]);
 
@@ -996,7 +947,7 @@ export default function Notifications() {
       <main className="notificationsPage ntFinal">
         <div className="ntShell">
           <header className="ntHeader">
-            <div><span className="ntEyebrow">MEETOUTDOORS</span><h1><Localized text="Obaveštenja" /></h1><p>Važne novosti i odgovori na jednom mestu.</p></div>
+            <div><span className="ntEyebrow">MEETOUTDOORS</span><h1><Localized text="Obaveštenja" /></h1><p>Potražnje, nove ponude, odgovori i rezervacije — sve na jednom mestu.</p></div>
             <button type="button" className="ntRefresh" onClick={loadNotifications} aria-label="Osveži obaveštenja"><Icon name="refresh" size={19}/></button>
           </header>
           {profile?.role === "host" && needsProfileCompletion && (
@@ -1004,21 +955,24 @@ export default function Notifications() {
               <Localized text="Dopuni profil" /><Icon name="arrowRight" size={16} />
             </Link>
           )}
-          {profile?.id && <PushSettings key={profile.id} userId={profile.id} />}
+          {profile?.id && <div className="mf-notification-settings"><button type="button" aria-expanded={showPush} onClick={()=>setShowPush(v=>!v)}><Icon name="bell" size={16}/> Podešavanja push obaveštenja <span>{showPush?"−":"+"}</span></button>{showPush&&<PushSettings key={profile.id} userId={profile.id} />}</div>}
           <div className="ntOverview">
             <div><strong>{unreadCount}</strong><span>Nepročitano</span></div>
-            <div><strong>{notifications.length}</strong><span><Localized text="Ukupno" /></span></div>
+            <div><strong>{categoryCounts.action}</strong><span>Za pažnju</span></div><div><strong>{categoryCounts.agent}</strong><span>Marketplace</span></div>
             {unreadCount > 0 && <button type="button" onClick={markAllAsRead} disabled={markingAll}><Icon name="check" size={16}/> {markingAll ? "Označavanje..." : "Označi sve"}</button>}
           </div>
           {notifications.length > 0 && <div className="ntTabs" role="group" aria-label="Vrsta obaveštenja">
-            {[["all","Sve",notifications.length],["personal","Za mene",categoryCounts.personal],["agent","Potražnje",categoryCounts.agent],["applications","Prijave",categoryCounts.applications],["messages","Poruke",categoryCounts.messages],["interactions","Ostalo",categoryCounts.interactions]].map(([key,label,count])=><button key={key} type="button" className={filter===key?"active":""} onClick={()=>setFilter(key)} aria-pressed={filter===key}>{label}<span>{count}</span></button>)}
+            {[["all","Sve",notifications.length],["unread","Nepročitano",categoryCounts.unread],["action","Za pažnju",categoryCounts.action],["agent","Marketplace",categoryCounts.agent],["bookings","Rezervacije",categoryCounts.bookings],["personal","Za mene",categoryCounts.personal],["applications","Prijave",categoryCounts.applications],["messages","Poruke",categoryCounts.messages],["interactions","Ostalo",categoryCounts.interactions]].map(([key,label,count])=><button key={key} type="button" className={filter===key?"active":""} onClick={()=>setFilter(key)} aria-pressed={filter===key}>{label}<span>{count}</span></button>)}
           </div>}
           {error && <div className="ntError" role="alert"><Icon name="alert" size={17}/><span>Nije moguće učitati obaveštenja.</span><button onClick={loadNotifications} type="button"><Localized text="Pokušaj ponovo" /></button></div>}
           {!profile?.id ? <div className="ntEmpty"><Icon name="user" size={27}/><h2><Localized text="Prijavi se" /></h2><p>Prijavi se da vidiš svoja obaveštenja.</p><Link to="/login"><Localized text="Prijavi se" /> <Icon name="arrowRight" size={16}/></Link></div>
           : notifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema obaveštenja</h2><p>Kada stigne nova aktivnost, videćeš je ovde.</p></div>
           : filteredNotifications.length===0 ? <div className="ntEmpty"><Icon name="inbox" size={28}/><h2>Nema rezultata</h2><button onClick={()=>setFilter("all")} type="button">Prikaži sve</button></div>
           : <section className="ntList" aria-label="Lista obaveštenja">
-            {visibleNotifications.map(notification=><NotificationCard key={notification.id} notification={notification} onOpen={markAsRead} profile={profile}/>)}
+            {visibleNotifications.map((notification,i)=>{
+              const group=notificationDay(notification.created_at);
+              return <React.Fragment key={notification.id}>{(i===0||group!==notificationDay(visibleNotifications[i-1].created_at))&&<h2 className="mf-notification-day">{group}</h2>}<NotificationCard notification={notification} onOpen={markAsRead} profile={profile}/></React.Fragment>;
+            })}
             {hasMore && <button className="ntMore" type="button" onClick={()=>setVisibleCount(n=>n+8)}>Prikaži još <Icon name="arrowRight" size={16}/></button>}
           </section>}
         </div>

@@ -50,25 +50,43 @@ test("shared gallery keeps the original selected index and count",()=>{
  fireEvent.click(screen.getByRole("button",{name:/Sve fotografije · 4/}));
  expect(open).toHaveBeenCalledWith(0);
 });
-test("Marketplace never loads demand data for a non-host",async()=>{
+test("guests and travelers only load anonymous public cards, with a real signup hook",async()=>{
+ useAuth.mockReturnValue({user:null,isHost:false,loading:false});
+ supabase.rpc.mockResolvedValue({data:[{intent_type:"service",activity:"Skijanje",location_text:"Kopaonik",people_count:4,budget_per_person:6000,currency:"RSD",start_month:"2026-12",requester:{full_name:"Private Name",avatar_url:"/private.jpg"},id:"private-id"}],error:null});
+ const {rerender}=render(<MemoryRouter future={router}><Marketplace/></MemoryRouter>);
+ await screen.findByRole("heading",{name:"Skijanje"});
+ expect(screen.getByRole("link",{name:"Postani domaćin"})).toHaveAttribute("href","/signup?role=host");
+ expect(screen.getByRole("link",{name:"Postani domaćin i pošalji ponudu"})).toHaveAttribute("href","/signup?role=host");
+ expect(screen.getByText(/24[.\s]000/)).toBeInTheDocument();
+ expect(screen.queryByText("Private Name")).not.toBeInTheDocument();
+ expect(screen.queryByAltText("")).not.toBeInTheDocument();
+ for (const link of screen.getAllByRole("link")) expect(link).not.toHaveAttribute("href",expect.stringContaining("private-id"));
+ expect(supabase.rpc).toHaveBeenCalledWith("get_public_marketplace_cards",{p_limit:18,p_offset:0});
+ expect(supabase.from).not.toHaveBeenCalled();
  useAuth.mockReturnValue({user:{id:"traveler"},isHost:false,loading:false});
- render(<MemoryRouter future={router}><Marketplace/></MemoryRouter>);
+ rerender(<MemoryRouter future={router}><Marketplace/></MemoryRouter>);
  expect(screen.getByRole("link",{name:/Objavi potražnju/})).toHaveAttribute("href","/create-request");
  expect(screen.getByRole("link",{name:"Moje potražnje →"})).toHaveAttribute("href","/my-requests");
- expect(supabase.rpc).not.toHaveBeenCalled();
+ await screen.findByRole("heading",{name:"Skijanje"});
+ expect(supabase.rpc.mock.calls.every(([name])=>name==="get_public_marketplace_cards")).toBe(true);
 });
 test("host Marketplace filters response status, opens details and restores hidden requests",async()=>{
  useAuth.mockReturnValue({user:{id:"host"},isHost:true,loading:false});
- const demands=[{id:"a",activity:"Planinarenje",intent_type:"adventure",location_text:"Tara",people_count:4,currency:"EUR",budget_per_person:40,created_at:"2026-12-01",already_responded:false},{id:"b",activity:"Brvnara",intent_type:"accommodation",location_text:"Tara",people_count:2,budget_per_person:5000,currency:"RSD",created_at:"2026-12-02",already_responded:true}];
+ const demands=[{id:"a",activity:"Planinarenje",intent_type:"adventure",location_text:"Tara",people_count:4,currency:"EUR",budget_per_person:40,created_at:"2026-12-01",already_responded:false,requester:{full_name:"Marko Petrovic",avatar_url:"/marko.jpg"}},{id:"b",activity:"Brvnara",intent_type:"accommodation",location_text:"Tara",people_count:2,budget_per_person:5000,currency:"RSD",created_at:"2026-12-02",already_responded:true}];
  let hidden=[];
  supabase.rpc.mockImplementation((name,args)=>{
-  if(name==="get_marketplace_demands")return Promise.resolve({data:demands.filter(d=>!hidden.includes(d.id)),error:null});
+  if(name==="get_host_marketplace_cards")return Promise.resolve({data:demands.filter(d=>!hidden.includes(d.id)),error:null});
   if(name==="get_my_dismissed_demands")return Promise.resolve({data:hidden.map(intent_id=>({intent_id})),error:null});
   if(name==="reject_adventure_demand")hidden.push(args.p_intent_id);
   if(name==="restore_dismissed_demand")hidden=hidden.filter(id=>id!==args.p_intent_id);
   return Promise.resolve({data:{},error:null});
  });
  render(<MemoryRouter future={router}><Marketplace/></MemoryRouter>);
+ await screen.findByRole("heading",{name:"Planinarenje"});
+ expect(screen.getByText("Marko Petrovic")).toBeInTheDocument();
+ expect(supabase.from).not.toHaveBeenCalled();
+ fireEvent.click(screen.getByRole("button",{name:"Za tebe"}));
+ await waitFor(()=>expect(supabase.rpc).toHaveBeenCalledWith("get_host_marketplace_cards",{p_limit:18,p_offset:0,p_ranked:true}));
  await screen.findByRole("heading",{name:"Planinarenje"});
  fireEvent.click(screen.getByRole("button",{name:"Čekaju ponudu"}));
  expect(screen.queryByRole("heading",{name:"Brvnara"})).not.toBeInTheDocument();

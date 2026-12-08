@@ -1,74 +1,95 @@
-import { Localized } from "../i18n";
-import React, { useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import React, { useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { Mountain, House, Compass, Backpack, Layers, ChevronRight, ChevronLeft, MapPin, CalendarDays, Users, Wallet, Check, ShieldCheck, Sparkles } from "lucide-react";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
+import { demandCategories, demandValidation, displayMoney, groupBudget } from "../utils/marketplaceFlow";
+import "./MarketplaceFlow.css";
 
-const categoryIcons = {adventure:"⛰",accommodation:"⌂",service:"✧",rental:"◈",mixed:"✦"};
-const categories = [
-  ["adventure", "Avantura", "Planinarenje, rafting, ture i aktivnosti"],
-  ["accommodation", "Smeštaj", "Vikendice, kampovi i prenoćišta"],
-  ["service", "Usluga", "Vodiči, prevoz, instruktori i druge usluge"],
-  ["rental", "Iznajmljivanje", "Bicikli, kajaci, oprema i drugo"],
-  ["mixed", "Avantura + smeštaj", "Jedan zahtev za avanturu i smeštaj"],
-];
-const initial = { type: "adventure", activity: "", location: "", start: "", end: "", people: "1", budget: "", currency: "RSD", difficulty: "", car: "", notes: "" };
-export default function CreateRequest() {
-  const { user, loading: authLoading } = useAuth();
-  const navigate = useNavigate();
-  const [params] = useSearchParams();
-  const location = (params.get("location") || "").trim().slice(0, 200);
-  const [form, setForm] = useState(() => ({ ...initial, location }));
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
-  const set = (key, value) => setForm(prev => ({ ...prev, [key]: value }));
-  const needsActivity = form.type !== "accommodation";
-  const submit = async (event) => {
+const icons={mountain:Mountain,house:House,compass:Compass,backpack:Backpack,layers:Layers};
+const initial={type:"adventure",activity:"",location:"",start:"",end:"",people:"1",budget:"",currency:"RSD",difficulty:"",car:"",notes:""};
+const steps=["Šta tražiš","Termin i budžet","Pregled i objava"];
+const formatDay=v=>v?new Intl.DateTimeFormat("sr-Latn-RS",{day:"numeric",month:"short",year:"numeric"}).format(new Date(v+"T12:00:00")):"";
+const dateSummary=(a,b)=>a&&b&&a!==b?`${formatDay(a)} – ${formatDay(b)}`:formatDay(a||b)||"Fleksibilno";
+export default function CreateRequest(){
+  const {user,loading:authLoading}=useAuth();
+  const navigate=useNavigate();
+  const routerLocation=useLocation();
+  const [params]=useSearchParams();
+  const loc=(params.get("location")||"").trim().slice(0,200);
+  const [form,setForm]=useState(()=>{
+    const draft=routerLocation.state?.requestDraft;
+    const safe=Object.fromEntries(Object.keys(initial).filter(key=>typeof draft?.[key]==="string").map(key=>[key,draft[key]]));
+    return {...initial,location:loc,...safe};
+  });
+  const [step,setStep]=useState(routerLocation.state?.requestDraft?3:1);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState("");
+  const formRef=useRef(null);
+  const lock=useRef(false);
+  const set=(key,value)=>{setForm(prev=>({...prev,[key]:value}));setError("");};
+  const category=demandCategories.find(item=>item.id===form.type)||demandCategories[0];
+  const total=groupBudget(form.budget,form.people);
+  const navigateStep=(value)=>{setStep(value);setError("");formRef.current?.scrollIntoView?.({behavior:"smooth",block:"start"});};
+  async function submit(event){
     event.preventDefault();
-    if (saving) return;
-    setError("");
-    if (!user) { navigate("/login", { state: { requestLocation: location } }); return; }
-    if (needsActivity && !form.activity.trim()) { setError("Unesi šta tražiš."); return; }
-    if (form.end && form.start && form.end < form.start) { setError("Datum završetka ne može biti pre početka."); return; }
-    const people = Number(form.people);
-    if (!Number.isInteger(people) || people < 1 || people > 1000) { setError("Broj osoba mora biti između 1 i 1000."); return; }
-    if (form.budget !== "" && (!Number.isFinite(Number(form.budget)) || Number(form.budget) < 0)) { setError("Unesi ispravan budžet."); return; }
-    setSaving(true);
+    if(lock.current||authLoading)return;
+    const message=demandValidation(form,step);
+    if(message){setError(message);return;}
+    if(step<3){navigateStep(step+1);return;}
+    if(!user){navigate("/login",{state:{requestLocation:form.location,requestDraft:form}});return;}
+    lock.current=true;setSaving(true);setError("");
     try {
-      const { data, error: rpcError } = await supabase.rpc("create_manual_outdoor_demand", {
-        p_intent_type: form.type,
-        p_activity: form.activity.trim() || null,
-        p_location_text: form.location.trim() || null,
-        p_start_date: form.start || null,
-        p_end_date: form.end || null,
-        p_people_count: people,
-        p_budget_per_person: form.budget === "" ? null : Number(form.budget),
-        p_currency: form.currency,
-        p_difficulty: form.type === "adventure" || form.type === "mixed" ? (form.difficulty || null) : null,
-        p_has_car: form.car === "" ? null : form.car === "yes",
-        p_notes: form.notes.trim() || null,
+      const {data,error:rpcError}=await supabase.rpc("create_manual_outdoor_demand",{
+        p_intent_type:form.type,p_activity:form.activity.trim()||null,p_location_text:form.location.trim()||null,
+        p_start_date:form.start||null,p_end_date:form.end||null,p_people_count:Number(form.people),
+        p_budget_per_person:form.budget===""?null:Number(form.budget),p_currency:form.currency,
+        p_difficulty:["adventure","mixed"].includes(form.type)?form.difficulty||null:null,
+        p_has_car:form.car===""?null:form.car==="yes",p_notes:form.notes.trim()||null
       });
-      if (rpcError) throw rpcError;
-      if (!data?.success || !data?.intent_id) throw new Error("Zahtev nije potvrđen. Pokušaj ponovo.");
-      navigate(`/agent/request/${data.intent_id}`, { replace: true });
-    } catch (e) { setError(e?.message || "Potražnja nije kreirana."); }
-    finally { setSaving(false); }
-  };
-  return <main className="cr-page"><style>{`
-    .cr-choice-icon{display:grid;place-items:center;width:47px;height:47px;border-radius:13px;background:#e6f0e1;color:#28563a;font-size:27px;margin-bottom:14px}.cr-choice-icon-accommodation{background:#e8f1f6;color:#456e8a}.cr-choice-icon-service{background:#ececfa;color:#5b6092}.cr-choice-icon-rental{background:#f7eee0;color:#96703b}.cr-choice-icon-mixed{background:#f2eafb;color:#805b9d}.cr-choice{transition:transform .2s,box-shadow .2s,border-color .2s}.cr-choice:hover{transform:translateY(-2px);box-shadow:0 10px 26px #173d2812}.cr-panel{box-shadow:0 24px 75px #173d2810!important}.cr-submit{transition:transform .2s,background .2s}.cr-submit:hover:not(:disabled){transform:translateY(-2px);background:#275b3b}.cr-page :is(button,input,textarea,select,a):focus-visible{outline:3px solid #9bd478;outline-offset:3px}
-    .cr-page{min-height:100vh;background:#f4f6f1;padding:112px 18px 70px;color:#1b3828;font-family:Inter,system-ui,sans-serif}.cr-wrap{max-width:940px;margin:auto}.cr-back{font-size:13px;color:#55725e;text-decoration:none;font-weight:700}.cr-head{margin:22px 0 25px}.cr-head h1{font-size:clamp(32px,5vw,50px);letter-spacing:-.05em;margin:8px 0}.cr-head p{color:#698071;line-height:1.6}.cr-panel{background:white;border:1px solid #e1e9dd;border-radius:23px;padding:28px;box-shadow:0 15px 45px #173d2810}.cr-label{display:block;font-size:13px;font-weight:800;margin:21px 0 8px}.cr-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cr-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.cr-choice{border:1px solid #dfe8dc;border-radius:13px;padding:15px;background:#fafcf9;text-align:left;cursor:pointer;color:#24442f}.cr-choice.active{border-color:#2e6743;background:#eff8e9;box-shadow:inset 0 0 0 1px #2e6743}.cr-choice strong{display:block;font-size:14px}.cr-choice small{display:block;font-size:11px;color:#6a8271;margin-top:5px;line-height:1.4}.cr-field{width:100%;padding:13px 14px;border:1px solid #dce5da;border-radius:11px;background:white;color:#193b28;font:inherit;font-size:14px;outline-color:#3c8155;min-width:0}.cr-field:focus{border-color:#3c8155}.cr-hint{font-size:12px;color:#708473;margin-top:7px;line-height:1.5}.cr-error{padding:13px 15px;border-radius:11px;background:#fff0eb;color:#a03c2c;margin:20px 0}.cr-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:28px;flex-wrap:wrap}.cr-submit{border:0;border-radius:12px;background:#183f2b;color:white;font:inherit;font-size:14px;font-weight:800;padding:15px 24px;cursor:pointer}.cr-submit:disabled{opacity:.6;cursor:wait}.cr-agent{font-size:13px;color:#416f4c;text-decoration:none;font-weight:750}@media(max-width:640px){.cr-page{padding:90px 12px 35px}.cr-panel{padding:18px}.cr-grid,.cr-categories{grid-template-columns:1fr}.cr-actions{align-items:stretch;flex-direction:column}.cr-submit{width:100%}}
-  
-body .cr-page{background:#f8faf8!important;color:#153d3c!important;padding-top:100px!important;font-family:Manrope,Arial,sans-serif!important}body .cr-page .cr-head{background:linear-gradient(120deg,#153d3c,#176367)!important;padding:32px!important;border-radius:22px!important;color:white!important}body .cr-page .cr-head :is(h1,p,span){color:white!important}body .cr-page .cr-head h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,54px)!important}body .cr-page .cr-panel{background:white!important;border:1px solid #dce5e1!important;border-radius:22px!important}body .cr-page .cr-choice{border-radius:16px!important;min-height:110px!important}body .cr-page .cr-choice-icon{background:#eaf5f2!important;color:#087e82!important}body .cr-page .cr-field :is(input,select,textarea){background:#f8faf8!important;border-color:#dce5e1!important;font-size:16px!important;border-radius:12px!important}body .cr-page .cr-submit{background:#153d3c!important;color:white!important;min-height:48px!important} @media(max-width:700px){body .cr-page{padding-top:78px!important}body .cr-page .cr-head{padding:22px!important}body .cr-page .cr-categories{grid-template-columns:repeat(2,minmax(0,1fr))!important}body .cr-page .cr-choice{min-width:0!important;overflow-wrap:anywhere}}
-`}</style><div className="cr-wrap"><Link className="cr-back" to="/my-requests">← Moje potražnje</Link><header className="cr-head"><h1>Pronađi ono što ti treba.</h1><p>Objavi potražnju i dozvoli domaćinima da ti pošalju ponude. Bez razgovora sa AI agentom.</p></header>
-    <form className="cr-panel" onSubmit={submit}>
-      <div className="cr-label">Šta tražiš?</div><div className="cr-categories">{categories.map(([value,title,description])=><button key={value} type="button" className={`cr-choice ${form.type===value?"active":""}`} aria-pressed={form.type===value} onClick={()=>set("type",value)}><span className={`cr-choice-icon cr-choice-icon-${value}`} aria-hidden="true">{categoryIcons[value]}</span><strong>{title}</strong><small>{description}</small></button>)}</div>
-      {form.type === "mixed" && <p className="cr-hint">Kombinovani zahtev trenutno obuhvata avanturu i smeštaj. Prihvatanje jedne ponude završava zahtev; nezavisno prihvatanje više ponuda dolazi u narednoj fazi.</p>}
-      <label className="cr-label" htmlFor="cr-activity">{form.type === "accommodation" ? "Kakav smeštaj želiš? (opciono)" : "Šta tačno tražiš?"}</label><input id="cr-activity" className="cr-field" maxLength={300} required={needsActivity} value={form.activity} onChange={e=>set("activity",e.target.value)} placeholder={form.type==="rental"?"Npr. dva MTB bicikla za vikend":form.type==="service"?"Npr. lokalni vodič za uspon":form.type==="accommodation"?"Npr. vikendica za četiri osobe":"Npr. organizovana planinarska tura"}/>
-      <div className="cr-grid"><div><label className="cr-label" htmlFor="cr-location"><Localized text="Lokacija" /></label><input id="cr-location" className="cr-field" maxLength={300} value={form.location} onChange={e=>set("location",e.target.value)} placeholder="Npr. Stara planina"/></div><div><label className="cr-label" htmlFor="cr-people">Broj osoba</label><input id="cr-people" className="cr-field" type="number" min="1" max="1000" required value={form.people} onChange={e=>set("people",e.target.value)}/></div><div><label className="cr-label" htmlFor="cr-start">Od datuma</label><input id="cr-start" className="cr-field" type="date" value={form.start} onChange={e=>set("start",e.target.value)}/></div><div><label className="cr-label" htmlFor="cr-end">Do datuma</label><input id="cr-end" className="cr-field" type="date" min={form.start||undefined} value={form.end} onChange={e=>set("end",e.target.value)}/></div><div><label className="cr-label" htmlFor="cr-budget">Budžet po osobi (opciono)</label><input id="cr-budget" className="cr-field" type="number" min="0" step="0.01" value={form.budget} onChange={e=>set("budget",e.target.value)} placeholder="Po dogovoru"/></div><div><label className="cr-label" htmlFor="cr-currency">Valuta</label><select id="cr-currency" className="cr-field" value={form.currency} onChange={e=>set("currency",e.target.value)}><option value="RSD">RSD</option><option value="EUR">EUR</option></select></div></div>
-      {(form.type==="adventure"||form.type==="mixed")&&<div><label className="cr-label" htmlFor="cr-difficulty">Nivo težine (opciono)</label><select id="cr-difficulty" className="cr-field" value={form.difficulty} onChange={e=>set("difficulty",e.target.value)}><option value="">Nije važno</option><option value="easy">Lako</option><option value="moderate">Srednje</option><option value="hard">Zahtevno</option></select></div>}
-      <label className="cr-label" htmlFor="cr-car">Imaš sopstveni prevoz?</label><select id="cr-car" className="cr-field" value={form.car} onChange={e=>set("car",e.target.value)}><option value="">Nije navedeno</option><option value="yes">Da</option><option value="no">Ne</option></select>
-      <label className="cr-label" htmlFor="cr-notes">Dodatni detalji</label><textarea id="cr-notes" className="cr-field" rows={5} maxLength={5000} value={form.notes} onChange={e=>set("notes",e.target.value)} placeholder="Napiši sve što je važno domaćinima..."/>
-      {error&&<div className="cr-error" role="alert">{error}</div>}{!authLoading&&!user&&<p className="cr-hint">Za objavljivanje potražnje potrebna je prijava.</p>}
-      <div className="cr-actions"><Link className="cr-agent" to="/agent">Radije koristiš AI agenta? →</Link><button className="cr-submit" type="submit" disabled={saving||authLoading}>{saving?"Objavljivanje...":"Objavi potražnju →"}</button></div>
-    </form></div></main>;
+      if(rpcError)throw rpcError;
+      if(!data?.success||!data?.intent_id)throw Error("Zahtev nije potvrđen. Pokušaj ponovo.");
+      navigate(`/agent/request/${data.intent_id}`,{replace:true,state:{published:true,hostsNotified:data.hosts_notified}});
+    }catch(e){setError(e.message||"Potražnja nije kreirana.");}
+    finally{lock.current=false;setSaving(false);}
+  }
+  return <main className="cr-page mf-create"><div className="cr-wrap">
+    <Link className="mf-back" to={user?"/my-requests":"/marketplace"}><ChevronLeft size={17}/> {user?"Moje potražnje":"Marketplace"}</Link>
+    <header className="cr-head mf-create-hero"><div><span className="mf-overline"><Sparkles size={15}/> TVOJE ISKUSTVO PO TVOJOJ MERI</span><h1>Ispričaj nam svoj sledeći plan.</h1><p>Ti biraš šta želiš. Domaćini ti šalju konkretne ponude, a odluka je uvek tvoja.</p></div><div className="mf-hero-mark"><Mountain size={66} strokeWidth={1}/></div></header>
+    <div className="mf-steps" aria-label="Koraci kreiranja">{steps.map((label,i)=><div key={label} className={step===i+1?"current":step>i+1?"done":""} aria-current={step===i+1?"step":undefined}><span>{step>i+1?<Check size={17}/>:String(i+1).padStart(2,"0")}</span><strong>{label}</strong></div>)}</div>
+    <div className="mf-create-grid">
+      <form className="cr-panel mf-form" ref={formRef} onSubmit={submit}>
+        <span className="mf-kicker">KORAK {step} OD 3</span>
+        {step===1&&<>
+          <h2>Šta želiš da pronađeš?</h2><p className="mf-muted">Izaberi kategoriju koja najbolje opisuje tvoj plan.</p>
+          <div className="cr-categories">{demandCategories.map(c=>{const Icon=icons[c.icon];return <button key={c.id} type="button" className={`cr-choice ${form.type===c.id?"active":""}`} aria-pressed={form.type===c.id} onClick={()=>set("type",c.id)}><span className={`cr-choice-icon cr-choice-icon-${c.id}`}><Icon size={23}/></span><strong>{c.title}</strong><small>{c.description}</small>{form.type===c.id&&<Check className="mf-choice-check" size={17}/>}</button>;})}</div>
+          {form.type==="mixed"&&<p className="mf-info">Kombinovana potražnja objedinjuje avanturu i smeštaj. Prihvatanjem jedne ponude završavaš celu potražnju.</p>}
+          <label className="cr-label" htmlFor="cr-activity">{form.type==="accommodation"?"Kakav smeštaj tražiš? (opciono)":"Šta tačno tražiš?"}</label>
+          <input id="cr-activity" className="cr-field" maxLength={300} required={form.type!=="accommodation"} value={form.activity} onChange={e=>set("activity",e.target.value)} placeholder={form.type==="rental"?"Npr. dva MTB bicikla":form.type==="service"?"Npr. instruktor skijanja":form.type==="accommodation"?"Npr. brvnara za četiri osobe":"Npr. vođena tura na Staroj planini"}/>
+          <label className="cr-label" htmlFor="cr-location">Gde želiš da ideš?</label><input id="cr-location" className="cr-field" maxLength={300} value={form.location} onChange={e=>set("location",e.target.value)} placeholder="Npr. Kopaonik, Tara ili okolina Niša"/><small className="mf-muted">Ostavi prazno ako je lokacija fleksibilna.</small>
+        </>}
+        {step===2&&<>
+          <h2>Isplaniraj termin i budžet.</h2><p className="mf-muted">Ne moraš znati sve unapred. Možeš ostaviti termin i cenu otvorene.</p>
+          <div className="cr-grid"><div><label className="cr-label" htmlFor="cr-start">Od datuma</label><input id="cr-start" className="cr-field" type="date" value={form.start} onChange={e=>set("start",e.target.value)}/></div><div><label className="cr-label" htmlFor="cr-end">Do datuma</label><input id="cr-end" className="cr-field" type="date" min={form.start||undefined} value={form.end} onChange={e=>set("end",e.target.value)}/></div></div>
+          <button className="mf-text-button" type="button" onClick={()=>setForm(f=>({...f,start:"",end:""}))}>Nemam fiksan termin</button>
+          <label className="cr-label" htmlFor="cr-people">Broj osoba</label><div className="mf-stepper"><button aria-label="Smanji broj osoba" type="button" disabled={Number(form.people)<=1} onClick={()=>set("people",String(Math.max(1,Number(form.people||1)-1)))}>−</button><input id="cr-people" type="number" className="cr-field" min="1" max="1000" required value={form.people} onChange={e=>set("people",e.target.value)}/><button aria-label="Povećaj broj osoba" type="button" disabled={Number(form.people)>=1000} onClick={()=>set("people",String(Math.min(1000,Number(form.people||0)+1)))}>+</button></div>
+          <div className="cr-grid"><div><label className="cr-label" htmlFor="cr-budget">Budžet po osobi</label><input id="cr-budget" className="cr-field" type="number" min="0" step="0.01" value={form.budget} onChange={e=>set("budget",e.target.value)} placeholder="Po dogovoru"/></div><div><label className="cr-label" htmlFor="cr-currency">Valuta</label><select id="cr-currency" className="cr-field" value={form.currency} onChange={e=>set("currency",e.target.value)}><option value="RSD">RSD</option><option value="EUR">EUR</option>{form.currency==="USD"&&<option value="USD">USD</option>}</select></div></div>
+          <div className="mf-total"><div><small>Okvirni budžet cele grupe</small><strong>{displayMoney(total,form.currency)}</strong></div><Wallet size={23}/></div>
+          {["adventure","mixed"].includes(form.type)&&<><label className="cr-label" htmlFor="cr-difficulty">Nivo težine</label><select id="cr-difficulty" className="cr-field" value={form.difficulty} onChange={e=>set("difficulty",e.target.value)}><option value="">Nije važno</option><option value="easy">Lako</option><option value="medium">Srednje</option><option value="hard">Zahtevno</option>{form.difficulty==="moderate"&&<option value="moderate">Srednje (raniji izbor)</option>}</select></>}
+          <label className="cr-label" htmlFor="cr-car">Imaš sopstveni prevoz?</label><select id="cr-car" className="cr-field" value={form.car} onChange={e=>set("car",e.target.value)}><option value="">Nije navedeno</option><option value="yes">Da</option><option value="no">Ne</option></select>
+        </>}
+        {step===3&&<>
+          <h2>Još samo završni detalji.</h2><p className="mf-muted">Proveri sažetak i dopuni informacije koje su važne za ponudu.</p>
+          <div className="mf-review"><strong>{form.activity||category.title}</strong><span>{category.title} · {form.location||"Lokacija po dogovoru"}</span><div><CalendarDays size={17}/>{dateSummary(form.start,form.end)}</div><div><Users size={17}/>{form.people} osoba</div><div><Wallet size={17}/>{displayMoney(form.budget,form.currency)} po osobi · {displayMoney(total,form.currency)} ukupno</div></div>
+          <label className="cr-label" htmlFor="cr-notes">Dodatni detalji (opciono)</label><textarea id="cr-notes" className="cr-field" rows={5} maxLength={5000} value={form.notes} onChange={e=>set("notes",e.target.value)} placeholder="Šta ti je važno? Npr. početnici smo, potrebna nam je oprema..."/>
+          <small className="mf-muted">{form.notes.length}/5000</small>
+          <div className="mf-privacy"><ShieldCheck size={22}/><div><strong>Tvoja privatnost je zaštićena</strong><p>Prijavljeni domaćini vide ime i avatar. Gosti vide samo anonimni sažetak. Ne unosi telefon, mejl ili druge privatne podatke u tekst potražnje.</p></div></div>
+          {!user&&!authLoading&&<p className="mf-info">Za objavu se prijavi. Tvoj unos ostaje u toku prijave mejlom.</p>}
+        </>}
+        {error&&<div className="cr-error" role="alert">{error}</div>}
+        <div className="cr-actions"><button className="mf-secondary" type="button" disabled={saving} onClick={()=>step===1?navigate(user?"/my-requests":"/marketplace"):navigateStep(step-1)}><ChevronLeft size={17}/> {step===1?"Odustani":"Nazad"}</button><button className="cr-submit" type="submit" disabled={saving||authLoading}>{saving?"Objavljivanje…":step<3?"Nastavi":user?"Objavi potražnju":"Prijavi se i objavi"}<ChevronRight size={18}/></button></div>
+      </form>
+      <aside className="mf-preview"><span className="mf-kicker">PREGLED TVOG PLANA</span><h3>{form.activity||category.title}</h3><div className="mf-preview-type"><Sparkles size={15}/>{category.title}</div><div className="mf-preview-fact"><MapPin size={18}/><div><small>Destinacija</small><strong>{form.location||"Po dogovoru"}</strong></div></div><div className="mf-preview-fact"><CalendarDays size={18}/><div><small>Termin</small><strong>{dateSummary(form.start,form.end)}</strong></div></div><div className="mf-preview-fact"><Users size={18}/><div><small>Broj osoba</small><strong>{form.people||"—"}</strong></div></div><div className="mf-preview-budget"><small>Okvirni ukupni budžet</small><strong>{displayMoney(total,form.currency)}</strong><span>{displayMoney(form.budget,form.currency)} po osobi</span></div><div className="mf-next"><strong>Šta se događa zatim?</strong><p>Potražnja se pojavljuje na Marketplace-u. Relevantni domaćini dobijaju obaveštenje, a pristigle ponude porediš na jednom mestu.</p></div><Link to="/agent">Radije koristiš AI agenta? <ChevronRight size={15}/></Link></aside>
+    </div>
+  </div></main>;
 }

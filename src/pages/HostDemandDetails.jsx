@@ -1,3 +1,5 @@
+import "./MarketplaceFlow.css";
+import { displayMoney, groupBudget } from "../utils/marketplaceFlow";
 import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -297,7 +299,8 @@ function formatMoney(value, currency = "RSD") {
 
       currency: currency || "RSD",
 
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
 
     }).format(number);
 
@@ -315,7 +318,7 @@ function difficultyLabel(value) {
 
     easy: "Lako",
 
-    medium: "Srednje",
+    medium: "Srednje", moderate:"Srednje",
 
     hard: "Teško",
 
@@ -439,7 +442,7 @@ export default function HostDemandDetails() {
 
       ] = await Promise.all([
 
-        supabase.rpc("get_host_adventure_demand", {
+        supabase.rpc("get_host_marketplace_detail", {
 
           p_intent_id: id,
 
@@ -487,18 +490,13 @@ export default function HostDemandDetails() {
       if (eventsResult.error) throw eventsResult.error;
 
       setDemand(demandResult.data || null);
-      const requesterId = demandResult.data?.user_id || demandResult.data?.requester_id;
-      if (requesterId) {
-        const {data: requester} = await supabase.from("profiles")
-          .select("id,full_name,username,avatar_url,city,is_verified")
-          .eq("id",requesterId).maybeSingle();
-        setRequesterProfile(requester || null);
-      } else setRequesterProfile(null);
+      setRequesterProfile(demandResult.data?.requester || null);
 
       setExistingOffer(offerResult.data || null);
 
       setPackages(packagesResult.data || []);
       setEvents(eventsResult.data || []);
+      if (!offerResult.data) {setMessage("");setPrice("");setPackageId("");setEventId("");setCurrency(["RSD","EUR"].includes(demandResult.data?.currency)?demandResult.data.currency:"RSD");}
 
       setAcceptedUser(null);
 
@@ -703,9 +701,10 @@ export default function HostDemandDetails() {
         : (selectedEvent !== null
             ? { p_intent_id: id, p_event_id: selectedEvent, p_message: message.trim() || null, p_proposed_price: numericPrice, p_currency: currency || "RSD" }
             : { p_intent_id: id, p_message: message.trim() || null, p_proposed_price: numericPrice, p_currency: currency || "RSD", p_package_id: packageId || null });
-      const { error: rpcError } = await supabase.rpc(rpcName, args);
+      const { data: result, error: rpcError } = await supabase.rpc(rpcName, args);
 
       if (rpcError) throw rpcError;
+      if (!result?.success || !result?.response_id) throw new Error("Baza nije potvrdila slanje ponude. Pokušaj ponovo.");
 
       setSuccess(true);
       setEditingOffer(false);
@@ -848,7 +847,7 @@ export default function HostDemandDetails() {
             <>
 
               <style>{`.premiumRequester{max-width:1100px;margin:8px auto 12px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:1px solid #e1e9e0;border-radius:14px;padding:10px 14px}.premiumRequesterIdentity{display:flex;align-items:center;gap:10px;min-width:0}.premiumRequesterIdentity img,.premiumRequesterFallback{width:44px;height:44px;border-radius:50%;object-fit:cover;background:#e1eee0;display:grid;place-items:center;font-weight:800;color:#20513a}.premiumRequesterIdentity strong{display:block;font-size:13px;color:#1e3828}.premiumRequesterIdentity small{display:block;font-size:11px;color:#718274;margin-top:2px}.premiumRequesterLink{font-size:12px;font-weight:800;color:#28563b;text-decoration:none;white-space:nowrap}@media(max-width:500px){.premiumRequester{margin:7px 9px;padding:9px 11px}.premiumRequesterLink{font-size:10px}}`}</style>
-              {requesterProfile && <div className="premiumRequester"><div className="premiumRequesterIdentity">{requesterProfile.avatar_url ? <img src={requesterProfile.avatar_url} alt=""/> : <span className="premiumRequesterFallback">{(requesterProfile.full_name||"K").charAt(0)}</span>}<div><strong>{requesterProfile.full_name||requesterProfile.username||"Korisnik"}</strong><small>{requesterProfile.city||"MeetOutdoors korisnik"}{requesterProfile.is_verified?" · Verifikovan":""}</small></div></div>{requesterProfile.username && <Link to={`/u/${requesterProfile.username}`} className="premiumRequesterLink">Pogledaj profil →</Link>}</div>}
+              {requesterProfile && <div className="premiumRequester"><div className="premiumRequesterIdentity"><span className="premiumRequesterFallback" style={{position:"relative",overflow:"hidden",flexShrink:0}}>{(requesterProfile.full_name?.trim()||"MO").split(/\s+/).slice(0,2).map(p=>p[0]).join("").toUpperCase()}{requesterProfile.avatar_url && <img src={requesterProfile.avatar_url} alt="" style={{position:"absolute",inset:0}} onError={e=>{e.currentTarget.style.display="none";}}/>}</span><div><strong>{requesterProfile.full_name||"MeetOutdoors korisnik"}</strong><small>Autor potražnje</small></div></div></div>}
               <section className="hero">
 
                 <div className="heroTop">
@@ -913,7 +912,7 @@ export default function HostDemandDetails() {
 
                     <span className="opportunityLabel">
 
-                      Potencijal po osobi
+                      Okvirni budžet cele grupe
 
                     </span>
 
@@ -921,7 +920,7 @@ export default function HostDemandDetails() {
 
                       {formatMoney(
 
-                        demand?.budget_per_person,
+                        groupBudget(demand?.budget_per_person,demand?.people_count),
 
                         demand?.currency
 
@@ -931,7 +930,7 @@ export default function HostDemandDetails() {
 
                     <small>
 
-                      Budžet korisnika je signal, ne obaveza.
+                      {displayMoney(demand?.budget_per_person,demand?.currency)} po osobi. Budžet korisnika je signal, ne obaveza.
 
                       Ponudi realnu cenu za iskustvo koje možeš
 
@@ -1073,6 +1072,7 @@ export default function HostDemandDetails() {
 
                     </div>
 
+                    {demand?.request_notes && <div className="mf-host-note"><small>NAPOMENA KORISNIKA</small><p>{demand.request_notes}</p></div>}
                     <div className="privacyNote">
 
                       <span>
@@ -1083,7 +1083,7 @@ export default function HostDemandDetails() {
 
                       <div>
 
-                        <strong>Identitet korisnika nije prikazan.</strong>
+                        <strong>Privatni kontakt ostaje zaštićen.</strong>
 
                         <p>
 
@@ -1237,19 +1237,20 @@ export default function HostDemandDetails() {
 
                               <div>
 
-                                <small>Ponuđena cena</small>
+                                <small>Ukupna okvirna cena ponude</small>
 
                                 <strong>
 
                                   {formatMoney(
 
-                                    existingOffer.proposed_price,
+                                    groupBudget(existingOffer.proposed_price,demand?.people_count),
 
                                     existingOffer.currency
 
                                   )}
 
                                 </strong>
+                                <small>{displayMoney(existingOffer.proposed_price,existingOffer.currency)} po osobi</small>
 
                               </div>
 
@@ -1497,7 +1498,7 @@ export default function HostDemandDetails() {
 
                           </span>
 
-                          <h2>Mogu da ponudim ovo.</h2>
+                          <h2>Kreiraj svoju ponudu.</h2>
 
                           <p>
 
@@ -1525,7 +1526,7 @@ export default function HostDemandDetails() {
 
                           <span>
 
-                            Poruka korisniku
+                            01 · Šta je uključeno?
 
                             <small>preporučeno</small>
 
@@ -1561,7 +1562,7 @@ export default function HostDemandDetails() {
 
                           <label className="field">
 
-                            <span>Cena po osobi</span>
+                            <span>02 · Cena po osobi</span>
 
                             <div className="priceInput">
 
@@ -1571,7 +1572,7 @@ export default function HostDemandDetails() {
 
                                 min="0"
 
-                                step="1"
+                                step="0.01"
 
                                 inputMode="decimal"
 
@@ -1611,8 +1612,13 @@ export default function HostDemandDetails() {
 
                         </div>
 
+                        <div className="mf-offer-calculation">
+                          <div><small>Ukupna okvirna cena · {demand?.people_count||1} osoba</small><strong>{displayMoney(groupBudget(price,demand?.people_count),currency)}</strong></div>
+                          {demand?.budget_per_person!=null && <span>Budžet korisnika: {displayMoney(groupBudget(demand.budget_per_person,demand.people_count),demand.currency)}{demand.currency===currency&&price!==""&&Number(price)<=Number(demand.budget_per_person)?" · U okviru budžeta":""}</span>}
+                          <small>Ostavi cenu praznu za ponudu po dogovoru. Iznos je procena, ne naplata.</small>
+                        </div>
                         <label className="field">
-                          <span>Poveži postojeći događaj <small>opciono</small></span>
+                          <span>03 · Poveži postojeći događaj <small>opciono</small></span>
                           <select className="packageSelect" value={eventId}
                             onChange={(e) => { setEventId(e.target.value); if (e.target.value) setPackageId(""); }}>
                             <option value="">Bez povezanog događaja</option>
@@ -1734,7 +1740,7 @@ export default function HostDemandDetails() {
 
                             <>
 
-                              Pošalji ponudu
+                              {editingOffer ? "Sačuvaj i pošalji izmenu" : "Pošalji ponudu"}
 
                               <Icon name="send" size={17} />
 
@@ -1748,7 +1754,7 @@ export default function HostDemandDetails() {
 
                           <small className="submitHint">
 
-                            Dodaj poruku, cenu ili poveži paket da bi
+                            Dodaj poruku, cenu, događaj ili paket da bi
 
                             ponuda bila konkretna.
 
@@ -1796,7 +1802,7 @@ export default function HostDemandDetails() {
 
                               <Icon name="x" size={17} />
 
-                              Odbij ovu potražnju
+                              Sakrij ovu potražnju
 
                             </>
 
@@ -1806,7 +1812,7 @@ export default function HostDemandDetails() {
 
                         <small className="rejectDemandHint">
 
-                          Ako ovo nije za tebe, odbij zahtev i više se
+                          Ako ovo nije za tebe, sakrij zahtev i više se
 
                           neće prikazivati u aktivnom dashboardu.
 

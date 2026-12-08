@@ -607,7 +607,7 @@ export default function Agent() {
 
                       <div><span>HOST ENGINE</span><h3>{tr("Nema pravog match-a. Aktivirati domaćine?")}</h3><p>{m.text}</p>
 
-                        <div className="mo-choice">
+                        <p style={{fontSize:12,lineHeight:1.5}}>Aktiviranjem se objavljuje potražnja: domaćini vide ime i avatar, a gosti samo anonimni pregled aktivnosti, lokacije, termina, broja osoba i budžeta.</p><div className="mo-choice">
 
                           <button onClick={() => sendMessage("Da, aktiviraj hostove.")}>{tr("Da, aktiviraj")}</button>
 

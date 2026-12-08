@@ -1,7 +1,9 @@
+import "./MarketplaceFlow.css";
+import { groupBudget, displayMoney, linkedListingPath, compareOfferOrder, demandCategories, demandValidation } from "../utils/marketplaceFlow";
 import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useLocation } from "react-router-dom";
 
 import { supabase } from "../supabaseClient";
 
@@ -71,7 +73,7 @@ const money = (value, currency = "RSD") => {
 
     return new Intl.NumberFormat("sr-Latn-RS", {
 
-      style: "currency", currency: currency || "RSD", maximumFractionDigits: 0
+      style: "currency", currency: currency || "RSD", minimumFractionDigits: 0, maximumFractionDigits: 2
 
     }).format(n);
 
@@ -99,7 +101,7 @@ const dateText = (value) => {
 
 const difficultyText = (value) =>
 
-  ({ easy: "Lako", medium: "Srednje", hard: "Teško" }[value] || value || "Nije navedeno");
+  ({ easy: "Lako", medium: "Srednje", moderate:"Srednje", hard: "Teško" }[value] || value || "Nije navedeno");
 
 function isCurrentPending(offer, request) {
 
@@ -113,9 +115,7 @@ function Avatar({ host }) {
 
   const label = (host?.full_name || host?.username || "H").trim();
 
-  if (host?.avatar_url) return <img className="hostAvatar" src={host.avatar_url} alt={label} />;
-
-  return <span className="hostAvatar avatarFallback">{label.charAt(0).toUpperCase()}</span>;
+  return <span className="hostAvatar avatarFallback mf-avatar">{label.split(/\s+/).slice(0,2).map(p=>p[0]).join("").toUpperCase()}{host?.avatar_url && <img src={host.avatar_url} alt="" onError={e=>{e.currentTarget.style.display="none";}}/>}</span>;
 
 }
 
@@ -142,6 +142,7 @@ export default function AdventureRequestDetails() {
   const { id } = useParams();
 
   const navigate = useNavigate();
+  const location = useLocation();
 
   const { user, loading: authLoading } = useAuth();
 
@@ -161,7 +162,7 @@ export default function AdventureRequestDetails() {
 
   const [error, setError] = useState("");
 
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState(location.state?.published ? "Potražnja je uspešno objavljena! Pristigle ponude pratiš ovde." : "");
 
   const [acceptingOffer, setAcceptingOffer] = useState(null);
 
@@ -253,7 +254,7 @@ export default function AdventureRequestDetails() {
 
           .from("packages")
 
-          .select("id,title,slug,price,currency,image_url,cover_url,city,country,duration_text,duration,is_active")
+          .select("id,title,slug,price,currency,image_url,cover_url,city,country,duration_text,duration,is_active,event_id,accommodation_id,offer_id,booking_category")
 
           .in("id", packageIds);
 
@@ -367,38 +368,9 @@ export default function AdventureRequestDetails() {
 
   );
 
-  const sortedOffers = useMemo(() => {
-
-    const priority = { accepted: 0, pending: 1, rejected: 2, withdrawn: 3 };
-
-    return [...offers].sort((a, b) => {
-
-      if (sortMode === "priceLow" || sortMode === "priceHigh") {
-
-        const aPrice = a.proposed_price == null ? null : Number(a.proposed_price);
-
-        const bPrice = b.proposed_price == null ? null : Number(b.proposed_price);
-
-        if (aPrice === null && bPrice !== null) return 1;
-
-        if (bPrice === null && aPrice !== null) return -1;
-
-        if (aPrice !== null && bPrice !== null && a.currency === b.currency && aPrice !== bPrice) {
-
-          return sortMode === "priceLow" ? aPrice - bPrice : bPrice - aPrice;
-
-        }
-
-      }
-
-      if (sortMode === "newest") return new Date(b.created_at) - new Date(a.created_at);
-
-      return (priority[a.status] ?? 4) - (priority[b.status] ?? 4) || new Date(b.created_at) - new Date(a.created_at);
-
-    });
-
-  }, [offers, sortMode]);
-
+  const [offerFilter,setOfferFilter] = useState("active");
+  const sortedOffers=useMemo(()=>offers.filter(o=>offerFilter==="all"||o.status==="accepted"||isCurrentPending(o,request)).sort((a,b)=>compareOfferOrder(a,b,sortMode)),[offers,request,offerFilter,sortMode]);
+  const activeOfferCount=offers.filter(o=>isCurrentPending(o,request)).length;
   function toggleCompare(offerId) {
 
     setSelectedForCompare((current) => current.includes(offerId)
@@ -462,9 +434,9 @@ export default function AdventureRequestDetails() {
 
     if (isAccept) {
 
-      if (cleanPhone.length < 6 || cleanPhone.length > 30) {
+      if (!/^\+?[0-9][0-9 ()-]{5,29}$/.test(cleanPhone) || cleanPhone.replace(/\D/g,"").length < 6) {
 
-        setAcceptError("Unesi broj telefona od 6 do 30 karaktera.");
+        setAcceptError("Unesi važeći broj telefona sa najmanje 6 cifara.");
 
         return;
 
@@ -607,7 +579,8 @@ export default function AdventureRequestDetails() {
 
         if (unchanged) { setNotice("Nema izmena za čuvanje."); setEditMode(false); return; }
 
-        if (!editForm.activity.trim()) { setError("Unesi naziv aktivnosti."); return; }
+        const validation=demandValidation({type:editForm.intent_type,activity:editForm.activity,location:editForm.location_text,start:editForm.start_date,end:editForm.end_date,people:editForm.people_count,budget:editForm.budget_per_person,currency:editForm.currency,notes:editForm.notes});
+        if(validation){setError(validation);return;}
 
         if (editForm.start_date && editForm.end_date && editForm.end_date < editForm.start_date) { setError("Datum završetka ne može biti pre početka."); return; }
 
@@ -619,7 +592,7 @@ export default function AdventureRequestDetails() {
 
       if (action === "edit") Object.assign(params, {
 
-        p_activity: editForm.activity.trim(),
+        p_activity: editForm.activity.trim() || null,
 
         p_location_text: editForm.location_text.trim() || null,
 
@@ -627,13 +600,13 @@ export default function AdventureRequestDetails() {
 
         p_end_date: editForm.end_date || null,
 
-        p_people_count: Number(editForm.people_count) || 1,
+        p_people_count: Number(editForm.people_count),
 
         p_budget_per_person: editForm.budget_per_person === "" ? null : Number(editForm.budget_per_person),
 
         p_currency: editForm.currency || "RSD",
 
-        p_difficulty: editForm.difficulty || null,
+        p_difficulty: ["adventure","mixed"].includes(editForm.intent_type)?editForm.difficulty || null:null,
 
         p_has_car: editForm.has_car === "" ? null : editForm.has_car === "true",
 
@@ -647,7 +620,7 @@ export default function AdventureRequestDetails() {
 
       if (e) throw e;
 
-      if (action === "delete") { navigate("/agent", { replace: true }); return; }
+      if (action === "delete") { navigate("/my-requests", { replace: true }); return; }
 
       setEditMode(false);
 
@@ -701,7 +674,7 @@ export default function AdventureRequestDetails() {
 
           <div className="shell">
 
-            <button className="backBtn" onClick={() => navigate(-1)} type="button">
+            <button className="backBtn" onClick={() => navigate("/my-requests")} type="button">
 
               <Icon name="arrowLeft" size={17}/> <Localized text="Nazad" />
 
@@ -751,7 +724,7 @@ export default function AdventureRequestDetails() {
 
             <div className="heroTop">
 
-              <span className="agentBadge"><Icon name="sparkle" size={15}/> MeetOutdoors Agent</span>
+              <span className="agentBadge"><Icon name="sparkle" size={15}/> MeetOutdoors Marketplace</span>
 
               <span className={`requestStatus ${request?.status || "open"}`}>
 
@@ -773,7 +746,7 @@ export default function AdventureRequestDetails() {
 
                 <span className="kicker light">Tvoja outdoor potražnja</span>
 
-                <h1>{request?.activity || "Avantura"}</h1>
+                <h1>{request?.activity || demandCategories.find(c=>c.id===request?.intent_type)?.title || "Potražnja"}</h1>
 
                 <p>
 
@@ -787,11 +760,11 @@ export default function AdventureRequestDetails() {
 
               <div className="offerCount">
 
-                <strong>{offers.length}</strong>
+                <strong>{activeOfferCount}</strong>
 
-                <span>{offers.length === 1 ? "ponuda" : "ponude"}</span>
+                <span>{activeOfferCount === 1 ? "aktivna ponuda" : "aktivne ponude"}</span>
 
-                <small>od relevantnih domaćina</small>
+                <small>{offers.length} ukupno primljenih</small>
 
               </div>
 
@@ -823,27 +796,27 @@ export default function AdventureRequestDetails() {
 
             <form className="moEditRequest" onSubmit={(e) => { e.preventDefault(); manageRequest("edit"); }}>
 
-              <label>Vrsta zahteva<select value={editForm.intent_type} onChange={(e) => setEditForm({ ...editForm, intent_type: e.target.value })}><option value="adventure">Avantura</option><option value="accommodation"><Localized text="Smeštaj" /></option><option value="mixed">Kombinovano</option></select></label>
+              <label>Vrsta zahteva<select value={editForm.intent_type} onChange={(e) => setEditForm({ ...editForm, intent_type: e.target.value })}>{demandCategories.map(c=><option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
 
-              <label>Aktivnost / naslov<input required value={editForm.activity} onChange={(e) => setEditForm({ ...editForm, activity: e.target.value })}/></label>
+              <label>Aktivnost / naslov<input required={editForm.intent_type!=="accommodation"} maxLength={300} value={editForm.activity} onChange={(e) => setEditForm({ ...editForm, activity: e.target.value })}/></label>
 
-              <label><Localized text="Lokacija" /><input value={editForm.location_text} onChange={(e) => setEditForm({ ...editForm, location_text: e.target.value })}/></label>
+              <label><Localized text="Lokacija" /><input maxLength={300} value={editForm.location_text} onChange={(e) => setEditForm({ ...editForm, location_text: e.target.value })}/></label>
 
-              <label>Broj osoba<input type="number" min="1" required value={editForm.people_count} onChange={(e) => setEditForm({ ...editForm, people_count: e.target.value })}/></label>
+              <label>Broj osoba<input type="number" min="1" max="1000" step="1" required value={editForm.people_count} onChange={(e) => setEditForm({ ...editForm, people_count: e.target.value })}/></label>
 
               <label>Od datuma<input type="date" value={editForm.start_date} onChange={(e) => setEditForm({ ...editForm, start_date: e.target.value })}/></label>
 
               <label>Do datuma<input type="date" min={editForm.start_date || undefined} value={editForm.end_date} onChange={(e) => setEditForm({ ...editForm, end_date: e.target.value })}/></label>
 
-              <label>Budžet po osobi<input type="number" min="0" value={editForm.budget_per_person} onChange={(e) => setEditForm({ ...editForm, budget_per_person: e.target.value })}/></label>
+              <label>Budžet po osobi<input type="number" min="0" step="0.01" value={editForm.budget_per_person} onChange={(e) => setEditForm({ ...editForm, budget_per_person: e.target.value })}/></label>
 
-              <label>Valuta<select value={editForm.currency} onChange={(e) => setEditForm({ ...editForm, currency: e.target.value })}><option value="RSD">RSD</option><option value="EUR">EUR</option><option value="USD">USD</option></select></label>
+              <label>Valuta<select value={editForm.currency} onChange={(e) => setEditForm({ ...editForm, currency: e.target.value })}><option value="RSD">RSD</option><option value="EUR">EUR</option>{editForm.currency==="USD"&&<option value="USD">USD</option>}</select></label>
 
-              <label>Težina<select value={editForm.difficulty} onChange={(e) => setEditForm({ ...editForm, difficulty: e.target.value })}><option value="">Nije navedeno</option><option value="easy">Lako</option><option value="medium">Srednje</option><option value="hard">Teško</option></select></label>
+              <label>Težina<select value={editForm.difficulty} onChange={(e) => setEditForm({ ...editForm, difficulty: e.target.value })}><option value="">Nije navedeno</option><option value="easy">Lako</option><option value="medium">Srednje</option>{editForm.difficulty==="moderate"&&<option value="moderate">Srednje (raniji izbor)</option>}<option value="hard">Teško</option></select></label>
 
               <label>Imam prevoz<select value={editForm.has_car} onChange={(e) => setEditForm({ ...editForm, has_car: e.target.value })}><option value="">Nije navedeno</option><option value="true">Da</option><option value="false">Ne</option></select></label>
 
-              <label className="moEditWide">Napomene<textarea rows="3" value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}/></label>
+              <label className="moEditWide">Napomene<textarea rows="3" maxLength={5000} value={editForm.notes} onChange={(e) => setEditForm({ ...editForm, notes: e.target.value })}/></label>
 
               <button className="moEditSave" type="submit" disabled={savingRequest}>{savingRequest ? "Čuvam..." : "Sačuvaj izmene"}</button>
 
@@ -859,7 +832,7 @@ export default function AdventureRequestDetails() {
 
             <div className="summaryItem"><span><Icon name="users" size={18}/></span><div><small>Osobe</small><strong>{request?.people_count || 1}</strong></div></div>
 
-            <div className="summaryItem"><span><Icon name="wallet" size={18}/></span><div><small>Tvoj budžet / osobi</small><strong>{money(request?.budget_per_person, request?.currency)}</strong></div></div>
+            <div className="summaryItem"><span><Icon name="wallet" size={18}/></span><div><small>Ukupni budžet</small><strong>{displayMoney(groupBudget(request?.budget_per_person,request?.people_count),request?.currency)}</strong></div></div>
 
             <div className="summaryItem"><span><Icon name="mountain" size={18}/></span><div><small>Težina</small><strong>{difficultyText(request?.difficulty)}</strong></div></div>
 
@@ -892,6 +865,7 @@ export default function AdventureRequestDetails() {
                   <div className="compareToolbar">
 
                     <div><strong>Pristigle ponude</strong><span>Označi 2 ili 3 ponude za uporedni pregled.</span></div>
+                    <div className="mf-offer-filter"><button type="button" aria-pressed={offerFilter==="active"} onClick={()=>setOfferFilter("active")}>Aktuelne</button><button type="button" aria-pressed={offerFilter==="all"} onClick={()=>setOfferFilter("all")}>Sve i istorija ({offers.length})</button></div>
 
                     <div className="compareControls">
 
@@ -911,7 +885,7 @@ export default function AdventureRequestDetails() {
 
                     </div>
 
-                    {(sortMode === "priceLow" || sortMode === "priceHigh") && <small>* Cene u različitim valutama se ne preračunavaju.</small>}
+                    {(sortMode === "priceLow" || sortMode === "priceHigh") && <small>* Cene su grupisane po valuti, bez preračunavanja.</small>}
 
                   </div>
 
@@ -929,6 +903,8 @@ export default function AdventureRequestDetails() {
 
                 </div>
 
+              ) : !sortedOffers.length ? (
+                <div className="noOffers"><span><Icon name="clock" size={25}/></span><h3>Trenutno nema aktuelnih ponuda.</h3><p>Prethodne ponude su dostupne u istoriji.</p><button className="mf-text-button" type="button" onClick={()=>setOfferFilter("all")}>Prikaži sve ponude</button></div>
               ) : (
 
                 <div className="offerList">
@@ -948,6 +924,8 @@ export default function AdventureRequestDetails() {
                     const evt = offer.event_id ? events[String(offer.event_id)] : null;
 
                     const hostName = host.full_name || host.username || "Outdoor domaćin";
+                    const packagePath=linkedListingPath(pkg);
+                    const PackageCard=packagePath?Link:"div";
 
                     return (
 
@@ -999,11 +977,10 @@ export default function AdventureRequestDetails() {
                         <button className="moOfferPreviewBtn" type="button" onClick={() => setPreviewOfferId(offer.id)}>Pregled cele ponude ↗</button>
                         <div className="priceBlock">
 
-                          <small>Ponuda</small>
-
-                          <strong>{money(offer.proposed_price, offer.currency)}</strong>
-
-                          {offer.proposed_price !== null && offer.proposed_price !== undefined && <span>po osobi</span>}
+                          <small>Ukupna okvirna cena · {request?.people_count||1} osoba</small>
+                          <strong>{displayMoney(groupBudget(offer.proposed_price,request?.people_count),offer.currency)}</strong>
+                          {offer.proposed_price != null && <span>{money(offer.proposed_price,offer.currency)} po osobi</span>}
+                          {offer.proposed_price!=null && request?.budget_per_person!=null && offer.currency===request.currency && Number(offer.proposed_price)<=Number(request.budget_per_person) && <span className="mf-in-budget">U okviru tvog budžeta</span>}
 
                         </div>
 
@@ -1049,7 +1026,7 @@ export default function AdventureRequestDetails() {
 
                         {pkg && (
 
-                          <Link className="packageCard" to={pkg.slug ? `/paketi/${pkg.slug}` : `/package/${pkg.id}`}>
+                          <PackageCard className="packageCard" {...(packagePath?{to:packagePath}:{})}>
 
                             <div className="packageImage">
 
@@ -1073,7 +1050,7 @@ export default function AdventureRequestDetails() {
 
                             <Icon name="arrowRight" size={17}/>
 
-                          </Link>
+                          </PackageCard>
 
                         )}
 
@@ -1220,7 +1197,7 @@ export default function AdventureRequestDetails() {
 
                   <StatusPill status={offer.status}/>
 
-                  <div className="comparePrice"><small>Ponuđena cena</small><strong>{money(offer.proposed_price,offer.currency)}</strong><span>Proveri u opisu da li je po osobi ili ukupno.</span></div>
+                  <div className="comparePrice"><small>Ukupna okvirna cena</small><strong>{displayMoney(groupBudget(offer.proposed_price,request?.people_count),offer.currency)}</strong><span>{displayMoney(offer.proposed_price,offer.currency)} po osobi · {request?.people_count||1} osoba</span></div>
 
                     {offer.event_id && events[String(offer.event_id)] &&
 
@@ -1259,7 +1236,7 @@ export default function AdventureRequestDetails() {
             <span className="moPreviewKicker">MEETOUTDOORS · PONUDA DOMAĆINA</span>
             <div className="moPreviewHost"><Avatar host={host}/><div><h2 id="mo-preview-title">{hostName}</h2><p>{[host.city,host.country].filter(Boolean).join(", ") || "Outdoor domaćin"}{host.is_verified ? " · Verifikovan" : ""}</p></div></div>
             {host.bio && <p className="moPreviewBio">{host.bio}</p>}
-            <div className="moPreviewPrice"><small>PONUĐENA CENA</small><strong>{money(offer.proposed_price,offer.currency)}</strong><span>Proveri u opisu da li je cena po osobi ili ukupno.</span></div>
+            <div className="moPreviewPrice"><small>UKUPNA OKVIRNA CENA</small><strong>{displayMoney(groupBudget(offer.proposed_price,request?.people_count),offer.currency)}</strong><span>{displayMoney(offer.proposed_price,offer.currency)} po osobi · {request?.people_count||1} osoba</span></div>
             <h3>Šta ponuda obuhvata</h3><p className="moPreviewMessage">{offer.message || "Domaćin nije uneo opis."}</p>
             <div className="moPreviewActions">{host.username && <Link to={`/h/${host.username}`} onClick={() => setPreviewOfferId(null)}>Profil domaćina ↗</Link>}{isCurrentPending(offer,request) && <button type="button" onClick={() => {setPreviewOfferId(null);openAcceptModal(offer);}}>Prihvati ponudu →</button>}</div>
           </section>
@@ -1335,13 +1312,13 @@ export default function AdventureRequestDetails() {
 
               <div>
 
-                <small>Ponuda</small>
+                <small>Ukupna okvirna cena</small>
 
                 <strong>
 
                   {money(
 
-                    acceptingOffer.proposed_price,
+                    groupBudget(acceptingOffer.proposed_price,request?.people_count),
 
                     acceptingOffer.currency
 
@@ -1438,7 +1415,7 @@ export default function AdventureRequestDetails() {
 
                 Ostali domaćini ne dobijaju ovaj kontakt. Prihvatanjem
 
-                ove ponude ostale aktivne ponude se zatvaraju.
+                ove ponude ostale aktivne ponude se zatvaraju. Ovo nije potvrda rezervacije ili naplate; završni dogovor je sa domaćinom.
 
               </p>
 

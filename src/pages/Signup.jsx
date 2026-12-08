@@ -1,6 +1,6 @@
 import { Localized } from "../i18n";
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
 
@@ -96,7 +96,8 @@ export default function Signup() {
   const { profile, reloadAuth, loading: authLoading } = useAuth();
   const onboarding = profile?.onboarding_required === true;
 
-  const [role, setRole] = useState("user");
+  const [params] = useSearchParams();
+  const [role, setRole] = useState(() => params.get("role")==="host" ? "host" : "user");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
