@@ -1,3 +1,5 @@
+import HostCompletionBadge from "../components/HostCompletionBadge";
+import { fetchCompleteHostIds } from "../utils/hostCompletion";
 import "./HostCreation.css";
 import { listingPricePayload } from "../utils/hostCreation";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
@@ -1786,6 +1788,7 @@ export default function HostProfile() {
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState(null);
+  const [completedHostId,setCompletedHostId]=useState(null);
   const [currentUserId, setCurrentUserId] =
     useState(null);
 
@@ -2098,6 +2101,17 @@ export default function HostProfile() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+  const completionHostId=profile?.id;
+  useEffect(()=>{
+    let active=true;
+    setCompletedHostId(null);
+    if (!completionHostId) return ()=>{active=false;};
+    fetchCompleteHostIds(supabase,[completionHostId])
+      .then(ids=>{if(active) setCompletedHostId(ids.has(completionHostId)?completionHostId:null);})
+      .catch(err=>{if(active) console.warn("Host completion badge:",err);});
+    return ()=>{active=false;};
+  },[completionHostId,events,offers,accommodations]);
+
 
   useEffect(() => {
     const channel = supabase
@@ -3163,12 +3177,13 @@ export default function HostProfile() {
 
             <div className="identityCopy">
               <div className="identityEyebrow">
-                <span className="identityVerified">
+                <span className={profile.is_verified ? "identityVerified hostIdentityChecked" : "identityVerified"}>
                   <Icon name={profile.is_verified ? "verified" : "shield"} size={13} />
                   {profile.is_verified
                     ? "Verifikovani MeetOutdoors domaćin"
                     : "MeetOutdoors domaćin"}
                 </span>
+                {completedHostId === profile.id && <HostCompletionBadge/>}
 
                 {hasAccommodation && (
                   <span className="identityType">

@@ -1,3 +1,5 @@
+import HostCompletionBadge from "../components/HostCompletionBadge";
+import { fetchCompleteHostIds, isCurrentAdventure } from "../utils/hostCompletion";
 import "./HostDirectory.css";
 import OfferCatalog from "./OfferCatalog";
 import { Localized } from "../i18n";
@@ -178,7 +180,7 @@ function HostCard({ host }) {
     <Link to={path} className="directoryCover" aria-label={`Pogledaj profil ${name}`}>
       <img loading="lazy" decoding="async" src={hostCardCover(host)} alt="" />
       <span className="directoryCoverShade" />
-      <span className="directoryBadge"><Icon name={host.is_verified ? "shield" : "compass"} size={14}/>{host.is_verified ? "Verifikovan domaćin" : "MeetOutdoors domaćin"}</span>
+      <span className={host.is_verified ? "directoryBadge hostIdentityChecked" : "directoryBadge"}><Icon name={host.is_verified ? "shield" : "compass"} size={14}/>{host.is_verified ? "Verifikovan domaćin" : "MeetOutdoors domaćin"}</span>
       <span className="directoryCoverArrow"><Icon name="arrowRight" size={20}/></span>
     </Link>
     <div className="directoryBody">
@@ -186,6 +188,7 @@ function HostCard({ host }) {
         <Link to={path} className="directoryAvatar" aria-label={`Profil ${name}`}><img loading="lazy" decoding="async" src={hostCardAvatar(host)} alt="" /></Link>
         <div><h3><Link to={path}>{name}</Link></h3><span className="directoryLocation"><Icon name="mapPin" size={14}/>{location}</span></div>
       </div>
+      {host.profile_complete && <HostCompletionBadge/>}
       <p className="directoryBio">{host.bio || "Upoznaj domaćina i istraži njegov profil."}</p>
       <div className="directoryActivities">{activities.slice(0,3).map(a=><span key={a}>{a}</span>)}{activities.length>3&&<span>+{activities.length-3}</span>}</div>
       <div className="directoryOfferStats">{types.length ? types.map(type=><span key={type}><strong>{counts[type]}</strong> {offerLabel(type)}</span>):<span>Još nema aktivnih ponuda</span>}</div>
@@ -292,8 +295,7 @@ function HostDirectory() {
       if (eventsResult.error) throw eventsResult.error;
       if (accommodationsResult.error) throw accommodationsResult.error;
       if (offersResult.error) throw offersResult.error;
-      const today = Date.parse(new Date().toISOString().slice(0,10));
-      const events = (eventsResult.data || []).filter(event => !(event.end_date || event.start_date) || Date.parse(event.end_date || event.start_date) >= today);
+      const events = (eventsResult.data || []).filter(event => isCurrentAdventure(event));
       const accommodations = accommodationsResult.data || [];
       const offers = offersResult.data || [];
 
@@ -327,7 +329,10 @@ function HostDirectory() {
         };
       });
 
-      setHosts(enrichedHosts);
+      let completeHostIds = new Set();
+      try { completeHostIds = await fetchCompleteHostIds(supabase,enrichedHosts.map(host=>host.id)); }
+      catch (badgeError) { console.warn("Host completion badges:",badgeError); }
+      setHosts(enrichedHosts.map(host=>({...host,profile_complete:completeHostIds.has(host.id)})));
     } catch (err) {
       console.error("Greška pri učitavanju domaćina:", err);
 
