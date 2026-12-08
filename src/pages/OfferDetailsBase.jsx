@@ -1,3 +1,4 @@
+import PublicOfferGallery from "./PublicOfferGallery";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
@@ -19,7 +20,7 @@ function money(value, currency = "EUR") {
   return `Od ${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
     currency: currency || "EUR",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(number)}`;
 }
 
@@ -704,94 +705,8 @@ export default function OfferDetailsBase({ kind }) {
             ← Nazad na domaćina
           </Link>
 
-          <section className="offerHero">
-            <div className="offerHeroVisual">
-              <button
-                type="button"
-                className="offerHeroImage"
-                onClick={() => setLightboxOpen(true)}
-                aria-label="Otvori galeriju ponude"
-              >
-                <img
-                  src={galleryPhotos[activePhotoIndex]}
-                  alt={offer.title || meta.title}
-                />
-              </button>
-
-              <div className="offerHeroShade" />
-
-              <div className="offerHeroTop">
-                <span className="offerHeroBadge">{meta.eyebrow}</span>
-
-                {galleryPhotos.length > 1 && (
-                  <button
-                    type="button"
-                    className="offerHeroGalleryButton"
-                    onClick={() => setLightboxOpen(true)}
-                  >
-                    Sve fotografije · {galleryPhotos.length}
-                  </button>
-                )}
-              </div>
-
-              <div className="offerHeroCopy">
-                <div className="offerHeroLocation">
-                  {offer.location || "Lokacija po dogovoru"}
-                </div>
-                <h1>{offer.title}</h1>
-                <div className="offerHeroMeta">
-                  <span>{offer.category || meta.title}</span>
-                  <i />
-                  <strong>
-                    {offer.price_on_request
-                      ? "Cena na upit"
-                      : money(offer.price_from, offer.currency)}
-                  </strong>
-                </div>
-              </div>
-
-              {galleryPhotos.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    className="offerHeroArrow offerHeroArrowLeft"
-                    onClick={showPreviousPhoto}
-                    aria-label="Prethodna fotografija"
-                  >
-                    ‹
-                  </button>
-                  <button
-                    type="button"
-                    className="offerHeroArrow offerHeroArrowRight"
-                    onClick={showNextPhoto}
-                    aria-label="Sledeća fotografija"
-                  >
-                    ›
-                  </button>
-                </>
-              )}
-
-              <div className="offerHeroCounter">
-                {activePhotoIndex + 1} / {galleryPhotos.length}
-              </div>
-            </div>
-
-            {galleryPhotos.length > 1 && (
-              <div className="offerThumbRail">
-                {galleryPhotos.map((photo, index) => (
-                  <button
-                    type="button"
-                    key={`${photo}-${index}`}
-                    className={`offerThumb ${index === activePhotoIndex ? "isActive" : ""}`}
-                    onClick={() => setActivePhotoIndex(index)}
-                    aria-label={`Prikaži fotografiju ${index + 1}`}
-                  >
-                    <img src={photo} alt="" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+          <PublicOfferGallery photos={galleryPhotos} title={offer.title} category={offer.category || meta.eyebrow} location={offer.location} summary={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
+          {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
 
           <div className="offerGrid">
             <section className="mainCard">
@@ -1019,7 +934,7 @@ export default function OfferDetailsBase({ kind }) {
               )}
             </section>
 
-            <aside className="contactCard">
+            <aside className="contactCard" id="booking">
               <span>DOMAĆIN</span>
               <h3 className="contactTitle">Kontaktiraj domaćina</h3>
 

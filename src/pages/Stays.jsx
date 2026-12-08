@@ -96,7 +96,7 @@ function priceLabel(item) {
   return `${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
     currency: item.currency || "EUR",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(value)} / noć`;
 }
 
@@ -105,7 +105,7 @@ function StayCard({ item, onInquiry }) {
 
   return (
     <article className="stayDiscoveryCard">
-      <div className="stayDiscoveryMedia">
+      <Link className="stayDiscoveryMedia" to={`/accommodation/${item.id}`} aria-label={`Pogledaj ${item.title || "smeštaj"}`}>
         <img loading="lazy" decoding="async" src={item.cover_url || FALLBACK} alt={item.title || "Smeštaj"} />
         <div className="stayDiscoveryShade" />
 
@@ -114,16 +114,10 @@ function StayCard({ item, onInquiry }) {
           {item.type || "Smeštaj"}
         </span>
 
-        <div className="stayDiscoveryHero">
-          <span>
-            <Icon name="pin" size={13} />
-            {item.location || "Lokacija nije navedena"}
-          </span>
-          <h2>{item.title || "Smeštaj u prirodi"}</h2>
-        </div>
-      </div>
-
+      </Link>
       <div className="stayDiscoveryBody">
+        <span className="stayLocation"><Icon name="pin" size={14}/>{item.location || "Lokacija nije navedena"}</span>
+        <h2 className="stayTitle"><Link to={`/accommodation/${item.id}`}>{item.title || "Smeštaj u prirodi"}</Link></h2>
         <div className="stayDiscoveryMeta">
           <span>
             <Icon name="users" size={14} />
@@ -155,10 +149,10 @@ function StayCard({ item, onInquiry }) {
             <span />
           )}
 
-          <button type="button" onClick={() => onInquiry(item)}>
-            Pošalji upit
-            <Icon name="arrow" size={15} />
-          </button>
+        </div>
+        <div className="stayActionRow">
+          <button type="button" onClick={() => onInquiry(item)}>Pošalji upit</button>
+          <Link to={`/accommodation/${item.id}`}>Pogledaj smeštaj <Icon name="arrow" size={15}/></Link>
         </div>
       </div>
     </article>
@@ -562,8 +556,8 @@ export default function Stays() {
           </div>
 
           <div className="staysHeroStats">
-            <strong>{filtered.length}</strong>
-            <span>trenutno dostupnih</span>
+            <strong>{loading ? "…" : stays.length}</strong>
+            <span>ponuda u katalogu</span>
           </div>
         </section>
 
@@ -719,8 +713,9 @@ export default function Stays() {
         ) : filtered.length === 0 ? (
           <section className="staysState">
             <span className="staysStateIcon"><Icon name="home" size={26} /></span>
-            <h2>Nema smeštaja za ove filtere.</h2>
-            <p>Probaj drugu lokaciju, tip smeštaja ili broj gostiju.</p>
+            <h2>{stays.length ? "Nema smeštaja za ove filtere." : "Tvoje sledeće mesto u prirodi te čeka."}</h2>
+            <p>{stays.length ? "Probaj drugu lokaciju, tip smeštaja ili broj gostiju." : "Još nema objavljenog smeštaja. Opiši šta tražiš i objavi potražnju za domaćine."}</p>
+            {stays.length ? <button className="staysEmptyAction" onClick={clearFilters}>Obriši filtere</button> : <Link className="staysEmptyAction" to="/create-request">Kreiraj potražnju →</Link>}
           </section>
         ) : (
           <section className="staysGrid">

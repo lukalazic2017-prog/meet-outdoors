@@ -1,3 +1,4 @@
+import "./pages/PublicRedesign.css";
 import { lazy, Suspense, useState } from "react";
 import {
   BrowserRouter,

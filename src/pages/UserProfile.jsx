@@ -695,7 +695,7 @@ export default function UserProfile() {
               Outdoor Passport
             </span>
 
-            <h1>{displayName}</h1>
+            <span className="passportCoverTitle">Moja priča u prirodi.</span>
 
             <p>
               Svako mesto ima priču. Ovo je moja mapa uspomena.
@@ -740,7 +740,7 @@ export default function UserProfile() {
                   </span>
                 </div>
 
-                <h2>{displayName}</h2>
+                <h1>{displayName}</h1>
 
                 <p className="userPassportUsername">
                   @{profile.username}
@@ -771,6 +771,7 @@ export default function UserProfile() {
             )}
           </article>
 
+          <nav className="publicProfileNav" aria-label="Sadržaj profila"><a href="#passport-map">Mapa</a><a href="#passport-about">O meni</a><a href="#passport-gallery">Fotografije</a><a href="#passport-saved">Sačuvano</a><a href="#passport-visits">Posete</a></nav>
           <section className="userPassportStats">
             <article>
               <span className="statIcon green">
@@ -856,7 +857,7 @@ export default function UserProfile() {
 
 
           <div className="userPassportGrid">
-            <section className="userPassportPanel mapPanel">
+            <section className="userPassportPanel mapPanel" id="passport-map">
               <div className="panelHeader">
                 <div>
                   <span className="userPassportSectionLabel">
@@ -931,7 +932,7 @@ export default function UserProfile() {
               </div>
             </section>
 
-            <aside className="userPassportPanel aboutPanel">
+            <aside className="userPassportPanel aboutPanel" id="passport-about">
               <div className="panelHeader">
                 <div>
                   <span className="userPassportSectionLabel">
@@ -987,7 +988,7 @@ export default function UserProfile() {
 
 
 
-          <section className="userPassportPanel galleryPanel">
+          <section className="userPassportPanel galleryPanel" id="passport-gallery">
             <div className="panelHeader">
               <div>
                 <span className="userPassportSectionLabel">
@@ -1067,7 +1068,7 @@ export default function UserProfile() {
             )}
           </section>
 
-          <section className="userPassportPanel savedPanel">
+          <section className="userPassportPanel savedPanel" id="passport-saved">
             <div className="panelHeader">
               <div>
                 <span className="userPassportSectionLabel">
@@ -1139,7 +1140,7 @@ export default function UserProfile() {
             )}
           </section>
 
-          <section className="timelineSection">
+          <section className="timelineSection" id="passport-visits">
             <div className="timelineIntro">
               <span className="userPassportSectionLabel">
                 Poslednje posete

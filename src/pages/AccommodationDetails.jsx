@@ -1,3 +1,4 @@
+import PublicOfferGallery from "./PublicOfferGallery";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
@@ -17,7 +18,7 @@ function money(value, suffix = "", currency = "EUR") {
   return `${new Intl.NumberFormat("sr-Latn-RS", {
     style: "currency",
     currency: currency || "EUR",
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(number)}${suffix}`;
 }
 
@@ -465,100 +466,8 @@ export default function AccommodationDetails() {
             ← Nazad na domaćina
           </Link>
 
-          <section className="stayHero">
-            <div className="stayHeroVisual">
-              <button
-                type="button"
-                className="stayHeroImageButton"
-                onClick={() => setLightboxOpen(true)}
-                aria-label="Otvori galeriju smeštaja"
-              >
-                <img
-                  src={galleryPhotos[activePhotoIndex]}
-                  alt={accommodation.title || "Smeštaj"}
-                />
-              </button>
-
-              <div className="stayHeroShade" />
-
-              <div className="stayHeroTop">
-                <span className="stayHeroBadge">
-                  {accommodation.type || "Outdoor smeštaj"}
-                </span>
-
-                {galleryPhotos.length > 1 && (
-                  <button
-                    type="button"
-                    className="stayHeroAll"
-                    onClick={() => setLightboxOpen(true)}
-                  >
-                    Sve fotografije · {galleryPhotos.length}
-                  </button>
-                )}
-              </div>
-
-              <div className="stayHeroCopy">
-                <div className="stayHeroLocation">
-                  {accommodation.location || "Lokacija po dogovoru"}
-                </div>
-                <h1>{accommodation.title}</h1>
-                <div className="stayHeroMeta">
-                  <span>
-                    {Number(accommodation.max_guests || 0) > 0
-                      ? `Do ${accommodation.max_guests} gostiju`
-                      : "Kapacitet po dogovoru"}
-                  </span>
-                  <i />
-                  <strong>
-                    {accommodation.price_on_request
-                      ? "Cena na upit"
-                      : money(accommodation.price_per_night, " / noć", accommodation.currency)}
-                  </strong>
-                </div>
-              </div>
-
-              {galleryPhotos.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    className="stayHeroArrow stayHeroArrowLeft"
-                    onClick={showPreviousPhoto}
-                    aria-label="Prethodna fotografija"
-                  >
-                    ‹
-                  </button>
-                  <button
-                    type="button"
-                    className="stayHeroArrow stayHeroArrowRight"
-                    onClick={showNextPhoto}
-                    aria-label="Sledeća fotografija"
-                  >
-                    ›
-                  </button>
-                </>
-              )}
-
-              <div className="stayHeroCounter">
-                {activePhotoIndex + 1} / {galleryPhotos.length}
-              </div>
-            </div>
-
-            {galleryPhotos.length > 1 && (
-              <div className="stayThumbRail" aria-label="Fotografije smeštaja">
-                {galleryPhotos.map((photo, index) => (
-                  <button
-                    type="button"
-                    key={`${photo}-${index}`}
-                    className={`stayThumb ${index === activePhotoIndex ? "isActive" : ""}`}
-                    onClick={() => setActivePhotoIndex(index)}
-                    aria-label={`Prikaži fotografiju ${index + 1}`}
-                  >
-                    <img src={photo} alt="" />
-                  </button>
-                ))}
-              </div>
-            )}
-          </section>
+          <PublicOfferGallery photos={galleryPhotos} title={accommodation.title} category={accommodation.type || "Outdoor smeštaj"} location={accommodation.location} summary={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
+          {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
 
           <div className="detailsGrid">
             <section className="detailsContent">
@@ -701,8 +610,10 @@ export default function AccommodationDetails() {
               )}
             </section>
 
-            {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} />}
-            <ContactPanel profile={profile} />
+            <aside className="premiumBookingSide" id="booking">
+              {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} />}
+              <ContactPanel profile={profile} />
+            </aside>
           </div>
         </div>
       </main>
