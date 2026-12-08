@@ -1,3 +1,5 @@
+import SkiLessonFields, { SkiLessonSummary } from "../components/SkiLessonFields";
+import { isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
 import PublicOfferGallery from "./PublicOfferGallery";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
@@ -86,7 +88,8 @@ function VariantEditor({
     if (!open) return;
 
     setForm({
-      ...bookingSettings("variant", variant),
+      ...bookingSettings("variant", variant||{}),
+      ski_lesson: variant?.ski_lesson || offer?.ski_lesson || skiDefaults,
       title: variant?.title || "",
       description: variant?.description || "",
       price_from:
@@ -120,7 +123,7 @@ function VariantEditor({
     );
 
     setError("");
-  }, [open, variant]);
+  }, [open, variant, offer]);
 
   if (!open) return null;
 
@@ -199,7 +202,7 @@ function VariantEditor({
     setError("");
 
     try {
-      const settings=bookingSettingsPayload("variant", form);
+      const settings={...bookingSettingsPayload("variant", form),ski_lesson:isSki(offer)?skiLessonPayload(form.ski_lesson):null};
       const urls = [];
 
       for (let i = 0; i < photos.length; i += 1) {
@@ -409,6 +412,7 @@ function VariantEditor({
             Cena na upit
           </label>
 
+          {isSki(offer)&&<SkiLessonFields variant value={form.ski_lesson} onChange={value=>setForm(f=>({...f,ski_lesson:value}))}/>}
           <BookingSettingsFields kind="variant" form={form} setForm={setForm} />
           <div className="variantPhotoEditor">
             <div className="variantPhotoHead">
@@ -731,6 +735,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
               </div>
 
+              {isSki(offer)&&<SkiLessonSummary lesson={offer.ski_lesson}/>}
               {offer.description && (
                 <section className="description">
                   <span>O PONUDI</span>
@@ -839,6 +844,7 @@ export default function OfferDetailsBase({ kind }) {
                               <p>{variant.description}</p>
                             )}
 
+                            {isSki(offer)&&<SkiLessonSummary compact lesson={variant.ski_lesson||offer.ski_lesson}/>}
                             <div className="variantMeta">
                               <strong>
                                 {variant.price_on_request

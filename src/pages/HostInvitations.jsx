@@ -1,3 +1,5 @@
+import SkiLessonFields from "../components/SkiLessonFields";
+import { SKI_CATEGORY, isSki, skiLessonPayload } from "../utils/skiLessons";
 import React, { useEffect, useState, useCallback } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -7,7 +9,7 @@ import "./HostInvitations.css";
 const PURPOSES=[["adventures","Avanture"],["accommodation","Smeštaj"],["service","Usluge"],["rental","Iznajmljivanje"]];
 const ACTIVITIES=["Hiking","Camping","Rafting","Cycling","Running","Basketball","Tennis","Fishing","Quad","Paragliding","Skiing","Boat rides","Other"];
 const CATEGORIES={
-  service:["Vodič","Instruktor","Prevoz / transfer","Fotografija / video","Organizacija / team building","Servis / podrška","Ostalo"],
+  service:["Vodič","Instruktor",SKI_CATEGORY,"Prevoz / transfer","Fotografija / video","Organizacija / team building","Servis / podrška","Ostalo"],
   rental:["Bicikli / e-bike","Kajak / SUP","Čamac","Quad / ATV","Ski / snowboard oprema","Kamp oprema","Planinarska oprema","Penjačka / via ferrata oprema","Ostalo"],
   accommodation:["Vikendica","Apartman","Brvnara","Kuća","Soba","Kamp","Glamping","Planinarski dom","Etno domaćinstvo","Ostalo"],
 };
@@ -16,7 +18,7 @@ const newListing=()=>({key:crypto.randomUUID(),kind:"service",title:"",category:
 const labels={adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"};
 const normalize=(profile,listings)=>({
   profile: {...Object.fromEntries(Object.entries(profile).map(([k,v])=>[k,typeof v==="string"?v.trim()||null:v])),latitude:profile.latitude===""?null:Number(profile.latitude),longitude:profile.longitude===""?null:Number(profile.longitude)},
-  listings:listings.map(({key,...l})=>({...l,price:l.price===""?null:l.price,category:l.kind==="adventure"?l.category.toLowerCase():l.category})),
+  listings:listings.map(({key,...l})=>({...l,price:l.price===""?null:l.price,ski_lesson:isSki(l)?skiLessonPayload(l.ski_lesson):null,category:l.kind==="adventure"?l.category.toLowerCase():l.category})),
 });
 function InputField({label,value,onChange,...props}){
   return <label>{label}<input value={value??""} onChange={e=>onChange(e.target.value)} {...props}/></label>;
@@ -53,7 +55,7 @@ export default function HostInvitations(){
   useEffect(()=>{if(isAdmin){refresh();supabase.functions.invoke("host-invitations",{body:{action:"status"}}).then(({data,error})=>{setConfigured(!error&&data?.configured===true);setSenderRestricted(data?.senderRestricted===true);}).catch(()=>setConfigured(false));}},[isAdmin,refresh]);
   const change=(key,value)=>setProfile(p=>({...p,[key]:value}));
   const toggle=(key,value)=>setProfile(p=>({...p,[key]:p[key].includes(value)?p[key].filter(x=>x!==value):[...p[key],value]}));
-  const updateListing=(id,key,value)=>setListings(ls=>ls.map(l=>l.key===id?{...l,[key]:value,...(key==="kind"?{category:""}:{})}:l));
+  const updateListing=(id,key,value)=>setListings(ls=>ls.map(l=>l.key===id?{...l,[key]:value,...(key==="kind"?{category:""}:key==="category"&&value===SKI_CATEGORY?{pricing_unit:"per_hour"}:{})}:l));
   async function send(id){
     const {data,error}=await supabase.functions.invoke("host-invitations",{body:{action:"send",id}});
     if(error){let message;try{message=(await error.context?.json())?.error;}catch{}throw Error(message||"Slanje nije potvrđeno. Pozivnica ostaje sačuvana.");}
@@ -110,6 +112,7 @@ export default function HostInvitations(){
           <InputField label="Kapacitet *" type="number" required min="1" max="99999" value={l.capacity} onChange={v=>updateListing(l.key,"capacity",v)}/>
           {l.kind==="adventure"?<InputField label="Trajanje (minuti) *" type="number" required min="1" max="99999" value={l.duration_minutes} onChange={v=>updateListing(l.key,"duration_minutes",v)}/>:l.kind!=="accommodation"&&<label>Jedinica cene<select value={l.pricing_unit} onChange={e=>updateListing(l.key,"pricing_unit",e.target.value)}>{[["per_person","po osobi"],["per_hour","po satu"],["per_day","po danu"],["per_item","po komadu"],["fixed","fiksna"]].map(([v,n])=><option value={v} key={v}>{n}</option>)}</select></label>}
         </div>
+        {isSki(l)&&<SkiLessonFields value={l.ski_lesson} onChange={v=>updateListing(l.key,"ski_lesson",v)}/>}
         <label>Opis *<textarea required rows={3} maxLength={5000} value={l.description} onChange={e=>updateListing(l.key,"description",e.target.value)}/></label>
         <div className="hiGrid"><PhotoField label="Naslovna fotografija *" value={l.cover_url} onChange={v=>updateListing(l.key,"cover_url",v)}/><PhotoField label="Galerija" multiple value={l.gallery_urls} onChange={v=>updateListing(l.key,"gallery_urls",v)}/></div>
       </section>)}

@@ -35,6 +35,7 @@ const MAP_FILTERS = [
 const SERVICE_CATEGORIES = [
   "Vodič",
   "Instruktor",
+  "Ski časovi",
   "Prevoz / transfer",
   "Fotografija / video",
   "Organizacija / team building",

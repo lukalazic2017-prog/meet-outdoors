@@ -1,0 +1,15 @@
+.ski-editor,.ski-summary{border:1px solid #c4dce9;border-radius:18px;padding:18px;background:linear-gradient(140deg,#f0f8ff,#fff);color:#163d52;margin:15px 0;min-width:0}
+.ski-editor legend{font-size:16px;font-weight:800;padding:0 8px;color:#174a68;display:flex;align-items:center;gap:6px}
+.ski-editor p,.ski-editor small{font-size:13px;line-height:1.5;color:#486779;margin:7px 0 12px}
+.ski-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.ski-grid label{display:grid;gap:5px;font-size:13px;font-weight:650;min-width:0}
+.ski-grid input,.ski-grid select{width:100%;min-width:0;background:white;color:#163d52;border:1px solid #bdcfda;border-radius:10px;padding:10px;font:inherit;box-sizing:border-box}
+.ski-days,.ski-tags{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}
+.ski-days button,.ski-tags span{border:1px solid #c4dce9;border-radius:9px;background:#fff;color:#174a68;padding:8px 11px;font-size:13px;font-weight:650}
+.ski-days button.selected{background:#174a68;color:white;border-color:#174a68}
+.ski-summary header{display:flex;gap:13px;align-items:center;margin-bottom:15px}.ski-summary h2{margin:2px 0;font-size:20px}.ski-summary header small{color:#48768c;font-size:10px;letter-spacing:.13em;font-weight:800}
+.ski-summary p{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0;font-size:13px;color:#365769}.ski-summary.compact{padding:12px;margin:12px 0}.ski-summary p svg{flex-shrink:0}
+@media(max-width:480px){.ski-grid{grid-template-columns:1fr}.ski-editor,.ski-summary{padding:13px}}
+
+.ski-catalog-banner{display:flex;align-items:center;flex-wrap:wrap;gap:17px;margin:20px 0;padding:20px;border:1px solid #c4dce9;border-radius:22px;background:linear-gradient(125deg,#e9f5ff,#fff);color:#173e54}.ski-catalog-icon{width:54px;height:54px;display:grid;place-items:center;background:#d4eafa;color:#174a68;border-radius:17px}.ski-catalog-banner>div:nth-child(2){flex:1;min-width:200px}.ski-catalog-banner small{font-weight:800;font-size:11px;letter-spacing:.14em;color:#48768c}.ski-catalog-banner h2{font-size:22px;margin:3px 0}.ski-catalog-banner p{font-size:14px;color:#486779;margin:3px 0}.ski-catalog-actions{display:flex;flex-wrap:wrap;gap:8px}.ski-catalog-actions button,.ski-catalog-actions a{font:inherit;font-size:13px;font-weight:750;padding:11px 14px;border:1px solid #174a68;border-radius:12px;color:#174a68;background:#fff;text-decoration:none;cursor:pointer}.ski-catalog-actions a{background:#174a68;color:#fff}
+@media(max-width:540px){.ski-catalog-banner{padding:15px;gap:10px}.ski-catalog-actions{width:100%}.ski-catalog-actions>*{flex:1;text-align:center}}

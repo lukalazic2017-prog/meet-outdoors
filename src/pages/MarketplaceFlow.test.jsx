@@ -64,3 +64,24 @@ test("notification inbox filters Marketplace and links service and rental demand
  expect(screen.queryByRole("heading",{name:"Potreban kajak"})).not.toBeInTheDocument();
  expect(screen.getByRole("heading",{name:"Potreban vodič"})).toBeInTheDocument();
 });
+
+test("ski school requests can publish accommodation independently in one atomic call",async()=>{
+ supabase.rpc.mockResolvedValue({data:{success:true,intent_id:"ski",stay_intent_id:"stay",hosts_notified:1},error:null});
+ render(<MemoryRouter future={future}><Routes><Route path="/" element={<CreateRequest/>}/><Route path="/my-requests" element={<h1>Moje potražnje</h1>}/></Routes></MemoryRouter>);
+ fireEvent.click(screen.getByRole("button",{name:/^Ski časovi/}));
+ fireEvent.change(screen.getByLabelText("Za koga"),{target:{value:"children"}});
+ fireEvent.change(screen.getByLabelText("Nivo znanja"),{target:{value:"beginner"}});
+ fireEvent.change(screen.getByLabelText("Broj časova (opciono)"),{target:{value:"5"}});
+ fireEvent.click(screen.getByLabelText("Potreban mi je i smeštaj"));
+ fireEvent.change(screen.getByLabelText("Gde želiš da ideš?"),{target:{value:"Divčibare"}});
+ fireEvent.click(screen.getByRole("button",{name:"Nastavi"}));
+ fireEvent.change(screen.getByLabelText("Broj polaznika ski časova"),{target:{value:"2"}});
+ fireEvent.change(screen.getByLabelText("Broj gostiju"),{target:{value:"4"}});
+ fireEvent.change(screen.getByLabelText("Budžet po osobi"),{target:{value:"1000"}});
+ fireEvent.change(screen.getByLabelText("Budžet smeštaja po osobi (RSD)"),{target:{value:"3000"}});
+ fireEvent.click(screen.getByRole("button",{name:"Nastavi"}));
+ fireEvent.click(screen.getByRole("button",{name:"Objavi 2 potražnje"}));
+ await screen.findByRole("heading",{name:"Moje potražnje"});
+ expect(supabase.rpc).toHaveBeenCalledTimes(1);
+ expect(supabase.rpc).toHaveBeenCalledWith("create_ski_trip_demands",expect.objectContaining({p_activity:"Časovi skijanja · Deca · Početnici · 5 časova",p_people_count:2,p_stay_people:4,p_budget_per_person:1000,p_stay_budget:3000,p_location_text:"Divčibare"}));
+});

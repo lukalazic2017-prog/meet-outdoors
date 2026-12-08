@@ -1,3 +1,5 @@
+import SkiLessonFields from "../components/SkiLessonFields";
+import { SKI_CATEGORY, isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
 import HostCompletionBadge from "../components/HostCompletionBadge";
 import { fetchCompleteHostIds } from "../utils/hostCompletion";
 import "./HostCreation.css";
@@ -637,6 +639,7 @@ function SingleAdventureFeature({
 const SERVICE_CATEGORIES = [
   "Vodič",
   "Instruktor",
+  SKI_CATEGORY,
   "Prevoz / transfer",
   "Fotografija / video",
   "Organizacija / team building",
@@ -911,6 +914,7 @@ function OfferModal({
                   setForm((current) => ({
                     ...current,
                     category: event.target.value,
+                    ...(event.target.value===SKI_CATEGORY?{pricing_unit:"per_hour",capacity_mode:"shared",booking_capacity:"1",min_booking_minutes:"60",max_booking_minutes:"60"}:{}),
                   }))
                 }
                 required
@@ -1013,6 +1017,7 @@ function OfferModal({
           </div>
 
           </section>
+          {isSki(form)&&<SkiLessonFields value={form.ski_lesson} onChange={value=>setForm(f=>({...f,ski_lesson:value}))}/>}
           <BookingSettingsFields kind="offer" form={form} setForm={setForm} />
           <div className="stayGalleryEditor offerGalleryEditor">
             <div className="stayGalleryEditorHead">
@@ -1803,6 +1808,7 @@ export default function HostProfile() {
 
   const emptyOfferForm = {
     ...bookingSettings("offer"),
+    ski_lesson: skiDefaults,
     title: "",
     offer_type: "service",
     category: "",
@@ -2214,6 +2220,7 @@ export default function HostProfile() {
     setOfferModalMode("edit");
     setOfferForm({
       ...bookingSettings("offer", item),
+      ski_lesson: item.ski_lesson || skiDefaults,
       title: item.title || "",
       offer_type: inferOfferType(item),
       category: item.category || "",
@@ -2388,7 +2395,7 @@ export default function HostProfile() {
 
     let bookingPayload;
     try {
-      bookingPayload = {...listingPricePayload("offer", offerForm), ...bookingSettingsPayload("offer", offerForm)};
+      bookingPayload = {...listingPricePayload("offer", offerForm), ...bookingSettingsPayload("offer", offerForm), ski_lesson: isSki(offerForm)?skiLessonPayload(offerForm.ski_lesson):null};
       if (!offerPhotoItems.length) throw Error("Dodaj bar jednu fotografiju.");
     } catch (err) { setOfferError(err.message); return; }
 
