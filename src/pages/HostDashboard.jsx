@@ -1,3 +1,5 @@
+import HostCompletionBadge from "../components/HostCompletionBadge";
+import { completionProgress } from "../utils/hostCompletion";
 import {HostCommissionHistory} from "../components/FinanceOverview";
 import {financeDate,effectiveInvoiceStatus} from "../utils/financeDates";
 import { HostBillingSetup } from "../components/BillingPanel";
@@ -652,6 +654,7 @@ export default function HostDashboard() {
   const [marketOffers, setMarketOffers] = useState([]);
   const [unreadCount, setUnreadCount] = useState(null);
   const [marketWarning, setMarketWarning] = useState("");
+  const [hostCompletion,setHostCompletion]=useState(null);
 
   const [dashboardLoading, setDashboardLoading] = useState(true);
 
@@ -799,7 +802,7 @@ export default function HostDashboard() {
 
         // Marketplace podaci su nezavisni od postojećeg kataloga.
         // Greška ili RLS ograničenje ne smeju da obore ceo dashboard.
-        const [marketResult, notificationsResult] = await Promise.allSettled([
+        const [marketResult, notificationsResult, completionResult] = await Promise.allSettled([
           supabase.from("adventure_intent_responses")
             .select("id,intent_id,status,proposed_price,currency,created_at")
             .eq("host_id", profile.id)
@@ -809,7 +812,9 @@ export default function HostDashboard() {
             .select("id", { count: "exact", head: true })
             .eq("user_id", profile.id)
             .eq("is_read", false),
+          supabase.rpc("get_my_host_completion"),
         ]);
+        setHostCompletion({hostId:profile.id,result:completionResult.status==="fulfilled"&&!completionResult.value.error?completionProgress(completionResult.value.data):null});
         if (marketResult.status === "fulfilled" && !marketResult.value.error) {
           setMarketOffers(marketResult.value.data || []);
         } else {
@@ -959,73 +964,9 @@ export default function HostDashboard() {
 
 
 
-  const profileChecklist = [
-
-    {
-
-      label: "Profilna fotografija",
-
-      done: Boolean(profile?.avatar_url),
-
-    },
-
-    {
-
-      label: "Cover fotografija",
-
-      done: Boolean(profile?.cover_url),
-
-    },
-
-    {
-
-      label: "Opis hosta",
-
-      done: Boolean(String(profile?.bio || "").trim()),
-
-    },
-
-    {
-
-      label: "Javna lokacija na mapi",
-
-      done: hasPublicLocation,
-
-    },
-
-    {
-
-      label: "Kontakt telefon",
-
-      done: Boolean(String(profile?.phone || "").trim()),
-
-    },
-
-    {
-
-      label: "Najmanje jedna aktivna ponuda",
-
-      done: totalActive > 0,
-
-    },
-
-  ];
-
-
-
-  const completedProfileSteps =
-
-    profileChecklist.filter((item) => item.done).length;
-
-
-
-  const profilePercent = Math.round(
-
-    (completedProfileSteps / profileChecklist.length) * 100
-
-  );
-
-
+  const completion=hostCompletion?.hostId===profile?.id ? hostCompletion.result : null;
+  const profileChecklist=completion?.checklist || [];
+  const profilePercent=completion?.percent;
 
   if (loading || dashboardLoading) {
 
@@ -1181,7 +1122,7 @@ export default function HostDashboard() {
 
                 <span>Spremnost profila</span>
 
-                <strong>{profilePercent}%</strong>
+                <strong>{completion ? profilePercent+"%" : "—"}</strong>
 
               </div>
 
@@ -1193,7 +1134,7 @@ export default function HostDashboard() {
 
                   style={{
 
-                    width: `${profilePercent}%`,
+                    width: `${profilePercent ?? 0}%`,
 
                   }}
 
@@ -1205,6 +1146,7 @@ export default function HostDashboard() {
 
 
 
+            {completion?.complete ? <><HostCompletionBadge/><p className="hdCompletionStatus">Oznaka je vidljiva posetiocima tvog profila. Ne predstavlja proveru identiteta.</p></> : <p className="hdCompletionStatus">{completion ? `Još ${completion.checklist.length-completion.done} koraka do oznake „Kompletan profil“.` : "Provera kompletnosti trenutno nije dostupna."}</p>}
             <div className="hdHeroCardActions">
 
               <Link to="/edit-profile">
@@ -1889,7 +1831,9 @@ export default function HostDashboard() {
 
 
 
-              <div className="hdChecklist">
+              <div className="hdChecklist hdCompletionChecklist">
+                {completion?.complete && <HostCompletionBadge/>}
+                {!completion && <p className="hdCompletionOwnerHint" role="status">Provera trenutno nije dostupna. Osveži stranicu.</p>}
 
                 {profileChecklist.map((item) => (
 
@@ -1913,7 +1857,7 @@ export default function HostDashboard() {
 
                     </span>
 
-                    <strong>{item.label}</strong>
+                    <strong><Localized text={item.label}/></strong>
 
                   </div>
 

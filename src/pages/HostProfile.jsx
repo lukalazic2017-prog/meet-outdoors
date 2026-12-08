@@ -1,3 +1,7 @@
+import HostCompletionBadge from "../components/HostCompletionBadge";
+import { fetchCompleteHostIds } from "../utils/hostCompletion";
+import "./HostCreation.css";
+import { listingPricePayload } from "../utils/hostCreation";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import React, {
@@ -805,6 +809,20 @@ function OfferCard({
   );
 }
 
+function CreationSectionHeading({number,title,description}) {
+  return <header className="creationSectionHeading"><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div></header>;
+}
+function CreationOfferPreview({kind,form,photos,coverIndex}) {
+  const stay = kind === "stay";
+  const category = stay ? form.type : form.category;
+  const label = stay ? "Smeštaj" : form.offer_type === "rental" ? "Iznajmljivanje" : form.offer_type === "adventure" ? "Avantura" : "Usluga";
+  const raw = stay ? form.price_per_night : form.price_from;
+  const unit = stay ? "/ noć" : ({per_person:"/ osobi",per_hour:"/ satu",per_day:"/ danu (24h)",per_item:"/ komadu",fixed:""})[form.pricing_unit] || "";
+  const amount = form.price_on_request ? "Cena na upit" : raw === "" || raw == null ? "Cena nije uneta" : Number(raw).toLocaleString("sr-Latn-RS") + " " + (form.currency || "EUR") + " " + unit;
+  const cover = photos[coverIndex]?.url;
+  return <aside className="creationOfferPreview" aria-label="Pregled ponude"><div className="creationOfferPreviewImage">{cover ? <img src={cover} alt="Naslovna fotografija ponude"/> : <Icon name="camera" size={42}/>}<span>{label}</span></div><div className="creationOfferPreviewBody"><small>Pregled ponude · {category || "Kategorija"}</small><h3>{form.title.trim() || "Naziv tvoje ponude"}</h3><div className="previewLocation"><Icon name="mapPin" size={15}/>{form.location.trim() || "Lokacija nije dodata"}</div><p>{form.description.trim() || "Ovde će biti opis tvoje ponude."}</p>{stay && form.max_guests && <p>Do {form.max_guests} gostiju</p>}<strong>{amount}</strong><p>Pregled se ažurira dok popunjavaš formular.</p></div></aside>;
+}
+
 function OfferModal({
   open,
   mode = "create",
@@ -823,9 +841,9 @@ function OfferModal({
   if (!open) return null;
 
   return (
-    <div className="offerModalBackdrop" role="presentation" onMouseDown={onClose}>
+    <div className="offerModalBackdrop" role="presentation" onMouseDown={saving ? undefined : onClose}>
       <div
-        className="offerModal"
+        className="offerModal creationEditor"
         role="dialog"
         aria-modal="true"
         aria-label={mode === "edit" ? "Izmeni ponudu" : "Dodaj ponudu"}
@@ -840,12 +858,14 @@ function OfferModal({
             </p>
           </div>
 
-          <button type="button" onClick={onClose} aria-label="Zatvori">
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Zatvori">
             ×
           </button>
         </div>
 
-        <form className="offerForm" onSubmit={onSubmit}>
+        <div className="creationEditorLayout"><form className="offerForm creationModalForm" onSubmit={onSubmit}>
+          <section className="creationSection">
+            <CreationSectionHeading number="01" title="Predstavi ponudu" description="Naziv, kategorija i lokacija pomažu gostima da te pronađu."/>
           <label className="offerField">
             <span>Naziv ponude *</span>
             <input
@@ -950,6 +970,9 @@ function OfferModal({
             <small>{form.description.length}/700</small>
           </label>
 
+          </section>
+          <section className="creationSection">
+            <CreationSectionHeading number="02" title="Cena i kapacitet" description="Unesi početnu cenu ili izaberi cenu na upit. Način obračuna je u podešavanjima rezervacije."/>
           <div className="offerFormGrid priceGrid">
             <label className="offerField">
               <span>Cena od</span>
@@ -959,6 +982,7 @@ function OfferModal({
                 step="0.01"
                 value={form.price_from}
                 disabled={form.price_on_request}
+                required={!form.price_on_request}
                 onChange={(event) =>
                   setForm((current) => ({
                     ...current,
@@ -988,6 +1012,7 @@ function OfferModal({
             </label>
           </div>
 
+          </section>
           <BookingSettingsFields kind="offer" form={form} setForm={setForm} />
           <div className="stayGalleryEditor offerGalleryEditor">
             <div className="stayGalleryEditorHead">
@@ -1083,10 +1108,10 @@ function OfferModal({
             )}
           </div>
 
-          {error && <div className="offerFormError">{error}</div>}
+          {error && <div className="offerFormError" role="alert">{error}</div>}
 
           <div className="offerModalActions">
-            <button type="button" className="secondary" onClick={onClose}>
+            <button type="button" className="secondary" onClick={onClose} disabled={saving}>
               <Localized text="Odustani" />
             </button>
             <button type="submit" className="primary" disabled={saving}>
@@ -1097,7 +1122,7 @@ function OfferModal({
                   : "Objavi ponudu"}
             </button>
           </div>
-        </form>
+        </form><CreationOfferPreview kind="offer" form={form} photos={photoItems} coverIndex={coverIndex}/></div>
       </div>
     </div>
   );
@@ -1463,9 +1488,9 @@ function AccommodationModal({
   if (!open) return null;
 
   return (
-    <div className="offerModalBackdrop" role="presentation" onMouseDown={onClose}>
+    <div className="offerModalBackdrop" role="presentation" onMouseDown={saving ? undefined : onClose}>
       <div
-        className="offerModal stayModal"
+        className="offerModal stayModal creationEditor"
         role="dialog"
         aria-modal="true"
         aria-label={mode === "edit" ? "Izmeni smeštaj" : "Dodaj smeštaj"}
@@ -1477,10 +1502,12 @@ function AccommodationModal({
             <h2>{mode === "edit" ? "Izmeni smeštaj" : "Dodaj smeštaj"}</h2>
             <p>Kratko, jasno i dovoljno da gost odmah zna šta nudite.</p>
           </div>
-          <button type="button" onClick={onClose} aria-label="Zatvori">×</button>
+          <button type="button" onClick={onClose} disabled={saving} aria-label="Zatvori">×</button>
         </div>
 
-        <form className="offerForm" onSubmit={onSubmit}>
+        <div className="creationEditorLayout"><form className="offerForm creationModalForm" onSubmit={onSubmit}>
+          <section className="creationSection">
+            <CreationSectionHeading number="01" title="Predstavi ponudu" description="Naziv, kategorija i lokacija pomažu gostima da te pronađu."/>
           <label className="offerField">
             <span>Naziv smeštaja *</span>
             <input
@@ -1540,13 +1567,18 @@ function AccommodationModal({
             <small>{form.description.length}/700</small>
           </label>
 
+          </section>
+          <section className="creationSection">
+            <CreationSectionHeading number="02" title="Cena i kapacitet" description="Unesi početnu cenu ili izaberi cenu na upit. Način obračuna je u podešavanjima rezervacije."/>
           <div className="offerFormGrid stayNumbersGrid">
             <label className="offerField">
-              <span>Maks. gostiju</span>
+              <span>Maksimalan broj gostiju</span>
               <input
                 type="number"
                 min="1"
                 max="100"
+                step="1"
+                required={!form.price_on_request}
                 value={form.max_guests}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, max_guests: event.target.value }))
@@ -1563,6 +1595,7 @@ function AccommodationModal({
                 step="0.01"
                 value={form.price_per_night}
                 disabled={form.price_on_request}
+                required={!form.price_on_request}
                 onChange={(event) =>
                   setForm((current) => ({ ...current, price_per_night: event.target.value }))
                 }
@@ -1589,6 +1622,7 @@ function AccommodationModal({
             </span>
           </label>
 
+          </section>
           <BookingSettingsFields kind="stay" form={form} setForm={setForm} />
           <div className="stayGalleryEditor">
             <div className="stayGalleryEditorHead">
@@ -1659,15 +1693,15 @@ function AccommodationModal({
             )}
           </div>
 
-          {error && <div className="offerFormError">{error}</div>}
+          {error && <div className="offerFormError" role="alert">{error}</div>}
 
           <div className="offerModalActions">
-            <button type="button" className="secondary" onClick={onClose}><Localized text="Odustani" /></button>
+            <button type="button" className="secondary" onClick={onClose} disabled={saving}><Localized text="Odustani" /></button>
             <button type="submit" className="primary" disabled={saving}>
               {saving ? "Čuvanje..." : mode === "edit" ? "Sačuvaj izmene" : "Objavi smeštaj"}
             </button>
           </div>
-        </form>
+        </form><CreationOfferPreview kind="stay" form={form} photos={photoItems} coverIndex={coverIndex}/></div>
       </div>
     </div>
   );
@@ -1754,6 +1788,7 @@ export default function HostProfile() {
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState(null);
+  const [completedHostId,setCompletedHostId]=useState(null);
   const [currentUserId, setCurrentUserId] =
     useState(null);
 
@@ -2066,6 +2101,17 @@ export default function HostProfile() {
   useEffect(() => {
     loadProfile();
   }, [loadProfile]);
+  const completionHostId=profile?.id;
+  useEffect(()=>{
+    let active=true;
+    setCompletedHostId(null);
+    if (!completionHostId) return ()=>{active=false;};
+    fetchCompleteHostIds(supabase,[completionHostId])
+      .then(ids=>{if(active) setCompletedHostId(ids.has(completionHostId)?completionHostId:null);})
+      .catch(err=>{if(active) console.warn("Host completion badge:",err);});
+    return ()=>{active=false;};
+  },[completionHostId,events,offers,accommodations]);
+
 
   useEffect(() => {
     const channel = supabase
@@ -2317,6 +2363,7 @@ export default function HostProfile() {
 
   const submitOffer = async (event) => {
     event.preventDefault();
+    if (offerSaving) return;
 
     if (!profile?.id || currentUserId !== profile.id) {
       setOfferError("Samo vlasnik profila može da upravlja ponudama.");
@@ -2329,16 +2376,21 @@ export default function HostProfile() {
     const description = offerForm.description.trim();
     const location = offerForm.location.trim();
 
-    if (!offerForm.price_on_request && (offerForm.price_from === "" || !Number.isFinite(Number(offerForm.price_from)) || Number(offerForm.price_from)<0)) { setOfferError("Unesi cenu ili označi cenu na upit."); return; }
     if (!title || !offerType || !category || !description || !location) {
       setOfferError("Popuni tip ponude, naziv, kategoriju, lokaciju i opis.");
       return;
     }
 
-    if (!["service", "rental", "adventure"].includes(offerType)) {
+    if (!["service", "rental"].includes(offerType) && !(offerType === "adventure" && offerModalMode === "edit" && editingOffer?.offer_type === "adventure")) {
       setOfferError("Izaberi ispravan tip ponude.");
       return;
     }
+
+    let bookingPayload;
+    try {
+      bookingPayload = {...listingPricePayload("offer", offerForm), ...bookingSettingsPayload("offer", offerForm)};
+      if (!offerPhotoItems.length) throw Error("Dodaj bar jednu fotografiju.");
+    } catch (err) { setOfferError(err.message); return; }
 
     setOfferSaving(true);
     setOfferError("");
@@ -2385,13 +2437,7 @@ export default function HostProfile() {
         category,
         description,
         location,
-        price_from: offerForm.price_on_request
-          ? null
-          : offerForm.price_from
-            ? Number(offerForm.price_from)
-            : null,
-        price_on_request: Boolean(offerForm.price_on_request),
-        ...bookingSettingsPayload("offer", offerForm),
+        ...bookingPayload,
         cover_url: coverUrl,
         gallery_urls: galleryUrls,
         updated_at: new Date().toISOString(),
@@ -2658,6 +2704,7 @@ export default function HostProfile() {
 
   const submitStay = async (event) => {
     event.preventDefault();
+    if (staySaving) return;
 
     if (!profile?.id || currentUserId !== profile.id) {
       setStayError("Samo vlasnik profila može da upravlja smeštajem.");
@@ -2669,11 +2716,16 @@ export default function HostProfile() {
     const location = stayForm.location.trim();
     const description = stayForm.description.trim();
 
-    if (!stayForm.price_on_request && (stayForm.price_per_night === "" || !Number.isFinite(Number(stayForm.price_per_night)) || Number(stayForm.price_per_night)<0 || Number(stayForm.max_guests)<1)) { setStayError("Unesi cenu i kapacitet gostiju ili označi cenu na upit."); return; }
     if (!title || !type || !location || !description) {
       setStayError("Popuni naziv, tip, lokaciju i opis.");
       return;
     }
+
+    let bookingPayload;
+    try {
+      bookingPayload = {...listingPricePayload("stay", stayForm), ...bookingSettingsPayload("stay", stayForm)};
+      if (!stayPhotoItems.length) throw Error("Dodaj bar jednu fotografiju.");
+    } catch (err) { setStayError(err.message); return; }
 
     setStaySaving(true);
     setStayError("");
@@ -2721,14 +2773,7 @@ export default function HostProfile() {
         type,
         location,
         description,
-        max_guests: stayForm.max_guests ? Number(stayForm.max_guests) : null,
-        price_per_night: stayForm.price_on_request
-          ? null
-          : stayForm.price_per_night
-            ? Number(stayForm.price_per_night)
-            : null,
-        price_on_request: Boolean(stayForm.price_on_request),
-        ...bookingSettingsPayload("stay", stayForm),
+        ...bookingPayload,
         cover_url: coverUrl,
         gallery_urls: galleryUrls,
         updated_at: new Date().toISOString(),
@@ -3132,12 +3177,13 @@ export default function HostProfile() {
 
             <div className="identityCopy">
               <div className="identityEyebrow">
-                <span className="identityVerified">
+                <span className={profile.is_verified ? "identityVerified hostIdentityChecked" : "identityVerified"}>
                   <Icon name={profile.is_verified ? "verified" : "shield"} size={13} />
                   {profile.is_verified
                     ? "Verifikovani MeetOutdoors domaćin"
                     : "MeetOutdoors domaćin"}
                 </span>
+                {completedHostId === profile.id && <HostCompletionBadge/>}
 
                 {hasAccommodation && (
                   <span className="identityType">

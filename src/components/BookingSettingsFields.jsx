@@ -1,3 +1,4 @@
+import "../pages/HostCreation.css";
 import React from "react";
 import { Localized } from "../i18n";
 
@@ -18,6 +19,7 @@ export function bookingSettingsPayload(kind, form) {
     if(!value && fallback!=="")throw Error(label+": obavezno polje.");
     if(type==="int" && value && (!Number.isSafeInteger(Number(value))||Number(value)<min||Number(value)>2147483647))throw Error(label+": neispravna vrednost.");
     if(options[type] && value && !options[type].some(([v])=>v===value))throw Error(label+": neispravna vrednost.");
+    if(type==="time" && value && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value))throw Error(label+": neispravno vreme.");
     if(key==="booking_timezone"){try{new Intl.DateTimeFormat("sr",{timeZone:value});}catch{throw Error("Unesite validnu IANA vremensku zonu, npr. Europe/Belgrade.");}}
     return [key,value===""?null:type==="int"?Number(value):value];
   }));
@@ -28,11 +30,11 @@ export function bookingSettingsPayload(kind, form) {
 }
 export default function BookingSettingsFields({kind,form,setForm}){
   const values=bookingSettings(kind,form);
-  return <fieldset style={{border:"1px solid #ceddd4",borderRadius:12,padding:14,display:"grid",gap:12,minWidth:0}}>
-    <legend style={{fontWeight:700}}><Localized text="Podešavanja rezervacije" /></legend>
-    <p style={{margin:0,fontSize:13}}><Localized text="Ova podešavanja određuju dostupnost i obračun cene. Ponuda sa cenom na upit nije dostupna za direktnu rezervaciju." /></p>
-    <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:12}}>
-      {definitions[kind].map(([key,label,type,fallback,min])=><label key={key} style={{display:"grid",gap:5,fontSize:13}}>
+  return <fieldset className="creationBookingSettings">
+    <legend><Localized text="Podešavanja rezervacije" /></legend>
+    <p><Localized text="Ova podešavanja određuju dostupnost i obračun cene. Ponuda sa cenom na upit nije dostupna za direktnu rezervaciju." /></p>
+    <div className="creationBookingGrid">
+      {definitions[kind].map(([key,label,type,fallback,min])=><label key={key}>
         <Localized text={label}/>
         {options[type]?<select value={values[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))} required={fallback!==""}>{fallback===""&&<option value=""><Localized text="Nasledi"/></option>}{options[type].map(([v,name])=><option key={v} value={v}><Localized text={name}/></option>)}</select>:<input value={values[key]} type={type==="int"?"number":type} min={min} step={type==="int"?1:undefined} required={fallback!==""} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>}
       </label>)}
