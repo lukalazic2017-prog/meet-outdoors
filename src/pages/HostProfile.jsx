@@ -1932,7 +1932,7 @@ export default function HostProfile() {
             status
           `)
           .eq("host_id", hostData.id)
-          .eq("status", "approved"),
+          .eq("status", "accepted"),
       ]);
 
       const cleanEvents =
