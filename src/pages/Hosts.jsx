@@ -1,3 +1,4 @@
+import OfferCatalog from "./OfferCatalog";
 import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
@@ -282,6 +283,12 @@ function HostCard({ host }) {
 }
 
 export default function Hosts() {
+  const { search } = useLocation();
+  const kind = new URLSearchParams(search).get("offer");
+  return kind === "rental" || kind === "service" ? <OfferCatalog key={kind} kind={kind} /> : <HostDirectory />;
+}
+
+function HostDirectory() {
   const location = useLocation();
   const destination = new URLSearchParams(location.search).get("destination");
   const [hosts, setHosts] = useState([]);

@@ -1,0 +1,213 @@
+/* Shared MeetOutdoors editorial design. Every override is scoped to public
+   discovery/profile pages; booking forms and dashboard actions remain intact. */
+body main:is(.staysPage,.hostsPage,.detailsPage,.offerDetailsPage,.hostProfilePage,.userPassportPage,.publicCatalog,.mo-marketplace,.demandPage,.requestPage,.cr-page,.mrPage) {
+  --pub-ink:#173d37;--pub-muted:#5d716b;--pub-line:#dce6e0;--pub-bg:#f8faf8;--pub-accent:#c6dda7;
+  color:var(--pub-ink)!important;background:var(--pub-bg)!important;font-family:Manrope,Arial,sans-serif!important;
+  box-sizing:border-box;min-width:0;
+}
+body main:is(.staysPage,.hostsPage,.detailsPage,.offerDetailsPage,.hostProfilePage,.userPassportPage,.publicCatalog,.mo-marketplace,.demandPage,.requestPage,.cr-page,.mrPage) :is(a,button,input,select,textarea):focus-visible{outline:3px solid #188982!important;outline-offset:3px}
+body main:is(.staysPage,.hostsPage,.detailsPage,.offerDetailsPage,.publicCatalog,.mo-marketplace){padding:100px clamp(16px,4vw,54px) 70px!important;min-height:100vh}
+body main:is(.staysPage,.hostsPage,.detailsPage,.offerDetailsPage,.publicCatalog,.mo-marketplace) :is(.staysHero,.staysQuickFilters,.staysFilterShell,.staysGrid,.staysState,.hostsHero,.hostsContent,.hostsFilters,.hostsGrid,.hostsSectionHeader,.detailsShell,.offerDetailsShell,.mo-shell,.publicCatalogHero,.publicCatalogNav,.publicCatalogFilters,.publicCatalogResults,.publicCatalogGrid,.publicCatalogEmpty,.publicCatalogMore){width:min(1250px,100%)!important;margin-inline:auto!important;box-sizing:border-box}
+body main :is(.publicKicker,.publicCatalogLocation){font-size:12px;font-weight:800;letter-spacing:.09em;color:#326e5e;text-transform:uppercase}
+body main:is(.staysPage,.hostsPage) :is(.staysHero,.hostsHero){height:auto!important;min-height:250px!important;max-height:none!important;border-radius:26px!important;padding:32px 38px!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:22px!important;overflow:hidden}
+body main:is(.staysPage,.hostsPage) :is(.staysHeroCopy,.hostsHeroContent){max-width:680px!important}
+body main:is(.staysPage,.hostsPage) :is(.staysHeroCopy,.hostsHeroContent) h1{font-family:Georgia,serif!important;font-weight:500!important;font-size:clamp(35px,4.5vw,58px)!important;letter-spacing:-.045em!important;line-height:1.06!important;margin:12px 0!important}
+body main:is(.staysPage,.hostsPage) :is(.staysHeroCopy,.hostsHeroContent) p{font-size:15px!important;line-height:1.65!important;max-width:550px!important}
+body main.staysPage .staysHeroStats{position:relative!important;inset:auto!important;min-width:120px!important;padding:16px!important;border-radius:16px!important;flex-shrink:0}
+body main.staysPage .staysQuickFilters{display:flex!important;flex-wrap:wrap!important;gap:8px!important;margin-block:20px 12px!important}
+body main.staysPage .staysQuickFilters button{border-radius:30px!important;padding:10px 16px!important;font-size:13px!important}
+body main:is(.staysPage,.hostsPage) :is(.staysFilterShell,.hostsFilters){padding:16px!important;border:1px solid #dce6e0!important;border-radius:20px!important;background:white!important;box-shadow:0 6px 24px #173d3707!important;margin-bottom:24px!important}
+body main:is(.staysPage,.hostsPage) :is(.staysGrid,.hostsGrid){display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:20px!important;align-items:stretch!important}
+body main:is(.staysPage,.hostsPage) :is(.stayDiscoveryCard,.hostCard){display:flex!important;flex-direction:column!important;min-width:0!important;max-width:none!important;width:auto!important;height:auto!important;min-height:0!important;overflow:hidden!important;border:1px solid #dce6e0!important;border-radius:20px!important;background:white!important;box-shadow:0 5px 20px #173d3708!important;transition:box-shadow .2s,border-color .2s}
+body main:is(.staysPage,.hostsPage) :is(.stayDiscoveryCard,.hostCard):hover{border-color:#a9c6b7!important;box-shadow:0 10px 30px #173d3710!important}
+body main:is(.staysPage,.hostsPage) :is(.stayDiscoveryMedia,.hostMedia){display:block!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;max-height:none!important;flex:0 0 auto!important;aspect-ratio:16/10!important;overflow:hidden!important;border-radius:0!important}
+body main:is(.staysPage,.hostsPage) :is(.stayDiscoveryMedia,.hostMedia) img{width:100%!important;height:100%!important;object-fit:cover!important}
+body main.staysPage .stayDiscoveryShade{background:linear-gradient(180deg,#153d3744,transparent 45%)!important;pointer-events:none}
+body main.staysPage .stayDiscoveryType{inset:14px auto auto 14px!important;position:absolute!important;background:#fffffff2!important;color:#173d37!important;border:none!important;border-radius:50px!important;padding:7px 12px!important;font-size:11px!important;max-width:90%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+body main:is(.staysPage,.hostsPage) :is(.stayDiscoveryBody,.hostCardBody){display:flex!important;flex:1!important;flex-direction:column!important;gap:12px!important;padding:19px!important;text-align:left!important;min-width:0!important}
+body main.staysPage .stayLocation{display:flex;align-items:center;gap:5px;color:#5d716b;font-size:12px;font-weight:700}
+body main.staysPage .stayTitle{font-size:22px!important;margin:0!important;line-height:1.2!important;letter-spacing:-.035em!important;overflow-wrap:anywhere}
+body main.staysPage .stayTitle a{color:#173d37!important;text-decoration:none}
+body main.staysPage .stayDiscoveryMeta{display:flex!important;gap:10px!important;align-items:center!important;flex-wrap:wrap!important;padding:0!important;margin:0!important}
+body main.staysPage .stayDiscoveryMeta strong{font-size:17px!important;color:#173d37!important}
+body main.staysPage .stayDiscoveryBody>p{min-height:0!important;height:auto!important;color:#5d716b!important;font-size:13px!important;line-height:1.6!important;margin:0!important;display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body main.staysPage .stayDiscoveryFooter{margin-top:auto!important;padding-top:12px!important;border-top:1px solid #e6ede8!important;display:flex!important;align-items:center!important}
+body main.staysPage .stayActionRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:8px}
+body main.staysPage .stayActionRow :is(button,a){min-height:44px;padding:10px 9px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:800;border-radius:11px;border:1px solid #dce6e0;text-decoration:none;background:white;color:#173d37;cursor:pointer;text-align:center}
+body main.staysPage .stayActionRow a{background:#173d37;color:white;border-color:#173d37}
+body main.hostsPage .hostIdentityText h2{font-size:21px!important;line-height:1.2!important;overflow-wrap:anywhere}
+body main.hostsPage .viewHostButton{background:#173d37!important;border-radius:11px!important}
+body main.hostsPage .hostsSectionHeader h2{font-family:Georgia,serif!important;font-weight:500!important;font-size:clamp(27px,3vw,38px)!important}
+
+/* Actual service and equipment catalogs — identical card hierarchy across categories. */
+.publicCatalogHero{background-size:cover;background-position:center;min-height:250px;padding:32px 38px;border-radius:26px;display:flex;flex-direction:column;justify-content:center;color:white;overflow:hidden}
+.publicCatalogHero .publicKicker{color:#d4e8ba;letter-spacing:.16em}
+.publicCatalogHero h1{max-width:660px;color:#fff;font:500 clamp(35px,4.5vw,58px)/1.05 Georgia,serif;letter-spacing:-.045em;margin:14px 0}
+.publicCatalogHero p{max-width:540px;color:#e0eae3;font-size:15px;line-height:1.65;margin:0 0 18px}
+.publicCatalogStat{font-size:13px;font-weight:600;color:#e0eae3}.publicCatalogStat strong{font-size:22px;color:#fff;margin-right:6px}
+.publicCatalogNav{display:flex;flex-wrap:wrap;gap:8px 22px;padding:17px 0}
+.publicCatalogNav a{color:#326e5e;font-size:13px;font-weight:800;text-decoration:none;padding:5px 0}
+.publicCatalogNav a[aria-current]{border-bottom:2px solid #326e5e}
+.publicCatalogFilters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;padding:15px;background:white;border:1px solid #dce6e0;border-radius:20px}
+.publicCatalogFilters label{display:grid;gap:7px;font-size:12px;color:#5d716b;font-weight:800;min-width:0}
+.publicCatalogFilters :is(input,select){box-sizing:border-box;width:100%;min-width:0;height:48px;border:1px solid #dce6e0;border-radius:11px;padding:0 13px;background:#f7faf7;color:#173d37;font:inherit;font-size:14px}
+.publicCatalogResults{display:flex;align-items:end;gap:13px;margin-block:30px 16px!important;flex-wrap:wrap}
+.publicCatalogResults>div{margin-right:auto}.publicCatalogResults h2{font:500 34px/1.15 Georgia,serif;margin:5px 0 0;color:#173d37}
+.publicCatalogResults>span{font-size:13px;color:#5d716b;font-weight:700}.publicCatalogResults button{border:0;background:none;text-decoration:underline;color:#326e5e;font-weight:800;cursor:pointer}
+.publicCatalogGrid{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.publicCatalogCard{min-width:0;display:flex;flex-direction:column;border:1px solid #dce6e0;border-radius:20px;overflow:hidden;background:white;box-shadow:0 5px 20px #173d3708}
+.publicCatalogPhoto{display:block;position:relative;aspect-ratio:16/10;overflow:hidden;background:#e2e9e2}
+.publicCatalogPhoto img{display:block;width:100%;height:100%;object-fit:cover}
+.publicCatalogPhoto>span{position:absolute;top:14px;left:14px;max-width:calc(100% - 28px);background:#fffffff5;color:#173d37;border-radius:50px;padding:8px 12px;font-size:11px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.publicCatalogBody{padding:19px;display:flex;flex:1;flex-direction:column;gap:10px;min-width:0}
+.publicCatalogBody h3{font-size:22px;line-height:1.2;margin:0;letter-spacing:-.035em;overflow-wrap:anywhere}.publicCatalogBody a{color:#173d37;text-decoration:none}.publicCatalogBody p{font-size:13px;color:#5d716b;margin:0;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.publicCatalogHost{display:flex;align-items:center;gap:9px;margin-top:auto;padding-top:12px}
+.publicCatalogHost>img,.publicCatalogHost>span{width:38px;height:38px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:#e4eee4;color:#173d37;font-weight:800;flex-shrink:0}
+.publicCatalogHost div{min-width:0;display:grid;gap:2px}.publicCatalogHost small{color:#5d716b;font-size:11px}.publicCatalogHost strong{font-size:13px;overflow-wrap:anywhere}
+.publicCatalogBody footer{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #dce6e0;padding-top:12px;margin-top:4px}.publicCatalogBody footer>strong{font-size:17px;overflow-wrap:anywhere}
+.publicCatalogBody footer>a,.publicCatalogEmpty :is(a,button),.publicCatalogMore button{display:inline-flex;align-items:center;justify-content:center;background:#173d37;color:#fff;padding:12px 15px;min-height:44px;border-radius:11px;border:0;text-decoration:none;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.publicCatalogEmpty{padding:52px 22px;text-align:center;background:white;border:1px dashed #b9ccbf;border-radius:20px;color:#5d716b}.publicCatalogEmpty h2{color:#173d37;font-size:25px}.publicCatalogMore{text-align:center;margin-top:24px!important}
+
+/* Detail pages: title first, gallery mosaic, content and reservation side by side. */
+.publicOfferGallery{margin:20px 0 27px;min-width:0}
+.publicOfferHeading{margin:0 0 17px}.publicOfferHeading h1{font:500 clamp(34px,4.8vw,58px)/1.08 Georgia,serif;letter-spacing:-.045em;color:#173d37;margin:8px 0 13px;overflow-wrap:anywhere}
+.publicOfferMeta{display:flex;gap:14px 24px;align-items:center;flex-wrap:wrap;color:#5d716b;font-size:14px;font-weight:700}.publicOfferMeta strong{color:#173d37;font-size:16px}
+.publicGalleryMosaic{height:clamp(310px,39vw,460px);border-radius:23px;overflow:hidden;display:grid;grid-template-columns:1.8fr 1fr;grid-template-rows:repeat(2,minmax(0,1fr));gap:6px;position:relative;background:#dce6e0}
+.publicGalleryImage{border:0;padding:0;min-width:0;min-height:0;cursor:pointer;overflow:hidden;background:#dce6e0}.publicGalleryImage img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}.publicGalleryImage:hover img{transform:scale(1.025)}
+.publicGalleryImage.photo0{grid-row:span 2}.publicGalleryMosaic.galleryCount1{grid-template-columns:1fr}.publicGalleryMosaic.galleryCount2 .photo1{grid-row:span 2}
+.publicGalleryAll{position:absolute;bottom:15px;right:15px;z-index:1;border:1px solid #ffffffaa;background:#fff;color:#173d37;border-radius:12px;padding:12px 15px;font-size:13px;font-weight:800;cursor:pointer;box-shadow:0 5px 15px #0002}
+body main:is(.detailsPage,.offerDetailsPage) :is(.detailsGrid,.offerGrid){display:grid!important;grid-template-columns:minmax(0,1.7fr) minmax(300px,1fr)!important;gap:22px!important;align-items:start!important}
+body main:is(.detailsPage,.offerDetailsPage) :is(.detailsContent,.mainCard,.contactCard){min-width:0!important;border:1px solid #dce6e0!important;border-radius:20px!important;background:#fff!important;padding:23px!important;box-shadow:0 5px 20px #173d3708!important}
+body main.detailsPage .premiumBookingSide{min-width:0;display:grid;gap:16px;align-content:start;scroll-margin-top:100px}
+body main.detailsPage .premiumBookingSide .contactCard{position:static!important;width:100%!important}
+body main:is(.detailsPage,.offerDetailsPage) :is(.stayFacts,.offerFacts){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+body main:is(.detailsPage,.offerDetailsPage) :is(.stayFact,.offerFact){background:#f5f8f5!important;border:1px solid #dce6e0!important;border-radius:13px!important;min-width:0!important;overflow-wrap:anywhere}
+body main:is(.detailsPage,.offerDetailsPage) :is(.unitGrid,.variantGrid){display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:13px!important}
+body main:is(.detailsPage,.offerDetailsPage) :is(.unitCard,.variantCard){min-width:0!important;border-radius:16px!important;border:1px solid #dce6e0!important;overflow:hidden!important}
+body main:is(.detailsPage,.offerDetailsPage) .backLink{font-size:13px!important;color:#326e5e!important;font-weight:800!important}
+
+/* Profiles: profile identity and navigation first; all owner controls retained. */
+body main.hostProfilePage,body main.userPassportPage{padding:100px clamp(15px,4vw,54px) 64px!important}
+body main.hostProfilePage .profileShell,body main.userPassportPage :is(.userPassportHero,.userPassportContent){width:min(1250px,100%)!important;max-width:1250px!important;margin-inline:auto!important}
+body main.hostProfilePage .profileHero,body main.userPassportPage .userPassportHero{height:320px!important;min-height:320px!important;max-height:320px!important;overflow:hidden!important;border-radius:25px!important;position:relative!important}
+body main.hostProfilePage .coverImage{width:100%!important;height:100%!important;object-fit:cover!important}
+body main.hostProfilePage .profileIdentityCard,body main.userPassportPage .userPassportIdentityCard{width:min(1190px,calc(100% - 32px))!important;max-width:none!important;margin:-48px auto 0!important;position:relative!important;z-index:3!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:18px!important;padding:24px!important;border:1px solid #dce6e0!important;border-radius:22px!important;background:white!important;box-shadow:0 10px 30px #173d3710!important;min-width:0!important}
+body main.hostProfilePage .identityMain,body main.userPassportPage .userPassportIdentity{display:flex!important;align-items:center!important;gap:18px!important;min-width:0!important;flex:1!important}
+body main.hostProfilePage .identityAvatar,body main.userPassportPage .userPassportAvatarWrap{width:105px!important;height:105px!important;min-width:105px!important;border-radius:50%!important;flex-shrink:0!important;overflow:visible!important}
+body main.userPassportPage .userPassportAvatar{width:100%!important;height:100%!important;border-radius:50%!important;object-fit:cover!important}
+body main.hostProfilePage .identityCopy,body main.userPassportPage .userPassportIdentityCopy{flex:1!important;min-width:0!important;text-align:left!important}
+body main.hostProfilePage .identityCopy h1,body main.userPassportPage .userPassportIdentityCopy h1{font:500 clamp(28px,3.7vw,48px)/1.1 Georgia,serif!important;letter-spacing:-.035em!important;color:#173d37!important;overflow-wrap:anywhere!important;margin:7px 0!important;text-align:left!important}
+body main.hostProfilePage :is(.identityEyebrow,.identityMeta,.identityActivities),body main.userPassportPage .userPassportBadges{display:flex!important;flex-wrap:wrap!important;gap:7px!important;justify-content:flex-start!important;align-items:center!important;min-width:0!important;font-size:12px!important}
+body main.hostProfilePage .identityActions{display:flex!important;align-items:center!important;gap:9px!important;flex-wrap:wrap!important;justify-content:flex-end!important;flex-shrink:0}
+body main.hostProfilePage :is(.identityContactButton,.identityShareButton){min-height:44px!important;border-radius:11px!important;padding:11px 14px!important;font-size:13px!important}
+body main.hostProfilePage .identityContactButton{background:#173d37!important;color:white!important}
+body main:is(.hostProfilePage,.userPassportPage) .publicProfileNav{display:flex;gap:6px 22px;flex-wrap:wrap;align-items:center;justify-content:flex-start;width:min(1190px,100%);margin:20px auto;padding:8px 12px;border-bottom:1px solid #dce6e0}
+body main:is(.hostProfilePage,.userPassportPage) .publicProfileNav a{font-size:13px;font-weight:800;color:#326e5e;text-decoration:none;min-height:40px;display:flex;align-items:center;border-bottom:2px solid transparent}
+body main:is(.hostProfilePage,.userPassportPage) .publicProfileNav a:hover{border-color:#326e5e}
+body main:is(.hostProfilePage,.userPassportPage) [id]{scroll-margin-top:105px}
+body main.hostProfilePage :is(.hostCategoryShowcase,.profileContent){width:min(1220px,100%)!important;max-width:1220px!important;margin:18px auto!important}
+body main.hostProfilePage .hostCategoryShowcase{padding:20px!important;background:#fff!important;border-radius:20px!important;border:1px solid #dce6e0!important;box-shadow:none!important}
+body main.hostProfilePage .hostCategoryRail{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important;gap:12px!important;overflow:visible!important;padding:0!important;margin:16px 0 0!important;width:100%!important}
+body main.hostProfilePage .hostCategoryCard{width:100%!important;min-width:0!important;max-width:none!important;height:170px!important;min-height:170px!important;aspect-ratio:auto!important;border-radius:16px!important;overflow:hidden!important;position:relative}
+body main.hostProfilePage .hostCategoryCard img{width:100%!important;height:100%!important;object-fit:cover!important}
+body main.hostProfilePage .hostCategoryShade{background:linear-gradient(180deg,#102f2c20,#102f2ce5)!important}
+body main.hostProfilePage .hostCategoryCopy{padding:0!important;max-width:90%!important}
+body main.hostProfilePage .hostCategoryCopy strong{font-size:19px!important;line-height:1.2!important;overflow-wrap:anywhere}
+body main.hostProfilePage .hostCategoryCopy small,body main.hostProfilePage .hostCategoryCopy em{font-size:11px!important}
+body main.hostProfilePage .hostCategorySwipeHint{display:none!important}
+body main.hostProfilePage .hostOffersPriority{padding:14px 0!important;margin:12px 0!important;background:transparent!important;border:0!important}
+body main.hostProfilePage :is(.priorityHeading,.hostCategoryShowcaseHead,.listingHeader,.sectionHeading) h2{color:#173d37!important;font:500 clamp(24px,3vw,34px)/1.16 Georgia,serif!important;letter-spacing:-.03em!important;overflow-wrap:anywhere}
+body main.hostProfilePage :is(.listingSection,.contentCard,.hostGallerySection,.reviewFeedSection,.verifiedCard){background:white!important;border:1px solid #dce6e0!important;border-radius:20px!important;box-shadow:0 4px 14px #173d3707!important;padding:22px!important;min-width:0!important}
+body main.hostProfilePage .mainGrid{display:grid!important;grid-template-columns:minmax(0,1.7fr) minmax(280px,1fr)!important;gap:18px!important;align-items:start!important}
+body main.hostProfilePage :is(.mainColumn,.sideColumn){display:grid!important;gap:18px!important;min-width:0!important}
+body main.hostProfilePage .hostBio{font-size:15px!important;line-height:1.75!important;overflow-wrap:anywhere}
+body main.hostProfilePage .hostStoryStats{display:flex!important;flex-wrap:wrap!important;gap:10px!important}
+body main.hostProfilePage .hostGalleryGrid{gap:8px!important;border-radius:14px!important;overflow:hidden!important}
+body main.userPassportPage .userPassportHero{padding:26px 35px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important}
+body main.userPassportPage .userPassportHeroCopy{padding:0 0 46px!important;margin:0!important;max-width:650px!important;position:relative!important;inset:auto!important}
+body main.userPassportPage .passportCoverTitle{display:block;font:500 clamp(32px,4.7vw,57px)/1.07 Georgia,serif;color:white;letter-spacing:-.04em;margin:10px 0;max-width:680px}
+body main.userPassportPage .userPassportHeroCopy p{font-size:14px!important;color:#f0f5f0!important;line-height:1.5!important}
+body main.userPassportPage .userPassportContent{margin-top:0!important;padding:0!important;position:relative!important;z-index:3!important}
+body main.userPassportPage .userPassportStats{margin:20px auto!important;display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:12px!important}
+body main.userPassportPage .userPassportStats article{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;border:1px solid #dce6e0!important;border-radius:17px!important;background:white!important;padding:17px!important;min-width:0!important;text-align:left!important}
+body main.userPassportPage .userPassportStats strong{font-size:25px!important;color:#173d37!important}
+body main.userPassportPage .userPassportStats article>div>span{font-size:12px!important;line-height:1.3!important;color:#5d716b!important;white-space:normal!important}
+body main.userPassportPage .userPassportGrid{display:grid!important;grid-template-columns:minmax(0,1.65fr) minmax(270px,1fr)!important;gap:18px!important;align-items:stretch!important}
+body main.userPassportPage :is(.userPassportPanel,.timelineSection,.communityCard){border:1px solid #dce6e0!important;border-radius:20px!important;background:white!important;padding:22px!important;min-width:0!important;box-shadow:0 5px 20px #173d3708!important;margin-bottom:16px!important}
+body main.userPassportPage :is(.panelHeader,.timelineIntro,.communityCard) h3{font:500 clamp(24px,3vw,32px)/1.14 Georgia,serif!important;color:#173d37!important;overflow-wrap:anywhere}
+body main.userPassportPage .userPassportBio{font-size:15px!important;line-height:1.7!important;overflow-wrap:anywhere}
+body main.userPassportPage .userPassportMap{height:360px!important;min-height:320px!important;overflow:hidden!important;border-radius:15px!important}
+body main.userPassportPage .userPassportGallery{gap:8px!important}
+body main.userPassportPage .savedGrid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:13px!important}
+
+/* Marketplace workflow styling: keep offer/booking actions and privacy forms. */
+body main:is(.demandPage,.requestPage,.cr-page,.mrPage) :is(.pageShell,.shell,.cr-wrap,.mrWrap){width:min(1200px,100%)!important;max-width:1200px!important;margin-inline:auto!important}
+body main:is(.demandPage,.requestPage,.cr-page,.mrPage) :is(.hero,.cr-head,.mrHero){background:linear-gradient(112deg,#173d37,#245f50)!important;border-radius:23px!important;color:white!important;min-height:0!important;padding:28px 32px!important}
+body main:is(.demandPage,.requestPage,.cr-page,.mrPage) :is(.hero,.cr-head,.mrHero) h1{font:500 clamp(29px,4.5vw,49px)/1.1 Georgia,serif!important;letter-spacing:-.035em!important;color:white!important;overflow-wrap:anywhere!important}
+body main:is(.demandPage,.requestPage,.cr-page,.mrPage) :is(.panel,.offerSticky,.cr-form,.mrCard,.mrStat,.requestCard,.offerCard){border:1px solid #dce6e0!important;border-radius:19px!important;box-shadow:0 5px 20px #173d3708!important}
+body main:is(.demandPage,.requestPage) :is(.mainGrid,.contentGrid){gap:20px!important}
+body main:is(.demandPage,.requestPage) :is(.panelHeader,.sectionHeader,.formIntro) h2{font:500 clamp(23px,2.6vw,32px)/1.2 Georgia,serif!important;color:#173d37!important}
+body main:is(.demandPage,.requestPage,.cr-page,.mrPage) :is(.submitButton,.mrAction,.cr-submit){background:#173d37!important;color:#fff!important;border-radius:11px!important;min-height:44px!important}
+body main.cr-page .cr-wrap{max-width:820px!important}
+body main.cr-page .cr-field{min-height:48px!important;border-radius:12px!important;border:1px solid #dce6e0!important;line-height:1.4!important}
+body main.mrPage .mrStats{gap:12px!important}
+body main.mrPage .mrCard h3{font-size:22px!important;color:#173d37!important;line-height:1.25!important}
+body .mo-root .mo-hero{background:linear-gradient(112deg,#173d37,#245f50)!important;border-radius:23px!important}
+@media(max-width:980px){
+ body main:is(.staysPage,.hostsPage) :is(.staysGrid,.hostsGrid),.publicCatalogGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body main.hostProfilePage .mainGrid,body main.userPassportPage .userPassportGrid{grid-template-columns:1fr!important}
+ body main.hostProfilePage .identityActions{flex-shrink:1!important}
+ body main.userPassportPage .userPassportStats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:760px){
+ body main:is(.staysPage,.hostsPage,.detailsPage,.offerDetailsPage,.hostProfilePage,.userPassportPage,.publicCatalog,.mo-marketplace){padding:84px 14px 50px!important}
+ body main:is(.staysPage,.hostsPage) :is(.staysHero,.hostsHero),.publicCatalogHero{padding:25px 20px!important;min-height:245px!important;border-radius:19px!important;align-items:flex-start!important;flex-direction:column!important;gap:10px!important}
+ body main:is(.staysPage,.hostsPage) :is(.staysHeroCopy,.hostsHeroContent) h1,.publicCatalogHero h1{font-size:38px!important}
+ body main:is(.staysPage,.hostsPage) :is(.staysHeroCopy,.hostsHeroContent) p,.publicCatalogHero p{font-size:14px!important}
+ body main.staysPage .staysHeroStats{padding:8px 12px!important;min-width:0!important}
+ body main:is(.staysPage,.hostsPage) :is(.staysGrid,.hostsGrid),.publicCatalogGrid{grid-template-columns:minmax(0,1fr)!important;gap:15px!important}
+ .publicCatalogFilters{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.publicCatalogFilters label:first-child{grid-column:1/-1}.publicCatalogResults h2{font-size:28px}
+ body main:is(.detailsPage,.offerDetailsPage) :is(.detailsGrid,.offerGrid){grid-template-columns:minmax(0,1fr)!important;gap:15px!important}
+ body main:is(.detailsPage,.offerDetailsPage) :is(.detailsContent,.mainCard,.contactCard){padding:17px!important;position:static!important}
+ .publicGalleryMosaic{height:270px;border-radius:17px;grid-template-columns:1fr!important;grid-template-rows:1fr!important}.publicGalleryImage.photo0{grid-row:1!important}.publicGalleryImage:not(.photo0){display:none}
+ .publicOfferHeading h1{font-size:36px}.publicOfferMeta{font-size:13px}.publicOfferMeta strong{font-size:15px}.publicGalleryAll{padding:10px 12px;font-size:12px}
+ body main:is(.detailsPage,.offerDetailsPage) :is(.unitGrid,.variantGrid){grid-template-columns:minmax(0,1fr)!important}
+ body main.hostProfilePage .profileHero,body main.userPassportPage .userPassportHero{height:225px!important;min-height:225px!important;max-height:225px!important;border-radius:19px!important}
+ body main.hostProfilePage .profileIdentityCard,body main.userPassportPage .userPassportIdentityCard{margin-top:-30px!important;width:calc(100% - 16px)!important;padding:16px!important;align-items:stretch!important;flex-direction:column!important;gap:15px!important;border-radius:18px!important}
+ body main.hostProfilePage .identityMain,body main.userPassportPage .userPassportIdentity{gap:12px!important;flex-direction:row!important;align-items:flex-start!important;justify-content:flex-start!important}
+ body main.hostProfilePage .identityAvatar,body main.userPassportPage .userPassportAvatarWrap{width:71px!important;height:71px!important;min-width:71px!important}
+ body main.hostProfilePage .identityCopy h1,body main.userPassportPage .userPassportIdentityCopy h1{font-size:29px!important}
+ body main.hostProfilePage .identityActions{flex-wrap:wrap!important;justify-content:flex-start!important}
+ body main.hostProfilePage .identityActions>*{flex:1!important}
+ body main:is(.hostProfilePage,.userPassportPage) .publicProfileNav{margin:14px auto!important;padding:4px 6px!important;gap:4px 15px!important}
+ body main.hostProfilePage .hostCategoryShowcase{padding:14px!important}
+ body main.hostProfilePage .hostCategoryRail{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body main.hostProfilePage .hostCategoryCard{height:143px!important;min-height:143px!important}
+ body main.hostProfilePage .hostCategoryCopy strong{font-size:17px!important}
+ body main.hostProfilePage :is(.listingSection,.contentCard,.hostGallerySection,.reviewFeedSection,.verifiedCard),body main.userPassportPage :is(.userPassportPanel,.timelineSection,.communityCard){padding:16px!important;border-radius:17px!important}
+ body main.userPassportPage .userPassportHero{padding:18px!important}
+ body main.userPassportPage .userPassportHeroCopy{padding-bottom:28px!important}
+ body main.userPassportPage .passportCoverTitle{font-size:33px!important}
+ body main.userPassportPage .userPassportHeroCopy p{font-size:12px!important}
+ body main.userPassportPage .userPassportStats{gap:8px!important;margin:14px auto!important}
+ body main.userPassportPage .userPassportStats article{padding:12px!important;gap:9px!important}
+ body main.userPassportPage .userPassportStats strong{font-size:21px!important}
+ body main.userPassportPage .userPassportStats article>div>span{font-size:11px!important}
+ body main.userPassportPage .userPassportMap{height:280px!important;min-height:280px!important}
+ body main.userPassportPage .savedGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:9px!important}
+ body main:is(.demandPage,.requestPage,.cr-page,.mrPage) :is(.hero,.cr-head,.mrHero){padding:21px!important;border-radius:18px!important}
+ body main:is(.demandPage,.requestPage) :is(.mainGrid,.contentGrid){grid-template-columns:minmax(0,1fr)!important}
+}
+@media(max-width:370px){body main.staysPage .stayActionRow{grid-template-columns:1fr}.publicCatalogFilters{grid-template-columns:1fr}body main.hostProfilePage .identityAvatar,body main.userPassportPage .userPassportAvatarWrap{width:54px!important;height:54px!important;min-width:54px!important}}
+body main.detailsPage .premiumBookingSide .contactPanel{position:static!important;width:100%!important;min-width:0!important;background:white!important;border:1px solid #dce6e0!important;border-radius:20px!important;padding:22px!important;box-shadow:0 5px 20px #173d3708!important}
+body main.detailsPage .premiumBookingSide .rbPanel{margin:0!important;min-width:0!important}
+body main.offerDetailsPage #booking{scroll-margin-top:100px}
+.publicMobileBooking{display:none}
+body main.hostProfilePage .identityAvatar{object-fit:cover!important;overflow:hidden!important}
+body main.hostProfilePage :is(.hostListingCard,.stayCard,.offerCard){border:1px solid #dce6e0!important;border-radius:17px!important;background:#fff!important;overflow:hidden!important;box-shadow:0 5px 18px #173d3708!important;min-width:0!important}
+body main.hostProfilePage :is(.hostListingImage,.stayCardMedia,.offerCardMedia){border-radius:0!important;overflow:hidden!important}
+body main.hostProfilePage :is(.hostListingBody,.stayCardBody,.offerCardBody){padding:16px!important;min-width:0!important}
+body main.hostProfilePage :is(.hostListingFooter,.stayCardBottom,.offerCardBottom){gap:8px!important;flex-wrap:wrap!important}
+body main.hostProfilePage :is(.hostListingDescription,.stayCardBody p,.offerCardBody p){font-size:13px!important;line-height:1.65!important;color:#5d716b!important}
+body main.hostProfilePage :is(.hostListingBody,.stayCardBody,.offerCardBody) :is(h2,h3){overflow-wrap:anywhere}
+@media(max-width:760px){.publicMobileBooking{display:flex;align-items:center;justify-content:center;background:#173d37;color:white!important;padding:13px 17px;min-height:46px;border-radius:12px;font-size:14px;font-weight:800;text-decoration:none;margin:-10px 0 18px}.publicMobileBooking:focus-visible{outline:3px solid #188982}body main.detailsPage .premiumBookingSide .contactPanel{padding:17px!important}}

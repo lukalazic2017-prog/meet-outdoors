@@ -1932,7 +1932,7 @@ export default function HostProfile() {
             status
           `)
           .eq("host_id", hostData.id)
-          .eq("status", "approved"),
+          .eq("status", "accepted"),
       ]);
 
       const cleanEvents =
@@ -3219,6 +3219,11 @@ export default function HostProfile() {
           </div>
         </section>
 
+        <nav className="publicProfileNav" aria-label="Sadržaj profila">
+          <a href="#host-offers">Ponude</a><a href="#host-about">O domaćinu</a>
+          {hasGallery && <a href="#host-gallery">Galerija</a>}
+          <a href="#host-reviews">Recenzije</a>
+        </nav>
         {hasMultipleContentSections && (
           <section className="hostCategoryShowcase" aria-label="Šta domaćin nudi">
             <div className="hostCategoryShowcaseHead">
@@ -3229,7 +3234,7 @@ export default function HostProfile() {
               <p>
                 {isOwnProfile
                   ? "Izaberi kategoriju i odmah započni kreiranje."
-                  : "Prevuci kartice horizontalno i otvori ono što te zanima."}
+                  : "Izaberi kategoriju i pogledaj sve ponude."}
               </p>
             </div>
 
@@ -3284,7 +3289,7 @@ export default function HostProfile() {
         )}
 
           <div className={`profileContent ${singleContentSection ? "singlePurposeProfile" : ""}`}>
-            <section className="hostOffersPriority">
+            <section className="hostOffersPriority" id="host-offers">
               <div className="priorityHeading">
                 <span>GLAVNA PONUDA</span>
                 <h2>Šta domaćin nudi</h2>
@@ -3607,7 +3612,7 @@ export default function HostProfile() {
               </section>
             )}
 
-            <div className="mainGrid">
+            <div className="mainGrid" id="host-about">
               <div className="mainColumn">
                 <section className="contentCard aboutCard">
                   <div className="sectionHeading">
@@ -3789,7 +3794,7 @@ export default function HostProfile() {
 
 
             {hasGallery && (
-            <section className="hostGallerySection">
+            <section className="hostGallerySection" id="host-gallery">
               <div className="listingHeader">
                 <div>
                   <span className="sectionKicker">
