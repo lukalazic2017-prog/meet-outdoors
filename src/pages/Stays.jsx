@@ -556,7 +556,7 @@ export default function Stays() {
           </div>
 
           <div className="staysHeroStats">
-            <strong>{filtered.length}</strong>
+            <strong>{loading ? "…" : stays.length}</strong>
             <span>ponuda u katalogu</span>
           </div>
         </section>
@@ -713,8 +713,9 @@ export default function Stays() {
         ) : filtered.length === 0 ? (
           <section className="staysState">
             <span className="staysStateIcon"><Icon name="home" size={26} /></span>
-            <h2>Nema smeštaja za ove filtere.</h2>
-            <p>Probaj drugu lokaciju, tip smeštaja ili broj gostiju.</p>
+            <h2>{stays.length ? "Nema smeštaja za ove filtere." : "Tvoje sledeće mesto u prirodi te čeka."}</h2>
+            <p>{stays.length ? "Probaj drugu lokaciju, tip smeštaja ili broj gostiju." : "Još nema objavljenog smeštaja. Opiši šta tražiš i objavi potražnju za domaćine."}</p>
+            {stays.length ? <button className="staysEmptyAction" onClick={clearFilters}>Obriši filtere</button> : <Link className="staysEmptyAction" to="/create-request">Kreiraj potražnju →</Link>}
           </section>
         ) : (
           <section className="staysGrid">
