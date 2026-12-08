@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import "./AdventurePages.css";
+import { isFixedAdventure, getAdventureDurationDays, formatAdventureDuration } from "../utils/adventureSchedule";
 
 const FALLBACK_IMAGE =
   "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=85";
@@ -195,36 +196,6 @@ function getAdventureActivities(item) {
     .map(normalizeActivityValue);
 }
 
-function getAdventureDurationDays(item) {
-  const explicitDays = Number(item.duration_days || item.days || 0);
-  if (Number.isFinite(explicitDays) && explicitDays > 0) {
-    return explicitDays;
-  }
-
-  if (item.start_date && item.end_date) {
-    const start = new Date(item.start_date);
-    const end = new Date(item.end_date);
-
-    if (!Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime())) {
-      const diff = end.getTime() - start.getTime();
-
-      if (diff >= 0) {
-        return Math.max(1, Math.ceil(diff / 86400000));
-      }
-    }
-  }
-
-  const durationText = String(item.duration || "").toLowerCase();
-  const match = durationText.match(/(\d+)/);
-
-  if (match) {
-    const parsed = Number(match[1]);
-    if (Number.isFinite(parsed) && parsed > 0) return parsed;
-  }
-
-  return null;
-}
-
 function LoadingState() {
   return (
     <>
@@ -241,20 +212,9 @@ function LoadingState() {
 }
 
 function getAdventureDate(item) {
-  const value =
-    item.start_date ||
-    item.event_date ||
-    item.date ||
-    null;
-
-  if (!value) return "Termin po dogovoru";
-  return formatDate(value);
-}
-
-function getAdventureDuration(item) {
-  const days = getAdventureDurationDays(item);
-  if (!days || days <= 1) return null;
-  return `${days} dana`;
+  return isFixedAdventure(item) && item.start_date
+    ? formatDate(item.start_date)
+    : "Termin po dogovoru";
 }
 
 function AdventureCard({ item }) {
@@ -268,7 +228,7 @@ function AdventureCard({ item }) {
     item.max_participants ||
     null;
 
-  const duration = getAdventureDuration(item);
+  const duration = formatAdventureDuration(item);
 
   const href = `/event/${item.id}`;
   const activity = getAdventureActivities(item)[0];
@@ -467,7 +427,7 @@ export default function Events() {
       const normalizedLocation = location.toLowerCase();
       const price = Number(event.price || 0);
       const durationDays = getAdventureDurationDays(event);
-      const hasFixedDate = Boolean(event.start_date);
+      const hasFixedDate = isFixedAdventure(event);
 
       const matchesSearch =
         !normalizedSearch ||

@@ -11,12 +11,12 @@ jest.mock("../seo/SeoHead", () => () => null);
 
 const first = {
   id:"rafting", host_id:"host", title:"Rafting na Ibru", location:"Ušće", country:"Srbija",
-  activities:["rafting"], start_date:"2027-06-01T10:00:00Z", end_date:"2027-06-01T16:00:00Z",
+  activities:["rafting"], booking_mode:"on_request", duration_minutes:360, start_date:"2027-06-01T10:00:00Z", end_date:"2027-06-01T16:00:00Z",
   capacity:12, min_participants:4, price:4500, currency:"RSD",
   cover_url:"/cover.jpg", gallery_urls:["/two.jpg","/three.jpg","/four.jpg"],
   included_items:["Oprema","Vodič"], description:"Vođeni spust rekom.", is_active:true, created_at:"2026-12-01"
 };
-const second = {...first,id:"hike",title:"Planinarenje na Tari",location:"Tara",activities:["hiking"],price:35,currency:"EUR",start_date:null,end_date:null};
+const second = {...first,id:"hike",title:"Planinarenje na Tari",location:"Tara",activities:["hiking"],price:35,currency:"EUR",duration_minutes:null,start_date:"2026-03-01T00:00:00Z",end_date:"2028-11-01T00:00:00Z"};
 const host = {id:"host",username:"ibar-guide",full_name:"Ibar vodiči",avatar_url:"/avatar.jpg",role:"host"};
 let bookingsOpen;
 beforeEach(()=>{
@@ -76,4 +76,16 @@ test("closed reservation is clearly shown with no booking form",async()=>{
   const booking=document.getElementById("event-booking");
   expect(within(booking).getByText(/rezervacije još nisu otvorene/)).toBeInTheDocument();
   expect(within(booking).queryByRole("spinbutton")).not.toBeInTheDocument();
+});
+
+test("catalog does not interpret a request availability window as a fixed multi-day event",async()=>{
+  renderPages();
+  await screen.findByRole("heading",{name:second.title});
+  const card=screen.getByRole("link",{name:/Planinarenje na Tari/});
+  expect(within(card).getByText("Termin po dogovoru")).toBeInTheDocument();
+  expect(card).not.toHaveTextContent("976 dana");
+  fireEvent.change(screen.getByRole("combobox",{name:"Termin"}),{target:{value:"fixed"}});
+  expect(screen.queryByRole("heading",{name:second.title})).not.toBeInTheDocument();
+  fireEvent.change(screen.getByRole("combobox",{name:"Termin"}),{target:{value:"agreement"}});
+  expect(screen.getByRole("heading",{name:second.title})).toBeInTheDocument();
 });

@@ -151,6 +151,8 @@
 .eventPage .eventIncludedList article { display:flex;gap:10px;align-items:center;background:#f3f7f1;border:1px solid #e4ebe0;border-radius:12px;padding:13px; }
 .eventPage .eventIncludedList article>span { display:grid;place-items:center;width:28px;height:28px;background:#dcebd3;border-radius:50%;font-size:16px;color:#296956;flex:none; }
 .eventPage .eventIncludedList strong { font-size:13px;line-height:1.45; }
+.eventPage .eventScheduleNote { margin-bottom:12px!important; }
+.eventPage .eventScheduleDuration { margin-top:12px!important; }
 .eventPage .eventTimeline { display:flex;align-items:stretch;gap:12px; }
 .eventPage .eventTimeline article { flex:1;display:flex;align-items:center;gap:12px;padding:15px;border-radius:14px;background:#f3f7f1;min-width:0; }
 .eventPage .eventTimelineIcon { flex:none;color:#38745d;display:grid;place-items:center;background:white;border:1px solid #e4ebe0;width:42px;height:42px;border-radius:11px; }

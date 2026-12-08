@@ -12,6 +12,7 @@ import { useAuth } from "../context/AuthContext";
 import ShareSheet from "../components/ShareSheet";
 import SeoHead from "../seo/SeoHead";
 import "./AdventurePages.css";
+import { isFixedAdventure, formatAdventureDuration } from "../utils/adventureSchedule";
 
 
 function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
@@ -672,6 +673,11 @@ export default function EventDetails() {
     );
   }
 
+  const fixedSchedule = isFixedAdventure(event);
+  const adventureTerm = fixedSchedule ? formatDate(event.start_date) : "Termin po dogovoru";
+  const adventureDuration = formatAdventureDuration(event);
+  const hasDateWindow = !!(event.start_date || event.end_date);
+
   return (
     <>
       <SeoHead
@@ -689,8 +695,8 @@ export default function EventDetails() {
           name: event.title,
           description: event.description || undefined,
           image: eventPhotos.length ? eventPhotos : undefined,
-          startDate: event.start_date || undefined,
-          endDate: event.end_date || undefined,
+          startDate: fixedSchedule ? event.start_date || undefined : undefined,
+          endDate: fixedSchedule ? event.end_date || undefined : undefined,
           eventStatus: "https://schema.org/EventScheduled",
           eventAttendanceMode:
             "https://schema.org/OfflineEventAttendanceMode",
@@ -720,7 +726,8 @@ export default function EventDetails() {
             url: `https://www.meetoutdoors.app/event/${event.id}`,
             price: Number(event.price || 0),
             priceCurrency: event.currency || "EUR",
-            availability: "https://schema.org/InStock",
+            availability: !bookingDetails.loading && !bookingDetails.error && !bookingDetails.details?.booking_enabled
+              ? "https://schema.org/OutOfStock" : undefined,
           },
           url: `https://www.meetoutdoors.app/event/${event.id}`,
         }}
@@ -854,7 +861,7 @@ export default function EventDetails() {
               title={event.title || "Outdoor avantura"}
               image={eventPhotos[0] || FALLBACK_COVER}
               location={location}
-              subtitle={`${formatDate(event.start_date)} · ${event.price || 0} ${event.currency || "EUR"}`}
+              subtitle={`${adventureTerm} · ${event.price || 0} ${event.currency || "EUR"}`}
               url={`https://www.meetoutdoors.app/event/${event.id}`}
               triggerClassName="eventShareButton"
               triggerEyebrow="PODELI"
@@ -881,7 +888,7 @@ export default function EventDetails() {
         <section className="eventContent">
           <section className="eventDecisionStrip" aria-label="Najvažnije informacije">
             <article><span className="eventDecisionIcon"><Icon name="mapPin" size={21}/></span><div><small>Lokacija</small><strong>{location}</strong></div></article>
-            <article><span className="eventDecisionIcon"><Icon name="calendar" size={21}/></span><div><small>Termin</small><strong>{formatDate(event.start_date)}</strong></div></article>
+            <article><span className="eventDecisionIcon"><Icon name="calendar" size={21}/></span><div><small>Termin</small><strong>{adventureTerm}</strong></div></article>
             <article><span className="eventDecisionIcon"><Icon name="users" size={21}/></span><div><small>Broj učesnika</small><strong>{minParticipants > 0 && capacity > 0 ? `${minParticipants}–${capacity} osoba` : capacity > 0 ? `Do ${capacity} osoba` : minParticipants > 0 ? `Od ${minParticipants} osoba` : "Po dogovoru"}</strong></div></article>
             <article><span className="eventDecisionIcon"><Icon name="sparkle" size={21}/></span><div><small>Cena po osobi</small><strong>{Number(event.price || 0).toLocaleString("sr-Latn-RS")} {event.currency || "EUR"}</strong></div></article>
           </section>
@@ -930,54 +937,31 @@ export default function EventDetails() {
                 <div className="eventSectionHeader">
                   <div>
                     <span>Vreme avanture</span>
-                    <h2>
-                      {event.start_date
-                        ? "Termin avanture"
-                        : "Termin po dogovoru"}
-                    </h2>
+                    <h2>{fixedSchedule ? "Termin avanture" : "Termin po dogovoru"}</h2>
                   </div>
                 </div>
-
+                {!fixedSchedule && hasDateWindow && <p className="eventScheduleNote">Period dostupnosti za dogovor sa domaćinom</p>}
                 <div className="eventTimeline">
-                  {!event.start_date && !event.end_date ? (
+                  {!hasDateWindow ? (
                     <article className="eventTimelineAgreement">
-                      <span className="eventTimelineIcon">
-                        <Icon name="calendar" size={20} />
-                      </span>
-
-                      <div>
-                        <small>Termin</small>
-                        <strong>Po dogovoru sa domaćinom</strong>
-                      </div>
+                      <span className="eventTimelineIcon"><Icon name="calendar" size={20}/></span>
+                      <div><small>Termin</small><strong>{fixedSchedule ? "Datum nije naveden" : "Po dogovoru sa domaćinom"}</strong></div>
                     </article>
                   ) : (
                     <>
-                      <article>
-                        <span className="eventTimelineIcon">
-                          <Icon name="calendar" size={20} />
-                        </span>
-
-                        <div>
-                          <small>Početak</small>
-                          <strong>{formatDate(event.start_date)}</strong>
-                        </div>
-                      </article>
-
-                      <span className="eventTimelineLine" />
-
-                      <article>
-                        <span className="eventTimelineIcon">
-                          <Icon name="clock" size={20} />
-                        </span>
-
-                        <div>
-                          <small>Kraj</small>
-                          <strong>{formatDate(event.end_date)}</strong>
-                        </div>
-                      </article>
+                      {event.start_date && <article>
+                        <span className="eventTimelineIcon"><Icon name="calendar" size={20}/></span>
+                        <div><small>{fixedSchedule ? "Početak" : "Dostupno od"}</small><strong>{formatDate(event.start_date)}</strong></div>
+                      </article>}
+                      {event.start_date && event.end_date && <span className="eventTimelineLine"/>}
+                      {event.end_date && <article>
+                        <span className="eventTimelineIcon"><Icon name="clock" size={20}/></span>
+                        <div><small>{fixedSchedule ? "Kraj" : "Dostupno do"}</small><strong>{formatDate(event.end_date)}</strong></div>
+                      </article>}
                     </>
                   )}
                 </div>
+                <p className="eventScheduleDuration"><strong>Trajanje:</strong> {adventureDuration || "Nije navedeno"}</p>
               </section>
             </div>
 
