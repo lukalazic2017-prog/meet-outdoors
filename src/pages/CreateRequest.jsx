@@ -41,7 +41,7 @@ export default function CreateRequest(){
     if(lock.current||authLoading)return;
     const message=demandValidation({...form,activity},step)||
       (ski&&[form.skiSessions,form.skiDuration].some(v=>v!==""&&(!Number.isInteger(Number(v))||Number(v)<1||Number(v)>1000))?"Unesi ispravan broj i trajanje časova.":"")||
-      (pair&&step>=2&&(!Number.isInteger(Number(form.stayPeople))||Number(form.stayPeople)<1||Number(form.stayPeople)>1000||form.stayBudget!==""&&(!Number.isFinite(Number(form.stayBudget))||Number(form.stayBudget)<0))?"Unesi ispravan broj gostiju i budžet smeštaja.":"");
+      (pair&&step>=2&&(!Number.isInteger(Number(form.stayPeople))||Number(form.stayPeople)<1||Number(form.stayPeople)>1000||(form.stayBudget!==""&&(!Number.isFinite(Number(form.stayBudget))||Number(form.stayBudget)<0)))?"Unesi ispravan broj gostiju i budžet smeštaja.":"");
     if(message){setError(message);return;}
     if(step<3){navigateStep(step+1);return;}
     if(!user){navigate("/login",{state:{requestLocation:form.location,requestDraft:form}});return;}
