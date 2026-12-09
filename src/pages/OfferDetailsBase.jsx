@@ -8,6 +8,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
+import ShareSheet from "../components/ShareSheet";
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1800&q=88";
@@ -710,6 +711,7 @@ export default function OfferDetailsBase({ kind }) {
           </Link>
 
           <PublicOfferGallery photos={galleryPhotos} title={offer.title} category={offer.category || meta.eyebrow} location={offer.location} summary={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
+          <ShareSheet type={kind} title={offer.title} image={galleryPhotos[0]} location={offer.location} subtitle={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} url={`https://www.meetoutdoors.app/${kind}/${offer.id}`} />
           {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
 
           <div className="offerGrid">
