@@ -68,6 +68,7 @@ const ExploreMap = lazy(() => import("./pages/ExploreMap"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
 const HostInvitations = lazy(() => import("./pages/HostInvitations"));
 const ActivateHost = lazy(() => import("./pages/ActivateHost"));
+const AdminCEO = lazy(() => import("./pages/AdminCEO"));
 const AdminExplore = lazy(() => import("./pages/AdminExplore"));
 const AdminMarketplace = lazy(() => import("./pages/AdminMarketplace"));
 const Agent = lazy(() => import("./pages/Agent"));
@@ -140,7 +141,7 @@ function AppRoutes() {
 
   const publicAccountRoute = ["/activate-host", "/reset-password", "/terms", "/privacy", "/host-terms", "/safety", "/cookies", "/delete-account", "/terms-of-service", "/privacy-policy"].includes(location.pathname);
   if (!loading && authError && !publicAccountRoute) return <RouteNotice error />;
-  if (returnToAdmin) return <Navigate to="/admin/explore" replace />;
+  if (returnToAdmin) return <Navigate to="/admin" replace />;
 
   if (
     !loading &&
@@ -424,7 +425,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/login" element={<Login />} />
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/delete-account" element={<DeleteAccount />} />
-        <Route path="/admin" element={<Navigate to="/admin/explore" replace />} />
+        <Route path="/admin" element={<AdminCEO />} />
         <Route path="/cookies" element={<CookiePolicy />} />
         <Route path="/blocked" element={<BlockedAccount />} />
         <Route path="/u/:username" element={<UserProfile />} />
