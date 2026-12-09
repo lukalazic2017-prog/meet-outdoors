@@ -22,6 +22,7 @@ const ACTIVITIES = [
   "Quad",
   "Paragliding",
   "Skiing",
+  "Archery",
   "Boat rides",
 ];
 
