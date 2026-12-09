@@ -69,6 +69,7 @@ const AddPlace = lazy(() => import("./pages/AddPlace"));
 const HostInvitations = lazy(() => import("./pages/HostInvitations"));
 const ActivateHost = lazy(() => import("./pages/ActivateHost"));
 const AdminCEO = lazy(() => import("./pages/AdminCEO"));
+const AdminPeople = lazy(() => import("./pages/AdminPeople"));
 const AdminExplore = lazy(() => import("./pages/AdminExplore"));
 const AdminMarketplace = lazy(() => import("./pages/AdminMarketplace"));
 const Agent = lazy(() => import("./pages/Agent"));
@@ -426,6 +427,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/admin-login" element={<AdminLogin />} />
         <Route path="/delete-account" element={<DeleteAccount />} />
         <Route path="/admin" element={<AdminCEO />} />
+        <Route path="/admin/people" element={<AdminPeople />} />
         <Route path="/cookies" element={<CookiePolicy />} />
         <Route path="/blocked" element={<BlockedAccount />} />
         <Route path="/u/:username" element={<UserProfile />} />
