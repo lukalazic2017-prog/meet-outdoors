@@ -6,6 +6,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 
 import { useAuth } from "../context/AuthContext";
+import { agentPlanParts, agentPlanValid, combineAgentMatches, planLabels } from "../utils/agentPlan";
 
 const agentTranslations={"Može da pokrije ceo tvoj plan":["Can cover your entire plan","Kann deinen gesamten Plan abdecken"],"Pogledaj profil":["View profile","Profil ansehen"],"Pokrećem Agenta...":["Starting Agent...","Agent wird gestartet..."],"Online · vaš AI saputnik za prirodu":["Online · your AI outdoor companion","Online · dein KI-Outdoor-Begleiter"],"DOBRODOŠLI":["WELCOME","WILLKOMMEN"],"REZULTATI SU SPREMNI":["RESULTS ARE READY","ERGEBNISSE SIND BEREIT"],"Ulogujte se da vidite njihove profile i mogućnosti.":["Log in to view their profiles and capabilities.","Melde dich an, um Profile und Angebote zu sehen."],"Uloguj se i otključaj":["Log in to unlock","Anmelden und freischalten"],"Nema pravog match-a. Aktivirati domaćine?":["No suitable match. Notify hosts?","Kein passendes Angebot. Gastgeber benachrichtigen?"],"Da, aktiviraj":["Yes, notify them","Ja, benachrichtigen"],"Ne":["No","Nein"],"Prati svoju potražnju":["Track your request","Anfrage verfolgen"],"LIVE VREME":["LIVE WEATHER","LIVE-WETTER"],"Osećaj":["Feels like","Gefühlt"],"Vetar":["Wind","Wind"],"Padavine":["Precipitation","Niederschlag"],"Uloguj se":["Log in","Anmelden"],"NASTAVITE RAZGOVOR":["CONTINUE THE CONVERSATION","GESPRÄCH FORTSETZEN"],"Besplatno ste isprobali Agenta kroz 2 poruke. Ulogujte se ili napravite nalog da nastavite razgovor bez prekida.":["You tried Agent with two free messages. Log in or create an account to continue.","Du hast den Agenten mit zwei kostenlosen Nachrichten getestet. Melde dich an oder erstelle ein Konto, um fortzufahren."],"Napravi nalog":["Create account","Konto erstellen"],"Agent može da pogreši. Za rizične aktivnosti proverite uslove i stručne izvore.":["Agent can make mistakes. For risky activities, check conditions and expert sources.","Der Agent kann Fehler machen. Prüfe bei riskanten Aktivitäten die Bedingungen und fachkundige Quellen."],"Prvi put idem na planinarenje. Gde da idem?":["I'm hiking for the first time. Where should I go?","Ich gehe zum ersten Mal wandern. Wohin soll ich gehen?"],"Nađi mi avanturu za vikend.":["Find me a weekend adventure.","Finde ein Abenteuer fürs Wochenende."],"Treba mi smeštaj na Tari.":["I need accommodation on Tara.","Ich brauche eine Unterkunft auf der Tara."],"Šta mi treba od opreme za planinarenje?":["What equipment do I need for hiking?","Welche Ausrüstung brauche ich zum Wandern?"],"Kako vam MeetOutdoors Agent može pomoći?":["How can MeetOutdoors Agent help you?","Wie kann dir der MeetOutdoors-Agent helfen?"],"Pitajte me bilo šta o avanturama, smeštaju, opremi, rutama i boravku u prirodi.":["Ask me about adventures, accommodation, equipment, routes and outdoor experiences.","Frag mich nach Abenteuern, Unterkünften, Ausrüstung, Routen und Naturerlebnissen."],"Avanture":["Adventures","Abenteuer"],"Smeštaj":["Accommodation","Unterkünfte"],"Usluge":["Services","Dienstleistungen"],"Iznajmljivanje":["Rentals","Vermietung"]};
 function useAgentTranslation(){const {language}=useLanguage();return v=>language==="sr"?v:agentTranslations[v]?.[language==="de"?1:0]??v;}
@@ -86,7 +87,7 @@ function HostCard({ host }) {
 
       <div className="mo-host-cover">
 
-        {host.cover_url ? <img src={host.cover_url} alt="" /> : <div className="mo-cover-fallback"><Icon name="mountain" size={27}/></div>}
+        {host.cover_url ? <img loading="lazy" decoding="async" src={host.cover_url} alt="" /> : <div className="mo-cover-fallback"><Icon name="mountain" size={27}/></div>}
 
       </div>
 
@@ -96,7 +97,7 @@ function HostCard({ host }) {
 
           <div className="mo-avatar">
 
-            {host.avatar_url ? <img src={host.avatar_url} alt="" /> : <span>{(host.full_name || host.username || "H")[0].toUpperCase()}</span>}
+            {host.avatar_url ? <img loading="lazy" decoding="async" src={host.avatar_url} alt="" /> : <span>{(host.full_name || host.username || "H")[0].toUpperCase()}</span>}
 
           </div>
 
@@ -162,6 +163,7 @@ export default function Agent() {
   const [outdoorDNA, setOutdoorDNA] = useState(null);
 
   const inputRef = useRef(null);
+  const requestLock = useRef(false);
 
   const bottomRef = useRef(null);
 
@@ -215,113 +217,47 @@ export default function Agent() {
 
   }
 
-  async function searchHosts(turn) {
-
-    const params = {
-
-      p_activity: turn.activity || null,
-
-      p_location_text: turn.location_text || null,
-
-      p_needs_adventure: Boolean(turn.needs?.adventure),
-
-      p_needs_accommodation: Boolean(turn.needs?.accommodation),
-
-      p_needs_service: Boolean(turn.needs?.service),
-
-      p_needs_rental: Boolean(turn.needs?.rental),
-
-      p_people_count: Number(turn.people_count) || 1,
-
-      p_limit: 20,
-
-    };
-
-    const rpc = user ? "search_agent_hosts" : "search_agent_hosts_preview";
-
-    const { data, error } = await supabase.rpc(rpc, params);
-
-    if (error) throw error;
-
-    return data || { hosts: [], count: 0, locked: !user };
-
+  async function searchHosts(parts,turn) {
+    const rpc=user?"search_agent_hosts":"search_agent_hosts_preview";
+    const results=await Promise.all(parts.map(async part=>{
+      const {data,error}=await supabase.rpc(rpc,{
+        p_activity:part.activity,p_location_text:turn.location_text||null,
+        p_needs_adventure:part.type==="adventure",p_needs_accommodation:part.type==="accommodation",
+        p_needs_service:part.type==="service",p_needs_rental:part.type==="rental",
+        p_people_count:part.people,p_limit:20
+      });
+      if(error||data?.success!==true)throw error||new Error("Pretraga nije uspela.");
+      return data;
+    }));
+    return combineAgentMatches(results,parts,!user);
   }
-
   async function activateHosts(context) {
-
-    if (!user) {
-
-      push({ role: "assistant", type: "login", text: "Ulogujte se da bih mogao da pošaljem vaš zahtev relevantnim domaćinima." });
-
-      return;
-
-    }
-
-    const turn = context?.turn || {};
-
-    const originalText = context?.originalText || "";
-    if (turn.needs?.adventure && !String(turn.activity || "").trim()) {
+    if(!user){navigate("/login");return;}
+    if(requestLock.current||!context||context!==awaitingActivation)return;
+    requestLock.current=true;setThinking(true);
+    try{
+      const turn=context.turn;
+      if(!agentPlanValid(context.parts))throw new Error("Dopuni šta tačno tražiš.");
+      const {data,error}=await supabase.rpc("create_marketplace_plan",{
+        p_parts:context.parts,p_location_text:turn.location_text||null,
+        p_start_date:turn.start_date||null,p_end_date:turn.end_date||null,
+        p_currency:turn.currency||"RSD",p_has_car:null
+      });
+      if(error)throw error;
+      if(data?.success!==true||data?.requests?.length!==context.parts.length)throw new Error("Objava nije potvrđena.");
       setAwaitingActivation(null);
-      push({ role: "assistant", type: "text", text: "Koju avanturu ili aktivnost želiš? Napiši mi to da bih pravilno poslao zahtev domaćinima." });
-      return;
-    }
-
-    const intentType =
-
-      turn.needs?.accommodation && turn.needs?.adventure ? "mixed" :
-
-      turn.needs?.accommodation && !turn.needs?.adventure ? "accommodation" :
-
-      "adventure";
-
-    const { data, error } = await supabase.rpc("create_adventure_intent_and_notify_hosts", {
-
-      p_activity: turn.activity || null,
-
-      p_location_text: turn.location_text || null,
-
-      p_start_date: turn.start_date || null,
-
-      p_end_date: turn.end_date || null,
-
-      p_people_count: Number(turn.people_count) || 1,
-
-      p_budget_per_person: turn.budget_per_person == null ? null : Number(turn.budget_per_person),
-
-      p_currency: turn.currency || "RSD",
-
-      p_difficulty: turn.difficulty || null,
-
-      p_has_car: null,
-
-      p_notes: originalText || null,
-
-      p_intent_type: intentType,
-
-    });
-
-    if (error) throw error;
-    if (data?.success !== true || !data?.intent_id) throw new Error("Zahtev nije potvrđen. Pokušaj ponovo.");
-    setAwaitingActivation(null);
-
-    push({
-
-      role: "assistant",
-
-      type: "success",
-      intentId: data.intent_id,
-
-      text: `Aktivirao sam relevantne domaćine i poslao vaš zahtev.${data?.hosts_notified != null ? ` Obavešteno je ${data.hosts_notified} domaćina.` : ""}`,
-
-    });
-
+      push({role:"assistant",type:"success",intentId:data.intent_id,multiple:data.requests.length>1,
+        text:`Objavljeno potražnji: ${data.requests.length}. ${Number(data.hosts_notified)===0?"Trenutno nema novih obaveštenih domaćina; potražnje ostaju otvorene.":`Kreirano obaveštenja: ${data.hosts_notified}.`}`});
+    }catch(err){push({role:"assistant",type:"error",text:err?.message||"Objava nije uspela."});}
+    finally{requestLock.current=false;setThinking(false);}
   }
 
   async function sendMessage(raw) {
 
     const text = String(raw ?? input).trim();
 
-    if (!text || thinking) return;
+    if (!text || requestLock.current || thinking) return;
+    if(awaitingActivation&&/^(da|može|moze|aktiviraj|pošalji|posalji|da, aktiviraj hostove\.?)$/i.test(text)){setInput("");await activateHosts(awaitingActivation);return;}
 
     // Guests can have two real conversation turns.
 
@@ -345,6 +281,8 @@ export default function Agent() {
 
     }
 
+    requestLock.current=true;
+    setAwaitingActivation(null);
     setInput("");
 
     push({ role: "user", type: "text", text });
@@ -387,84 +325,30 @@ export default function Agent() {
 
       if (!data?.success) throw new Error(data?.error || "Agent nije uspeo da odgovori.");
 
-      if (data.action === "activate_hosts") {
-
-        if (!awaitingActivation) {
-
-          push({ role: "assistant", type: "text", text: "Nemam aktivan zahtev za slanje domaćinima. Recite mi prvo šta tražite." });
-
-        } else {
-
-          await activateHosts(awaitingActivation);
-
-        }
-
+      if(data.action==="activate_hosts"){
+        push({role:"assistant",type:"text",text:"Za objavu najpre proveri plan i izričito potvrdi potražnju."});
         return;
-
       }
-
-      if (data.action === "decline_host_activation") {
-
-        setAwaitingActivation(null);
-
-        push({ role: "assistant", type: "text", text: data.message || "U redu. Neću slati zahtev domaćinima. Možemo da probamo nešto drugo." });
-
-        return;
-
+      if(data.action==="decline_host_activation"){
+        push({role:"assistant",type:"text",text:"U redu, zahtev nije objavljen."});return;
       }
-
-      if (data.action === "host_search") {
-
-        push({ role: "assistant", type: "text", text: data.message || "Proveravam koji domaćini odgovaraju vašem planu." });
-
-        const result = await searchHosts(data);
-
-        const count = Number(result?.count || result?.hosts?.length || 0);
-
-        if (count > 0 && !user) {
-
-          push({ role: "assistant", type: "locked", count });
-
-          return;
-
+      if(data.action==="host_search"){
+        const parts=agentPlanParts(data,text);
+        if(!agentPlanValid(parts)){
+          push({role:"assistant",type:"text",text:"Napiši mi tačno koju avanturu, uslugu ili opremu tražiš."});return;
         }
-
-        if (count > 0) {
-
-          push({
-
-            role: "assistant",
-
-            type: "hosts",
-
-            text: `Pronašao sam ${count} ${count === 1 ? "domaćina" : "domaćina"}. Evo ko najbolje odgovara onome što tražite:`,
-
-            hosts: result.hosts || [],
-
-          });
-
-          return;
-
+        const result=await searchHosts(parts,data);
+        if(result.count>0&&!user){
+          push({role:"assistant",type:"locked",count:result.count});
+        }else if(result.count>0){
+          push({role:"assistant",type:"hosts",text:"Pronašao sam potencijalno odgovarajuće domaćine. Termin i cenu potvrđuje domaćin.",hosts:result.hosts});
         }
-
-        const ctx = { turn: data, originalText: text };
-
+        const missing=parts.filter(part=>result.missing_needs.includes(part.type));
+        const publishParts=missing.length?missing:parts;
+        const ctx={turn:data,parts:publishParts};
         setAwaitingActivation(ctx);
-
-        push({
-
-          role: "assistant",
-
-          type: "activation",
-
-          text: "Trenutno nema dovoljno odgovarajuće ponude. Da aktiviram relevantne domaćine i pošaljem im vaš zahtev?",
-
-          context: ctx,
-
-        });
-
+        push({role:"assistant",type:"activation",text:missing.length?"Za sledeće kategorije nema odgovarajućih rezultata. Objavi potražnju da ti domaćini pošalju ponude.":"Možeš da objaviš potražnju i dobiješ konkretne ponude.",context:ctx});
         return;
-
       }
 
       if (data.action === "weather") {
@@ -493,6 +377,7 @@ export default function Agent() {
 
     } finally {
 
+      requestLock.current=false;
       setThinking(false);
 
       setTimeout(() => inputRef.current?.focus(), 80);
@@ -589,7 +474,7 @@ export default function Agent() {
 
                       <div className="mo-special-icon"><Icon name="lock" size={20}/></div>
 
-                      <div><span>{tr("REZULTATI SU SPREMNI")}</span><h3>Pronašao sam {m.count} domaćina.</h3><p>{tr("Ulogujte se da vidite njihove profile i mogućnosti.")}</p>
+                      <div><span>{tr("REZULTATI SU SPREMNI")}</span><h3>Pronašao sam {m.count} rezultata po kategorijama.</h3><p>{tr("Ulogujte se da vidite njihove profile i mogućnosti.")}</p>
 
                         <button onClick={() => navigate("/login")}>{tr("Uloguj se i otključaj")} <Icon name="arrow" size={15}/></button>
 
@@ -599,19 +484,19 @@ export default function Agent() {
 
                   )}
 
-                  {m.type === "activation" && (
+                  {m.type === "activation" && m.context===awaitingActivation && (
 
                     <div className="mo-special-card activation">
 
                       <div className="mo-special-icon"><Icon name="sparkles" size={20}/></div>
 
-                      <div><span>HOST ENGINE</span><h3>{tr("Nema pravog match-a. Aktivirati domaćine?")}</h3><p>{m.text}</p>
+                      <div><span>HOST ENGINE</span><h3>Objava potražnje</h3><p>{m.text}</p><div style={{fontSize:13,lineHeight:1.6}}>{m.context.parts.map(part=><p key={part.type}>{planLabels[part.type]}{part.activity?` · ${part.activity}`:""} · {part.people} osoba · {part.budget==null?"Budžet po dogovoru":`${part.budget} ${m.context.turn.currency||"RSD"} po osobi`}</p>)}<p>{m.context.turn.location_text||"Lokacija po dogovoru"} · {m.context.turn.start_date||"Termin po dogovoru"}{m.context.turn.end_date?` – ${m.context.turn.end_date}`:""}</p></div>
 
                         <p style={{fontSize:12,lineHeight:1.5}}>Aktiviranjem se objavljuje potražnja: domaćini vide ime i avatar, a gosti samo anonimni pregled aktivnosti, lokacije, termina, broja osoba i budžeta.</p><div className="mo-choice">
 
-                          <button onClick={() => sendMessage("Da, aktiviraj hostove.")}>{tr("Da, aktiviraj")}</button>
+                          <button disabled={thinking} onClick={() => activateHosts(m.context)}>{tr("Da, aktiviraj")}</button>
 
-                          <button className="secondary" onClick={() => sendMessage("Ne, ne treba.")}>{tr("Ne")}</button>
+                          <button className="secondary" disabled={thinking} onClick={() => setAwaitingActivation(null)}>{tr("Ne")}</button>
 
                         </div>
 
@@ -621,7 +506,7 @@ export default function Agent() {
 
                   )}
 
-                  {m.type === "success" && <div className="mo-bubble agent-bubble success"><span className="mo-check"><Icon name="check" size={15}/></span><div><p>{m.text}</p>{m.intentId && <Link className="mo-inline-link" to={`/agent/request/${m.intentId}`}>{tr("Prati svoju potražnju")} <Icon name="arrow" size={14}/></Link>}</div></div>}
+                  {m.type === "success" && <div className="mo-bubble agent-bubble success"><span className="mo-check"><Icon name="check" size={15}/></span><div><p>{m.text}</p>{m.intentId && <Link className="mo-inline-link" to={m.multiple?"/my-requests":`/agent/request/${m.intentId}`}>{tr("Prati svoju potražnju")} <Icon name="arrow" size={14}/></Link>}</div></div>}
 
                   {m.type === "weather" && (
 
