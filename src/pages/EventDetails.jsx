@@ -862,7 +862,7 @@ export default function EventDetails() {
               title={event.title || "Outdoor avantura"}
               image={eventPhotos[0] || FALLBACK_COVER}
               location={location}
-              subtitle={`${adventureTerm} · ${event.price || 0} ${event.currency || "EUR"}`}
+              subtitle={event.price == null ? adventureTerm : `${adventureTerm} · ${event.price} ${event.currency || "EUR"}`}
               url={`https://www.meetoutdoors.app/event/${event.id}`}
               triggerClassName="eventShareButton"
               triggerEyebrow="PODELI"
