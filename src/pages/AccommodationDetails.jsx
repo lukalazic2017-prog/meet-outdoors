@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
+import ShareSheet from "../components/ShareSheet";
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1800&q=88";
@@ -467,6 +468,7 @@ export default function AccommodationDetails() {
           </Link>
 
           <PublicOfferGallery photos={galleryPhotos} title={accommodation.title} category={accommodation.type || "Outdoor smeštaj"} location={accommodation.location} summary={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
+          <ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
           {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
 
           <div className="detailsGrid">
