@@ -45,3 +45,13 @@ test("both parties agreed, outcome cannot be submitted again",async()=>{
  await screen.findByText("Realizovano — potvrđeno");
  expect(screen.queryByRole("button",{name:"Realizovano",exact:true})).not.toBeInTheDocument();
 });
+test("admin can recheck an open request without misleading claims when no host is available",async()=>{
+ const open={...d,status:"open",stage:"no_offers",offers_count:0};
+ supabase.rpc.mockImplementation((method)=>Promise.resolve(method==="admin_marketplace_list"?{data:{summary:{total:1,no_offers:1},filtered_total:1,items:[open]},error:null}:method==="admin_marketplace_redispatch"?{data:{eligible_hosts:0,new_notifications:0},error:null}:{data:{...open,offers:[],notified_hosts:0},error:null}));
+ render(<MemoryRouter future={future}><AdminMarketplace/></MemoryRouter>);
+ await screen.findByRole("heading",{name:"Skijanje"});
+ fireEvent.click(screen.getByRole("button",{name:/^Detalji/}));
+ fireEvent.click(await screen.findByRole("button",{name:"Proveri i obavesti"}));
+ expect(await screen.findByText(/Trenutno nema odgovarajućih domaćina/)).toBeInTheDocument();
+ expect(supabase.rpc).toHaveBeenCalledWith("admin_marketplace_redispatch",{p_intent_id:"d"});
+});
