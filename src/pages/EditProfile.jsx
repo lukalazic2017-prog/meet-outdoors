@@ -845,7 +845,7 @@ export default function EditProfile() {
 
     try {
       const { data, error: functionError } =
-        await supabase.functions.invoke("delete-account", { body: {} });
+        await supabase.functions.invoke("delete-account", { body: { confirmation: deleteConfirmation } });
 
       if (functionError) {
         let errorPayload = null;
@@ -882,6 +882,11 @@ export default function EditProfile() {
           detailedMessage ||
             "Brisanje naloga nije uspelo."
         );
+      }
+
+      if (data?.state === "pending") {
+        setDeleteError(data.message || "Zahtev je evidentiran. Podrška mora da proveri povezane poslovne podatke pre brisanja. Nalog još nije obrisan.");
+        return;
       }
 
       if (!data?.success) {
@@ -1625,8 +1630,7 @@ export default function EditProfile() {
                     <small>Opasna zona</small>
                     <h3>Obriši nalog</h3>
                     <p>
-                      Trajno briše tvoj MeetOutdoors nalog i podatke
-                      povezane sa njim. Ovu radnju nije moguće poništiti.
+                      Pokreće trajno brisanje naloga. Ako postoje rezervacije, fakture ili drugi poslovni zapisi, zahtev ide na proveru podrške.
                     </p>
                   </div>
                 </div>
@@ -1685,8 +1689,7 @@ export default function EditProfile() {
             </h2>
 
             <p className="deleteModalText">
-              Biće trajno obrisan tvoj MeetOutdoors nalog i podaci
-              povezani sa njim. Ovu radnju nije moguće poništiti.
+              Ako nema povezanih poslovnih zapisa, nalog se trajno briše. Ako postoje, zahtev se evidentira radi bezbedne obrade. Neophodna dokumentacija može biti zadržana.
             </p>
 
             <label className="deleteConfirmationField">

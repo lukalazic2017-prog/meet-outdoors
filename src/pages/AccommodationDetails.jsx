@@ -442,13 +442,14 @@ export default function AccommodationDetails() {
 
   const deleteUnit = async (unit) => {
     if (!isOwner || !window.confirm(`${unit.is_active===false?"Aktiviraj":"Deaktiviraj"} jedinicu "${unit.title}"?`)) return;
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("accommodation_units")
       .update({is_active:unit.is_active===false})
       .eq("id", unit.id)
-      .eq("host_id", accommodation.host_id);
-    if (error) {
-      window.alert(error.message);
+      .eq("host_id", accommodation.host_id)
+      .select("id").maybeSingle();
+    if (error || !data) {
+      window.alert(error?.message || "Jedinica nije ažurirana.");
       return;
     }
     setUnits((current) => current.map((item) => item.id === unit.id ? {...item,is_active:unit.is_active===false} : item));

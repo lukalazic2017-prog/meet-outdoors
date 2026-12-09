@@ -650,14 +650,15 @@ export default function OfferDetailsBase({ kind }) {
 
     if (!confirmed) return;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("host_offer_variants")
       .update({is_active:false})
       .eq("id", variant.id)
-      .eq("host_id", offer.host_id);
+      .eq("host_id", offer.host_id)
+      .select("id").maybeSingle();
 
-    if (error) {
-      window.alert(error.message);
+    if (error || !data) {
+      window.alert(error?.message || "Varijanta nije deaktivirana.");
       return;
     }
 

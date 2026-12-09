@@ -25,6 +25,7 @@ import {
 import "leaflet/dist/leaflet.css";
 import { supabase } from "../supabaseClient";
 import ShareSheet from "../components/ShareSheet";
+import HostListingArchive from "../components/HostListingArchive";
 import SeoHead from "../seo/SeoHead";
 
 const FALLBACK_AVATAR =
@@ -506,7 +507,7 @@ function EventCard({
             onClick={() => onDelete?.(event)}
           >
             <Icon name="trash" size={14} />
-            <Localized text="Obriši" />
+            <Localized text="Povuci iz ponude" />
           </button>
         </div>
       )}
@@ -626,7 +627,7 @@ function SingleAdventureFeature({
                 onClick={() => onDelete?.(event)}
               >
                 <Icon name="trash" size={15} />
-                <span><Localized text="Obriši" /></span>
+                <span><Localized text="Povuci iz ponude" /></span>
               </button>
             </div>
           </>
@@ -766,7 +767,7 @@ function OfferCard({
               aria-label="Obriši ponudu"
             >
               <Icon name="trash" size={14} />
-              <span><Localized text="Obriši" /></span>
+              <span><Localized text="Povuci iz ponude" /></span>
             </button>
           </div>
         )}
@@ -1194,7 +1195,7 @@ function SingleAccommodationFeature({
               aria-label="Obriši smeštaj"
             >
               <Icon name="trash" size={14} />
-              <span><Localized text="Obriši" /></span>
+              <span><Localized text="Povuci iz ponude" /></span>
             </button>
           </div>
         )}
@@ -1315,7 +1316,7 @@ function SingleOfferFeature({
               aria-label="Obriši ponudu"
             >
               <Icon name="trash" size={14} />
-              <span><Localized text="Obriši" /></span>
+              <span><Localized text="Povuci iz ponude" /></span>
             </button>
           </div>
         )}
@@ -1425,7 +1426,7 @@ function AccommodationCard({
               aria-label="Obriši smeštaj"
             >
               <Icon name="trash" size={14} />
-              <span><Localized text="Obriši" /></span>
+              <span><Localized text="Povuci iz ponude" /></span>
             </button>
           </div>
         )}
@@ -2507,14 +2508,17 @@ export default function HostProfile() {
 
     if (!confirmed) return;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("events")
       .update({is_active:false})
       .eq("id", item.id)
-      .eq("host_id", profile.id);
+      .eq("host_id", profile.id)
+      .eq("is_active", true)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
-      window.alert(error.message || "Avantura nije obrisana.");
+    if (error || !data) {
+      window.alert(error?.message || "Avantura nije povučena. Osveži stranicu i pokušaj ponovo.");
       return;
     }
 
@@ -2530,14 +2534,17 @@ export default function HostProfile() {
 
     if (!confirmed) return;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("host_offers")
       .update({is_active:false})
       .eq("id", item.id)
-      .eq("host_id", profile.id);
+      .eq("host_id", profile.id)
+      .eq("is_active", true)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
-      window.alert(error.message || "Ponuda nije obrisana.");
+    if (error || !data) {
+      window.alert(error?.message || "Ponuda nije povučena. Osveži stranicu i pokušaj ponovo.");
       return;
     }
 
@@ -2839,14 +2846,17 @@ export default function HostProfile() {
     );
     if (!confirmed) return;
 
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("host_accommodations")
       .update({is_active:false})
       .eq("id", item.id)
-      .eq("host_id", profile.id);
+      .eq("host_id", profile.id)
+      .eq("is_active", true)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
-      window.alert(error.message || "Smeštaj nije obrisan.");
+    if (error || !data) {
+      window.alert(error?.message || "Smeštaj nije povučen. Osveži stranicu i pokušaj ponovo.");
       return;
     }
 
@@ -3280,6 +3290,7 @@ export default function HostProfile() {
           {hasGallery && <a href="#host-gallery">Galerija</a>}
           <a href="#host-reviews">Recenzije</a>
         </nav>
+        {isOwnProfile && <HostListingArchive hostId={profile.id} onRestored={loadProfile} onRevision={events.length+offers.length+accommodations.length} />}
         {hasMultipleContentSections && (
           <section className="hostCategoryShowcase" aria-label="Šta domaćin nudi">
             <div className="hostCategoryShowcaseHead">
