@@ -72,7 +72,7 @@ async function makeCard({type,title,image,avatar,location,subtitle,organizer,ver
   ctx.font="32px Arial";ctx.fillStyle="#e3ebdd";
   if(location){for(const line of lines(ctx,location,932,1)){ctx.fillText(line,76,y);y+=43;}}
   if(subtitle || organizer){for(const line of lines(ctx,[subtitle,organizer].filter(Boolean).join(" · "),932,1)){ctx.fillText(line,76,y);y+=43;}}
-  if(type==="host" && verified===true){ctx.font="bold 28px Arial";ctx.fillStyle="#cbd9b8";ctx.fillText("✓ "+copy.verified,76,y);}
+  if(type==="host" && verified===true){ctx.font="bold 28px Arial";ctx.fillStyle="#cbd9b8";ctx.fillText("✓ "+copy.verified,76,Math.min(y,1490));}
   // Lower area stays clear of Story controls; QR is a real URL, not a fake button.
   ctx.fillStyle="#cbd9b8";ctx.fillRect(74,1510,932,2);
   if(qr){ctx.fillStyle="#fff";ctx.fillRect(74,1540,166,166);ctx.drawImage(qr,74,1540,166,166);}
@@ -136,7 +136,7 @@ export default function ShareSheet({type="host",title,image,avatar,location,subt
     await copyLink();
   }
   return <>
-    <button type="button" className={triggerClassName} onClick={()=>setOpen(true)}><Share2 size={17}/><div>{triggerEyebrow&&<small>{triggerEyebrow}</small>}<strong>{language==="sr"?(triggerLabel || copy.share):copy.share}</strong></div></button>
+    <button type="button" className={triggerClassName} style={triggerClassName==="moShareTrigger"?{display:"inline-flex",alignItems:"center",gap:9,border:"1px solid #b9cbbd",background:"#233d32",color:"white",borderRadius:13,padding:"12px 18px",cursor:"pointer",margin:"12px 0"}:undefined} onClick={()=>setOpen(true)}><Share2 size={17}/><div>{triggerEyebrow&&<small>{triggerEyebrow}</small>}<strong>{language==="sr"?(triggerLabel || copy.share):copy.share}</strong></div></button>
     {open&&createPortal(<div className="moStudioOverlay" onClick={()=>setOpen(false)}>
       <section className="moStudio" role="dialog" aria-modal="true" aria-label={copy.heading} onClick={e=>e.stopPropagation()}>
         <header><div><small>MEETOUTDOORS · SHARE STUDIO</small><h2>{copy.heading}</h2></div><button type="button" aria-label={copy.close} onClick={()=>setOpen(false)}><X size={20}/></button></header>
