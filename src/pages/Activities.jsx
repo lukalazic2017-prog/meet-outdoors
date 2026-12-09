@@ -13,13 +13,14 @@ const activities = [
   "🏍️ Quad",
   "🪂 Paragliding",
   "⛷️ Skiing",
+  "🎯 Archery",
   "🚤 Boat Rides",
 ];
 
 export default function Activities() {
  const {language}=useLanguage();
  const index=language==="sr"?0:language==="de"?2:1;
- const names=[["Planinarenje","Hiking","Wandern"],["Kampovanje","Camping","Camping"],["Rafting","Rafting","Rafting"],["Biciklizam","Cycling","Radfahren"],["Trčanje","Running","Laufen"],["Košarka","Basketball","Basketball"],["Tenis","Tennis","Tennis"],["Pecanje","Fishing","Angeln"],["Kvad","Quad","Quadfahren"],["Paraglajding","Paragliding","Gleitschirmfliegen"],["Skijanje","Skiing","Skifahren"],["Vožnja čamcem","Boat rides","Bootsfahrten"]];
+ const names=[["Planinarenje","Hiking","Wandern"],["Kampovanje","Camping","Camping"],["Rafting","Rafting","Rafting"],["Biciklizam","Cycling","Radfahren"],["Trčanje","Running","Laufen"],["Košarka","Basketball","Basketball"],["Tenis","Tennis","Tennis"],["Pecanje","Fishing","Angeln"],["Kvad","Quad","Quadfahren"],["Paraglajding","Paragliding","Gleitschirmfliegen"],["Skijanje","Skiing","Skifahren"],["Streličarstvo","Archery","Bogenschießen"],["Vožnja čamcem","Boat rides","Bootsfahrten"]];
   return (
     <main style={styles.page}>
       <div style={styles.hero}>
