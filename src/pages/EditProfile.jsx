@@ -1522,7 +1522,7 @@ export default function EditProfile() {
                             )}
                           </span>
 
-                          {activity}
+                          <Localized text={activity==="Archery"?"Streličarstvo":activity}/>
                         </button>
                       );
                     }
