@@ -1,15 +1,37 @@
 {
   "functions": {
-    "api/seo.mjs": { "includeFiles": "build/index.html" }
+    "api/seo.mjs": {
+      "includeFiles": "build/index.html"
+    }
   },
   "routes": [
+    {
+      "src": "/(.*)",
+      "headers": {
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "strict-origin-when-cross-origin",
+        "X-Frame-Options": "SAMEORIGIN"
+      },
+      "continue": true
+    },
     {
       "src": "/events/destinacije/([^/]+)/?",
       "dest": "/api/seo?type=destination&slug=$1"
     },
-    { "src": "/destinacije/?", "dest": "/api/seo?type=destinations" },
-    { "src": "/destinacije-sitemap\\.xml", "dest": "/api/seo?type=destination-sitemap" },
-    { "handle": "filesystem" },
-    { "src": "/(?!api/).*", "dest": "/index.html" }
+    {
+      "src": "/destinacije/?",
+      "dest": "/api/seo?type=destinations"
+    },
+    {
+      "src": "/destinacije-sitemap\\.xml",
+      "dest": "/api/seo?type=destination-sitemap"
+    },
+    {
+      "handle": "filesystem"
+    },
+    {
+      "src": "/(?!api/).*",
+      "dest": "/index.html"
+    }
   ]
 }

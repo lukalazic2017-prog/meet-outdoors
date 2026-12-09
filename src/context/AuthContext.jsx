@@ -75,7 +75,12 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      const { data: ownProfile, error: profileError } = await supabase.rpc("get_my_profile").single();
+      const [profileResult, initialCompletion] = await Promise.all([
+        supabase.rpc("get_my_profile").single(),
+        supabase.rpc("is_my_profile_complete"),
+      ]);
+      const {data: ownProfile,error: profileError}=profileResult;
+      let completion=initialCompletion;
       if (profileError || !ownProfile || ownProfile.id !== currentUser.id) throw new Error("Profile unavailable");
       if (!active()) return;
       let resolvedProfile = ownProfile;
@@ -85,7 +90,10 @@ export function AuthProvider({ children }) {
         if (!active()) return;
         if (!restoreError) {
           const { data: refreshedProfile } = await supabase.rpc("get_my_profile").single();
-          if (refreshedProfile?.id === currentUser.id) resolvedProfile = refreshedProfile;
+          if (refreshedProfile?.id === currentUser.id) {
+            resolvedProfile = refreshedProfile;
+            completion=await supabase.rpc("is_my_profile_complete");
+          }
         }
       }
 
@@ -97,7 +105,7 @@ export function AuthProvider({ children }) {
         if (invitationError) throw invitationError;
         resolvedProfile={...resolvedProfile,hostInvitation:invitation||null};
       }
-      const { data: complete, error: completionError } = await supabase.rpc("is_my_profile_complete");
+      const { data: complete, error: completionError } = completion;
       if (completionError) throw completionError;
       if (!active()) return;
       setProfile(resolvedProfile);
