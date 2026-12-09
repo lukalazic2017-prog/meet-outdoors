@@ -27,6 +27,26 @@
       "dest": "/api/seo?type=destination-sitemap"
     },
     {
+      "src": "/h/([^/]+)/?",
+      "dest": "/api/seo?type=share-host&username=$1"
+    },
+    {
+      "src": "/event/([^/]+)/?",
+      "dest": "/api/seo?type=share-event&id=$1"
+    },
+    {
+      "src": "/accommodation/([^/]+)/?",
+      "dest": "/api/seo?type=share-accommodation&id=$1"
+    },
+    {
+      "src": "/service/([^/]+)/?",
+      "dest": "/api/seo?type=share-service&id=$1"
+    },
+    {
+      "src": "/rental/([^/]+)/?",
+      "dest": "/api/seo?type=share-rental&id=$1"
+    },
+    {
       "handle": "filesystem"
     },
     {
