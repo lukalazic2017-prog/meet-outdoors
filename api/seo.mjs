@@ -484,7 +484,37 @@ async function loadDestinations() {
   };
 }
 
+// Minimal public metadata for social link previews; all reads use the anonymous RLS role.
+async function loadSharePreview(type, value) {
+  if (!value || value.length > 200) return null;
+  const kind = type.slice(6);
+  const config = {
+    host: {table:"profiles",path:"h",label:"Domaćin",select:"username,full_name,city,country,cover_url,avatar_url,bio"},
+    event: {table:"events",path:"event",label:"Avantura",select:"id,title,description,location,country,cover_url"},
+    accommodation: {table:"host_accommodations",path:"accommodation",label:"Smeštaj",select:"id,title,description,location,cover_url"},
+    service: {table:"host_offers",path:"service",label:"Usluga",select:"id,title,description,location,cover_url"},
+    rental: {table:"host_offers",path:"rental",label:"Iznajmljivanje",select:"id,title,description,location,cover_url"}
+  }[kind];
+  if (!config) return null;
+  const filters = kind === "host" ? {username:"eq."+value,role:"eq.host"} : {id:"eq."+value,is_active:"eq.true"};
+  if (kind === "service" || kind === "rental") filters.offer_type="eq."+kind;
+  const [row] = await supabaseRows(config.table,{...filters,select:config.select,limit:"1"});
+  if (!row) return null;
+  const name = row.title || row.full_name || row.username || config.label;
+  const location = [row.location || row.city,row.country].filter(Boolean).join(", ");
+  const canonical = SITE_URL+"/"+config.path+"/"+encodeURIComponent(row.username || row.id);
+  const description = plain([config.label,location,row.description || row.bio].filter(Boolean).join(" · "),155);
+  return {
+    title: name+" | MeetOutdoors", description, canonical,
+    image: absoluteImage(row.cover_url || row.avatar_url || "/og-banner.png"),
+    type: kind === "host" ? "profile" : "website",
+    structuredData: {"@context":"https://schema.org","@type":"WebPage",name,url:canonical,description},
+    body: "<main><h1>"+esc(name)+"</h1><p>"+esc(description)+"</p></main>"
+  };
+}
+
 async function loadSeoData(type, value) {
+  if (type && type.startsWith("share-")) return loadSharePreview(type, value);
   if (type === "destination" && value) return loadDestination(value);
   if (type === "destinations") return loadDestinations();
   if (type === "place") return loadPlace(value);
@@ -591,7 +621,7 @@ export async function GET(request) {
 
     if (!seo) {
       return new Response(indexHtml, {
-        status: 404,
+        status: type?.startsWith("share-") ? 200 : 404,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "public, max-age=0, s-maxage=60",
@@ -608,7 +638,7 @@ export async function GET(request) {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
         "Cache-Control":
-          "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
+          type?.startsWith("share-") ? "public, max-age=0, s-maxage=60" : "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
       },
     });
   } catch (error) {
