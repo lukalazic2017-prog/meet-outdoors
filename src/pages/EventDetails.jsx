@@ -108,6 +108,7 @@ const ACTIVITY_LABELS = Object.fromEntries([
   ["paragliding", "Paraglajding"],
   ["skydiving", "Padobranstvo"],
   ["skiing", "Skijanje"],
+  ["archery", "Streličarstvo"],
   ["snowboarding", "Snowboarding"],
   ["snowshoeing", "Krpljanje"],
   ["horse riding", "Jahanje"],
