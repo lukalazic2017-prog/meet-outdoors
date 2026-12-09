@@ -3265,8 +3265,9 @@ export default function HostProfile() {
               title={displayName}
               image={profile.cover_url || FALLBACK_COVER}
               avatar={profile.avatar_url || FALLBACK_AVATAR}
+              verified={profile.is_verified === true}
               location={location}
-              url={`https://www.meetoutdoors.app/h/${profile.username}`}
+              url={`https://www.meetoutdoors.app/h/${encodeURIComponent(profile.username)}`}
               triggerClassName="identityShareButton"
               triggerEyebrow=""
               triggerLabel="Podeli"
