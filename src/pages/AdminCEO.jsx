@@ -4,6 +4,7 @@ import {Link,Navigate} from "react-router-dom";
 import {supabase} from "../supabaseClient";
 import {useAuth} from "../context/AuthContext";
 import "./AdminCEO.css";
+import AdminMonetization from "../components/MonetizationControl";
 
 const cats={adventure:"Avanture",accommodation:"Smeštaj",service:"Usluge",rental:"Iznajmljivanje",mixed:"Kombinovano"};
 const currencies=["RSD","EUR","USD"];
@@ -70,6 +71,7 @@ export default function AdminCEO(){
  return <main className="ceoPage"><div className="ceoWrap">
  <header className="ceoHero"><div><span className="ceoKicker">MEETOUTDOORS / CEO CONTROL CENTER</span><h1>Poslovanje na dlanu.</h1><p>Stvarni podaci, trendovi, finansije i operativne odluke. Izaberi period, otvori svaki pokazatelj i pređi na upravljanje.</p></div><div><button className="ceoBtn" onClick={()=>setRefresh(x=>x+1)} disabled={loading}>Osveži podatke</button><button className="ceoBtn" onClick={logout} style={{marginLeft:8}}>Odjava</button></div></header>
  <nav className="ceoNav" aria-label="Administracija"><Link to="/admin/people">Imenik i kontakti</Link><Link to="/admin/explore">Upravljanje sistemom i finansijama</Link><Link to="/admin/marketplace">Marketplace</Link><Link to="/admin/host-invitations">Pozivi domaćinima</Link><Link to="/">Javni sajt</Link></nav>
+ <AdminMonetization refresh={refresh}/>
  <section className="ceoPanel"><span className="ceoKicker">01 / FILTERI</span><h2>Izaberi period i segment.</h2><div className="ceoPresets">{presets.map(([k,label])=><button key={k} type="button" className="ceoBtn" aria-pressed={activePreset===k} onClick={()=>quick(k)}>{label}</button>)}</div>
  <form className="ceoFilters" onSubmit={apply}>
  <label className="ceoField">Od<input type="date" required value={draft.from} max={draft.to} onChange={e=>change("from",e.target.value)}/></label><label className="ceoField">Do<input type="date" required value={draft.to} min={draft.from} onChange={e=>change("to",e.target.value)}/></label>
