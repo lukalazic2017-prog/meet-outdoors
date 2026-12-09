@@ -1,3 +1,4 @@
+import {PromotionMessage} from "../components/MonetizationControl";
 import { Localized, useLanguage } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -1643,6 +1644,7 @@ function GuestHome({ platformStats, discovery }) {
                 {tr("Objavi događaje, upravljaj rezervacijama i gradi reputaciju pouzdanog outdoor domaćina.")}
               </p>
 
+              <PromotionMessage />
               <Link to="/signup">
                 {tr("Postani domaćin")}
                 <Icon name="arrowRight" />
