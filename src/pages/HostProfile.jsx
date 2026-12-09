@@ -639,6 +639,7 @@ function SingleAdventureFeature({
 const SERVICE_CATEGORIES = [
   "Vodič",
   "Instruktor",
+  "Instruktor streličarstva",
   SKI_CATEGORY,
   "Prevoz / transfer",
   "Fotografija / video",
@@ -669,6 +670,7 @@ const RENTAL_CATEGORIES = [
   "Čamac",
   "Quad / ATV",
   "Ski / snowboard oprema",
+  "Streličarska oprema",
   "Kamp oprema",
   "Planinarska oprema",
   "Penjačka / via ferrata oprema",
