@@ -35,6 +35,9 @@ export function useLanguage() {
 }
 
 export const literalMessages = {
+  "Streličarstvo": ["Archery", "Bogenschießen"],
+  "Instruktor streličarstva": ["Archery instructor", "Bogenschießtrainer"],
+  "Streličarska oprema": ["Archery equipment", "Bogenschießausrüstung"],
   "Adresa za test (opciono, prazno: mejl administratorskog naloga)": ["Test recipient (optional, blank: administrator account email)", "Testempfänger (optional, leer: E-Mail des Administratorkontos)"],
   "Pošalji testni obračun": ["Send test statement", "Testabrechnung senden"],
   "Slanje obračuna mejlom": ["Invoice email delivery", "Abrechnungen per E-Mail"],
