@@ -398,7 +398,7 @@ export default function Events() {
   }, [adventures]);
 
   const activityOptions = useMemo(() => {
-    const values = new Set();
+    const values = new Set(["archery"]);
 
     adventures.forEach((item) => {
       getAdventureActivities(item).forEach((activity) => {
