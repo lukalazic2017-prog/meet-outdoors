@@ -7,10 +7,10 @@ import { supabase } from "../supabaseClient";
 import "./HostInvitations.css";
 
 const PURPOSES=[["adventures","Avanture"],["accommodation","Smeštaj"],["service","Usluge"],["rental","Iznajmljivanje"]];
-const ACTIVITIES=["Hiking","Camping","Rafting","Cycling","Running","Basketball","Tennis","Fishing","Quad","Paragliding","Skiing","Boat rides","Other"];
+const ACTIVITIES=["Hiking","Camping","Rafting","Cycling","Running","Basketball","Tennis","Fishing","Quad","Paragliding","Skiing","Archery","Boat rides","Other"];
 const CATEGORIES={
-  service:["Vodič","Instruktor",SKI_CATEGORY,"Prevoz / transfer","Fotografija / video","Organizacija / team building","Servis / podrška","Ostalo"],
-  rental:["Bicikli / e-bike","Kajak / SUP","Čamac","Quad / ATV","Ski / snowboard oprema","Kamp oprema","Planinarska oprema","Penjačka / via ferrata oprema","Ostalo"],
+  service:["Vodič","Instruktor","Instruktor streličarstva",SKI_CATEGORY,"Prevoz / transfer","Fotografija / video","Organizacija / team building","Servis / podrška","Ostalo"],
+  rental:["Bicikli / e-bike","Kajak / SUP","Čamac","Quad / ATV","Ski / snowboard oprema","Streličarska oprema","Kamp oprema","Planinarska oprema","Penjačka / via ferrata oprema","Ostalo"],
   accommodation:["Vikendica","Apartman","Brvnara","Kuća","Soba","Kamp","Glamping","Planinarski dom","Etno domaćinstvo","Ostalo"],
 };
 const emptyProfile=()=>({full_name:"",city:"",country:"Srbija",bio:"",phone:"",instagram_url:"",website_url:"",avatar_url:"",cover_url:"",public_location:"",latitude:"",longitude:"",host_purposes:[],activities:[]});
