@@ -208,7 +208,7 @@ export default function AdminLogin() {
   const [sent, setSent] = useState(false);
 
   if (!authLoading && user && isAdmin) {
-    return <Navigate to="/admin/explore" replace />;
+    return <Navigate to="/admin" replace />;
   }
 
   async function handleSubmit(event) {
@@ -289,7 +289,7 @@ export default function AdminLogin() {
       }
 
       await reloadAuth();
-      navigate("/admin/explore", { replace: true });
+      navigate("/admin", { replace: true });
     } catch (loginError) {
       if (mode === "email") {
         clearAdminLinkRequest();
