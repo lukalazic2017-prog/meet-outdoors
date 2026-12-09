@@ -1,5 +1,5 @@
 import { Localized, useLanguage } from "../i18n";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
@@ -1485,64 +1485,20 @@ function HomeDiscoveryShowcase({ discovery }) {
 function GuestHome({ platformStats, discovery }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
-  const [allowHeroVideo, setAllowHeroVideo] = useState(false);
-  const heroRef = useRef(null);
-  const videoRef = useRef(null);
-  useEffect(() => {
-    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const wideScreen = window.matchMedia("(min-width: 900px)");
-    const connection = navigator.connection;
-    let timer;
-    let loaded = document.readyState === "complete";
-    const update = () => {
-      clearTimeout(timer);
-      const eligible = wideScreen.matches && !motion.matches && !connection?.saveData &&
-        !["slow-2g", "2g", "3g"].includes(connection?.effectiveType);
-      if (!eligible) { setAllowHeroVideo(false); return; }
-      if (loaded) timer = setTimeout(() => setAllowHeroVideo(true), 1800);
-    };
-    const onLoad = () => { loaded = true; update(); };
-    update();
-    window.addEventListener("load", onLoad, { once: true });
-    wideScreen.addEventListener?.("change", update);
-    motion.addEventListener?.("change", update);
-    connection?.addEventListener?.("change", update);
-    return () => {
-      clearTimeout(timer);
-      window.removeEventListener("load", onLoad);
-      wideScreen.removeEventListener?.("change", update);
-      motion.removeEventListener?.("change", update);
-      connection?.removeEventListener?.("change", update);
-    };
-  }, []);
-  useEffect(() => {
-    if (!allowHeroVideo || !videoRef.current || !heroRef.current) return;
-    const video = videoRef.current;
-    let visible = true;
-    const sync = () => {
-      if (visible && !document.hidden) video.play().catch(() => {});
-      else video.pause();
-    };
-    const observer = typeof IntersectionObserver !== "undefined" ? new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting && entry.intersectionRatio >= 0.1;
-      sync();
-    }, { threshold: 0.1 }) : null;
-    observer?.observe(heroRef.current);
-    document.addEventListener("visibilitychange", sync);
-    sync();
-    return () => {
-      observer?.disconnect();
-      document.removeEventListener("visibilitychange", sync);
-      video.pause();
-    };
-  }, [allowHeroVideo]);
   return (
     <main className="home premiumGuest">
-      <section className="guestHero" ref={heroRef}>
-        <div className="heroMedia guestHeroBackground" />
-        {allowHeroVideo && (<video ref={videoRef} className="premiumHeroVideo" muted loop playsInline preload="none" aria-hidden="true" onError={(event) => { event.currentTarget.style.display = "none"; }}>
-          <source src="https://www.pexels.com/download/video/33916513/" type="video/mp4" />
-        </video>)}
+      <section className="guestHero">
+        <img
+          className="heroMedia guestHeroBackground"
+          src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?fit=crop&fm=webp&w=960&q=72"
+          srcSet="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?fit=crop&fm=webp&w=640&q=72 640w, https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?fit=crop&fm=webp&w=960&q=72 960w, https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?fit=crop&fm=webp&w=1280&q=75 1280w, https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?fit=crop&fm=webp&w=1600&q=75 1600w, https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?fit=crop&fm=webp&w=1920&q=75 1920w"
+          sizes="100vw"
+          alt=""
+          aria-hidden="true"
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+        />
         <div className="heroOverlay" />
 
         <div className="premiumHeroIndex" aria-hidden="true"><span>{tr("MEETOUTDOORS / SRBIJA")}</span><i /><span>{tr("01 — ISTRAŽI")}</span></div>
@@ -2555,14 +2511,12 @@ function HomeStyles() {
       }
 
       .guestHeroBackground {
-        background-image:
-          url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1600&q=75");
-      }
-
-      @media(max-width: 899px) {
-        .guestHeroBackground {
-          background-image: url("https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=950&q=72");
-        }
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center 48%;
+        pointer-events: none;
       }
 
       .heroOverlay {
@@ -6301,7 +6255,7 @@ function HomeStyles() {
       }
 
       .premiumGuest .guestHero{min-height:clamp(680px,88svh,960px);padding:140px 0 120px;align-items:center}
-      .premiumGuest .guestHeroBackground{background-position:center 48%}
+      .premiumGuest .guestHeroBackground{object-position:center 48%}
       .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(10,24,18,.76),rgba(10,24,18,.27) 68%,rgba(10,24,18,.08)),linear-gradient(0deg,rgba(10,24,18,.62),transparent 40%)}
       .premiumGuest .guestCopy{max-width:1000px}
       .premiumGuest .guestCopy h1{font-size:clamp(64px,8.2vw,120px);line-height:.98;letter-spacing:-.055em;text-wrap:balance}
@@ -6339,8 +6293,8 @@ function HomeStyles() {
       @media(prefers-reduced-motion:reduce){.premiumGuest .guestCopy{animation:none}}
 
       .premiumGuest .guestHero{isolation:isolate;overflow:hidden;min-height:clamp(720px,94svh,1020px)}
-      .premiumGuest .guestHeroBackground{transform:scale(1.035);animation:premiumLandscape 16s ease-out both}
-      @keyframes premiumLandscape{from{transform:scale(1.09)}to{transform:scale(1.035)}}
+      .premiumGuest .guestHeroBackground{transform:scale(1.045);animation:premiumLandscape 12s ease-out both}
+      @keyframes premiumLandscape{from{transform:scale(1)}to{transform:scale(1.045)}}
       .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(9,23,17,.78),rgba(9,23,17,.22) 72%,transparent),linear-gradient(0deg,rgba(9,23,17,.65),transparent 38%)}
       .premiumGuest .premiumHeroIndex{position:absolute;right:clamp(24px,4vw,70px);top:30%;display:flex;align-items:center;gap:18px;writing-mode:vertical-rl;color:#fff;font-size:10px;letter-spacing:.24em}
       .premiumGuest .premiumHeroIndex i{height:80px;width:1px;background:#ffffff80}
@@ -6384,10 +6338,8 @@ function HomeStyles() {
       .premiumGuest .premiumManifesto h2 em,.premiumGuest .guestFinalContent h2 em {font-style:normal;font-weight:700}
       @media(max-width:760px){.premiumGuest .guestCopy h1{font-size:clamp(38px,9vw,66px);line-height:1.08;letter-spacing:-.04em}}
 
-      .premiumGuest .premiumHeroVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;z-index:-3;pointer-events:none}
-      @media(prefers-reduced-motion:reduce){.premiumGuest .premiumHeroVideo{display:none}}
 
-      .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(9,23,17,.53),rgba(9,23,17,.12) 72%,transparent),linear-gradient(0deg,rgba(9,23,17,.35),transparent 32%)}
+      .premiumGuest .heroOverlay{background:linear-gradient(90deg,rgba(9,23,17,.76),rgba(9,23,17,.22) 72%,transparent),linear-gradient(0deg,rgba(9,23,17,.55),transparent 38%)}
       .premiumGuest .guestCopy h1,.premiumGuest .guestCopy>p{text-shadow:0 2px 20px rgba(0,0,0,.28)}
 
       /* Public homepage: coastal editorial system */
