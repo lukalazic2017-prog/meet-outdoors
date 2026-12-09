@@ -20,7 +20,7 @@ const groups=[
 ];
 const snapshots=["registered_user","registered_host","blocked_account","catalog_total_adventure","catalog_total_accommodation","catalog_total_service","catalog_total_rental","active_unit","active_variant","active_ski_offer","draft_invoice","invoice_email_attention","active_user","active_host","verified_host","incomplete_host","active_adventure","active_accommodation","active_service","active_rental","open_demand","unanswered_demand","open_dispute","open_report"];
 const moneyMetrics=["booking_value","completed_value","commission","issued_invoice","invoice_payment","open_invoice_balance","overdue_invoice_balance","company_expense"];
-const isSnapshot=m=>snapshots.includes(m)||m==="open_invoice_balance"||m==="overdue_invoice_balance"||m.startsWith("booking_")&&!["booking_value","booking_checkin","booking_confirmation","booking_reminder"].includes(m);
+const isSnapshot=m=>snapshots.includes(m)||m==="open_invoice_balance"||m==="overdue_invoice_balance"||(m.startsWith("booking_")&&!["booking_value","booking_checkin","booking_confirmation","booking_reminder"].includes(m));
 const title=m=>names[m]||m.replace(/^booking_/,"Rezervacije: ");
 const fmt=(n,cur)=>cur?new Intl.NumberFormat("sr-Latn-RS",{style:"currency",currency:cur,maximumFractionDigits:2}).format(Number(n)||0):new Intl.NumberFormat("sr-Latn-RS",{maximumFractionDigits:2}).format(Number(n)||0);
 function localDay(){const parts=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const v=Object.fromEntries(parts.map(x=>[x.type,x.value]));return v.year+"-"+v.month+"-"+v.day;}
