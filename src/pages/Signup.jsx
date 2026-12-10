@@ -1,8 +1,9 @@
 import { Localized } from "../i18n";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
+import { rememberGoogleSignupRole, readGoogleSignupRole, clearGoogleSignupRole } from "../utils/googleSignupIntent";
 
 function Icon({ name, size = 20 }) {
   const icons = {
@@ -97,7 +98,13 @@ export default function Signup() {
   const onboarding = profile?.onboarding_required === true;
 
   const [params] = useSearchParams();
-  const [role, setRole] = useState(() => params.get("role")==="host" ? "host" : "user");
+  const [role, setRole] = useState(() => (onboarding && readGoogleSignupRole()) || (params.get("role")==="host" ? "host" : "user"));
+  useEffect(() => {
+    if (onboarding) {
+      const intendedRole = readGoogleSignupRole();
+      if (intendedRole) { setRole(intendedRole); setLegalConsent(false); }
+    }
+  }, [onboarding]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -109,9 +116,10 @@ export default function Signup() {
     setLoading(true);
     setError("");
     try {
+      rememberGoogleSignupRole(role);
       const { error } = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin + "/"}});
       if (error) throw error;
-    } catch (err) { setError(err.message); setLoading(false); }
+    } catch (err) { clearGoogleSignupRole(); setError(err.message); setLoading(false); }
   }
 
   async function handleSignup(event) {
@@ -133,10 +141,12 @@ export default function Signup() {
       if (onboarding) {
         const { error } = await supabase.rpc("complete_google_signup", {selected_role:role,accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host"});
         if (error) throw error;
+        clearGoogleSignupRole();
         await reloadAuth();
         navigate("/edit-profile", {replace:true});
         return;
       }
+      clearGoogleSignupRole();
       const cleanEmail = email.trim().toLowerCase();
       const username = makeTemporaryUsername(role);
       const fullName = role === "host" ? "Novi domaćin" : "Novi korisnik";
@@ -266,12 +276,13 @@ export default function Signup() {
                 
               </div>
 
+              {onboarding && <p className="googleSignupNote" role="status">{isHost ? "Završavaš registraciju kao domaćin." : "Završavaš registraciju kao istraživač."} Proveri tip naloga i prihvati uslove.</p>}
               <div className="roleSwitch" role="group" aria-label="Tip naloga">
                 <button
                   type="button"
                   className={role === "user" ? "active" : ""} aria-pressed={role === "user"} disabled={loading}
                   onClick={() => {
-                    setRole("user"); setLegalConsent(false);
+                    setRole("user"); setLegalConsent(false); if (onboarding) rememberGoogleSignupRole("user");
                     setError("");
                   }}
                 >
@@ -289,7 +300,7 @@ export default function Signup() {
                   type="button"
                   className={role === "host" ? "active" : ""} aria-pressed={role === "host"} disabled={loading}
                   onClick={() => {
-                    setRole("host"); setLegalConsent(false);
+                    setRole("host"); setLegalConsent(false); if (onboarding) rememberGoogleSignupRole("host");
                     setError("");
                   }}
                 >
@@ -309,7 +320,7 @@ export default function Signup() {
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.7 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.6l-6.7-5c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 28a12 12 0 0 1 0-8V14.8H5.7a20 20 0 0 0 0 18.4Z"/><path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.8l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
                 Registruj se preko Google-a
               </button>
-              <p style={{fontSize:12,lineHeight:1.5}}>Nakon Google prijave izaberi tip naloga i prihvati uslove korišćenja.</p>
+              <p style={{fontSize:12,lineHeight:1.5}}>Nakon Google prijave potvrdi tip naloga i prihvati uslove korišćenja.</p>
               
               <div className="authDivider"><span>ili putem email adrese</span></div>
               </>}
@@ -391,7 +402,7 @@ export default function Signup() {
                   <span>
                     {loading
                       ? "Kreiranje naloga..."
-                      : onboarding ? "Završi registraciju" : isHost
+                      : onboarding ? (isHost ? "Završi registraciju domaćina" : "Završi registraciju istraživača") : isHost
                       ? "Kreiraj nalog domaćina"
                       : "Kreiraj nalog"}
                   </span>
