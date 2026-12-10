@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { supabase, passwordRecovery } from "../supabaseClient";
+import { clearGoogleSignupRole } from "../utils/googleSignupIntent";
 
 const AuthContext = createContext(null);
 
@@ -108,6 +109,7 @@ export function AuthProvider({ children }) {
       const { data: complete, error: completionError } = completion;
       if (completionError) throw completionError;
       if (!active()) return;
+      if (!resolvedProfile.onboarding_required || resolvedProfile.hostInvitation) clearGoogleSignupRole();
       setProfile(resolvedProfile);
       setProfileComplete(complete === true);
     } catch {
@@ -154,6 +156,7 @@ export function AuthProvider({ children }) {
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
+      clearGoogleSignupRole();
       currentAccount.current = null;
       setUser(null);
       setProfile(null);
