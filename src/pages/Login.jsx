@@ -2,6 +2,7 @@ import { useLanguage } from "../i18n";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
+import { clearGoogleSignupRole } from "../utils/googleSignupIntent";
 
 function Icon({
   name,
@@ -227,6 +228,7 @@ export default function Login() {
   }
 
   async function handleGoogle() {
+    clearGoogleSignupRole();
     setError("");
     setOauthLoading(true);
     try {
