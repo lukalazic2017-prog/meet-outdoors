@@ -1,0 +1,7 @@
+import React from "react";
+import {Localized} from "../i18n";
+export default function BookingPriceBreakdown({value,locale="sr-Latn-RS"}){
+ if(!value||!Array.isArray(value.lines))return null;
+ const money=n=>new Intl.NumberFormat(locale,{style:"currency",currency:value.currency||"EUR"}).format(Number(n));
+ return <details style={{margin:"8px 0",fontSize:13}}><summary style={{cursor:"pointer",fontWeight:650}}><Localized text="Detaljan obračun cene"/></summary><div style={{display:"grid",gap:6,paddingTop:8}}>{value.lines.map((l,i)=><div key={i} style={{display:"flex",justifyContent:"space-between",gap:12}}><span>{l.date} · {l.label}</span><strong>{money(l.amount)}</strong></div>)}<div style={{display:"flex",justifyContent:"space-between"}}><span><Localized text="Međuzbir"/></span><strong>{money(value.subtotal)}</strong></div>{Number(value.discount_amount)>0&&<div style={{display:"flex",justifyContent:"space-between"}}><span><Localized text="Popust"/> ({value.discount_percent}%)</span><strong>−{money(value.discount_amount)}</strong></div>}<div style={{display:"flex",justifyContent:"space-between",borderTop:"1px solid #dce5e1",paddingTop:6}}><strong><Localized text="Ukupno"/></strong><strong>{money(value.total)}</strong></div></div></details>;
+}
