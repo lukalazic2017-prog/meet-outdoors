@@ -286,7 +286,7 @@ export default function UserProfile() {
         error: profileError,
       } = await supabase
         .from("profiles")
-        .select("*")
+        .select("id,full_name,city,country,activities,cover_url,avatar_url,username,bio")
         .eq("username", username)
         .eq("role", "user")
         .single();
