@@ -1,4 +1,5 @@
 import { Localized } from "../i18n";
+import HostAvailabilityCalendar from "../components/HostAvailabilityCalendar";
 import React, {
   useCallback,
   useEffect,
@@ -994,6 +995,7 @@ export default function HostBookings() {
             </button>
           </header>
 
+          <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
           <HostCheckinScanner onSuccess={loadBookings} />
           <section className="hostBookingsTabs">
             {tabs.map((tab) => (
