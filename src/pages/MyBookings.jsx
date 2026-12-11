@@ -321,6 +321,8 @@ export default function MyBookings() {
         id,
         package_id,
         scheduled_start_at,
+        response_deadline_at,
+        confirmation_mode,
         scheduled_end_at,
         total_amount,
         currency,
@@ -692,6 +694,8 @@ export default function MyBookings() {
                         <span>Rezervisani termin</span>
                         <p>{booking.scheduled_start_at ? new Date(booking.scheduled_start_at).toLocaleString("sr-RS") : "Nije definisan"}{booking.scheduled_end_at && " – " + new Date(booking.scheduled_end_at).toLocaleString("sr-RS")}</p>
                       </section>
+                      {booking.status==="pending"&&booking.response_deadline_at&&<section className="bookingNote"><span>Rok potvrde</span><p>{new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p></section>}
+                      {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
                       {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
                         <span><Localized text="Kontakt domaćina" /></span>
                         {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
