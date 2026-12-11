@@ -1,3 +1,4 @@
+import {consumeBookingReturn} from "./utils/bookingReturn";
 import "./pages/PublicRedesign.css";
 import { lazy, Suspense, useState, useEffect } from "react";
 import {
@@ -6,6 +7,7 @@ import {
   Route,
   Navigate,
   useLocation,
+  useNavigate,
   Link,
 } from "react-router-dom";
 
@@ -76,6 +78,16 @@ const AdminExplore = lazy(() => import("./pages/AdminExplore"));
 const AdminMarketplace = lazy(() => import("./pages/AdminMarketplace"));
 const Agent = lazy(() => import("./pages/Agent"));
 
+function BookingReturnHome(){
+ const {profile,loading,authError,isAdmin,isBanned,isSuspended}=useAuth();
+ const navigate=useNavigate();
+ useEffect(()=>{
+  if(loading||authError||!profile||profile.onboarding_required)return;
+  const path=consumeBookingReturn();
+  if(path&&!isAdmin&&!isBanned&&!isSuspended)navigate(path,{replace:true});
+ },[profile,loading,authError,isAdmin,isBanned,isSuspended,navigate]);
+ return <Home/>;
+}
 function LegalConsentGate({profile}) {
   const {reloadAuth,logout}=useAuth();
   const {language}=useLanguage();
@@ -421,7 +433,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
       {!hideNavbar && <Navbar />}
       <Suspense fallback={<div role="status" style={{minHeight:"60vh",display:"grid",placeItems:"center",padding:"100px 20px",color:"#153d3c",background:"#f8faf8"}}>Učitavanje…</div>}>
       <Routes>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<BookingReturnHome />} />
         <Route path="/signup" element={<Signup />} />
         <Route path="/activate-host" element={<ActivateHost />} />
         <Route path="/register" element={<Navigate to="/signup" replace />} />
