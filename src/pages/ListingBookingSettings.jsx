@@ -1,3 +1,4 @@
+import HostWeeklyHours from "../components/HostWeeklyHours";
 import React,{useEffect,useState} from "react";
 import {Link,useParams,useSearchParams} from "react-router-dom";
 import {useAuth} from "../context/AuthContext";
@@ -33,6 +34,6 @@ export default function ListingBookingSettings(){
  {!selected&&<p role="status">Izabrana jedinica ili varijanta još nema povezan paket. Proverite njena osnovna podešavanja.</p>}{selected&&<div><strong>{selected.title}</strong><p>Osnovna cena: {selected.price==null?"Na upit":selected.price+" "+selected.currency} · Kapacitet: {selected.capacity??"nije unet"}</p>{!selected.is_active?<><p role="status">Paket nije aktivan za rezervisanje. Proverite osnovna podešavanja i spremnost naloga pre naprednih podešavanja.</p>{category==="adventure"&&selected.booking_mode==="on_request"&&!selected.duration_minutes&&<p>Nedostaje trajanje avanture.</p>}{category==="adventure"&&<Link to={"/edit-event/"+resourceId}>Uredi osnovne podatke avanture</Link>}</>:<p>Osnovni paket je aktivan. Dostupnost gostima zavisi i od spremnosti naloga, termina i kapaciteta.</p>}</div>}
  </>}
  </section>
- {selected?.is_active&&<React.Fragment key={selected.id+":"+revision}><HostBookingConfirmation hostId={hostId} packageId={selected.id}/><HostBookingPricing hostId={hostId} packageId={selected.id}/><HostCancellationSettings hostId={hostId} packageId={selected.id}/><HostAvailabilityCalendar hostId={hostId} packageId={selected.id}/></React.Fragment>}
+ {selected?.is_active&&<React.Fragment key={selected.id+":"+revision}><HostBookingConfirmation hostId={hostId} packageId={selected.id}/><HostBookingPricing hostId={hostId} packageId={selected.id}/><HostCancellationSettings hostId={hostId} packageId={selected.id}/>{category!=="accommodation"&&selected.booking_mode!=="fixed"&&<HostWeeklyHours packageId={selected.id}/>}<HostAvailabilityCalendar hostId={hostId} packageId={selected.id}/></React.Fragment>}
  </main>;
 }
