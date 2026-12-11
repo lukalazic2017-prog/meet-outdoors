@@ -1,3 +1,4 @@
+import {clearBookingReturn,rememberBookingReturn,validBookingReturn} from "../utils/bookingReturn";
 import { useLanguage } from "../i18n";
 import React, { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -162,6 +163,7 @@ export default function Login() {
       return;
     }
 
+    clearBookingReturn();
     setLoading(true);
     setError("");
 
@@ -201,7 +203,7 @@ export default function Login() {
         return;
       }
 
-      if (typeof location.state?.bookingReturn==="string" && /^\/(event|accommodation|service|rental)\/\d+(\?[^#]*)?(#(?:event-booking|booking))?$/.test(location.state.bookingReturn)) {
+      if (validBookingReturn(location.state?.bookingReturn)) {
         navigate(location.state.bookingReturn,{replace:true});
         return;
       }
@@ -229,6 +231,7 @@ export default function Login() {
 
   async function handleGoogle() {
     clearGoogleSignupRole();
+    rememberBookingReturn(location.state?.bookingReturn);
     setError("");
     setOauthLoading(true);
     try {
@@ -238,6 +241,7 @@ export default function Login() {
       });
       if (error) throw error;
     } catch (err) {
+      clearBookingReturn();
       setError(translateAuthError(err.message));
       setOauthLoading(false);
     }
