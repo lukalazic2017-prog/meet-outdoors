@@ -8,7 +8,7 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import useBookingConfirmation from "../utils/useBookingConfirmation";
 import { useAuth } from "../context/AuthContext";
@@ -20,8 +20,9 @@ import { isFixedAdventure, formatAdventureDuration } from "../utils/adventureSch
 
 function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const {details,loading,error:loadError}=bookingDetails;
-  const [start,setStart]=useState("");
-  const [guests,setGuests]=useState(1);
+  const {search}=useLocation();
+  const [start,setStart]=useState(()=>{const raw=new URLSearchParams(search).get("bookingStartIso");if(!raw)return "";const d=new Date(raw);if(!Number.isFinite(d.getTime()))return "";return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);});
+  const [guests,setGuests]=useState(()=>{const n=Number(new URLSearchParams(search).get("bookingGuests"));return Number.isInteger(n)&&n>=1&&n<=100?n:1;});
   const [availability,setAvailability]=useState(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);

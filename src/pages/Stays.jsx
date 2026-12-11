@@ -561,6 +561,7 @@ export default function Stays() {
           </div>
         </section>
 
+        <div style={{margin:"16px 0"}}><Link className="staysEmptyAction" to="/booking-search?type=accommodation">Pretraži smeštaj prema slobodnim datumima →</Link></div>
         <section className="staysQuickFilters" aria-label="Brzi filteri">
           {quickFilters.map((filter) => {
             const isActive =

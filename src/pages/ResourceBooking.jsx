@@ -2,7 +2,7 @@ import {CancellationPolicy} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import {useLanguage, Localized} from "../i18n";
 import React,{useEffect,useState} from "react";
-import {Link} from "react-router-dom";
+import {Link,useLocation} from "react-router-dom";
 import {supabase} from "../supabaseClient";
 import useBookingConfirmation from "../utils/useBookingConfirmation";
 
@@ -17,9 +17,10 @@ function BookingCalendar({value,onChange,min,locale,tr,disabled}) {
 
 export default function ResourceBooking({category,resourceId,userId}){
  const {language}=useLanguage();
+ const {search}=useLocation();
  const tr=(v)=>resourceMessages[v]?.[language==="de"?1:0] && language!=="sr"?resourceMessages[v][language==="de"?1:0]:v;
  const [packages,setPackages]=useState([]),[id,setId]=useState(""),[form,setForm]=useState({first:"",last:"",email:"",guests:1,quantity:1,start:"",end:"",note:""}),[error,setError]=useState(""),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[done,setDone]=useState(null);
- useEffect(()=>{let active=true;setLoading(true);setId("");setDone(null);setQuote(null);setError("");supabase.rpc("get_resource_booking_packages",{p_category:category,p_resource_id:resourceId}).then(({data,error})=>{if(!active)return;setPackages(data||[]);setId(data?.[0]?.id||"");setError(error?.message||"");setLoading(false);});return()=>{active=false;};},[category,resourceId]);
+ useEffect(()=>{let active=true;setLoading(true);setId("");setDone(null);setQuote(null);setError("");supabase.rpc("get_resource_booking_packages",{p_category:category,p_resource_id:resourceId}).then(({data,error})=>{if(!active)return;setPackages(data||[]);const params=new URLSearchParams(search);const selected=data?.find(x=>x.id===params.get("bookingPackage"));setId(selected?.id||data?.[0]?.id||"");if(selected){const count=k=>{const n=Number(params.get(k));return Number.isInteger(n)&&n>=1&&n<=100?n:1;};const stamp=k=>{const v=params.get(k)||"";return /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(v)?(category==="accommodation"?v.slice(0,10):v):"";};setForm(f=>({...f,guests:count("bookingGuests"),quantity:count("bookingQuantity"),start:stamp("bookingStart"),end:stamp("bookingEnd")}));}setError(error?.message||"");setLoading(false);});return()=>{active=false;};},[category,resourceId,search]);
  const [quote,setQuote]=useState(null),[quoteBusy,setQuoteBusy]=useState(false);
  const p=packages.find(x=>x.id===id);
  const confirmation=useBookingConfirmation(id,userId);
@@ -36,8 +37,8 @@ export default function ResourceBooking({category,resourceId,userId}){
  {error&&<p role="alert">{error}</p>}
  {loading?<p>{tr("Učitavanje ponuda…")}</p>:!packages.length?<p>{tr("Trenutno nema aktivnih ponuda za rezervaciju.")}</p>:!userId?<p>{tr("Prijavite se za rezervaciju.")} <Link to="/login">{tr("Prijava")}</Link></p>:done?<div role="status"><p>{done.status==="approved"||done.status==="confirmed"?<Localized text="Rezervacija je potvrđena."/>:tr("Zahtev je poslat. Iznos:")} {done.total_amount} {done.currency}. {done.status==="pending"&&tr("Čeka se potvrda domaćina.")}</p>{done.response_deadline_at&&<p><Localized text="Rok potvrde:"/> {new Date(done.response_deadline_at).toLocaleString(locale)}</p>}<Link to="/my-bookings">{tr("Moje rezervacije")}</Link></div>:<form onSubmit={submit} style={{display:"grid",gap:10}}><fieldset disabled={busy||quoteBusy} style={{border:0,padding:0,margin:0,minWidth:0,display:"grid",gap:12}}>
  <label>{tr("Ponuda")}<select style={style} value={id} onChange={e=>{setQuote(null);setId(e.target.value);}}>{packages.map(x=><option key={x.id} value={x.id}>{x.title} — {x.price} {x.currency} / {x.pricing_unit}</option>)}</select></label>
- {p?.booking_mode==="fixed"?<p>{tr("Termin:")} {new Date(p.start_date).toLocaleString("sr-RS")} – {new Date(p.end_date).toLocaleString("sr-RS")}</p>:<label>{tr(category==="accommodation"?"Dolazak":"Početak (lokalno vreme ponude)")}{category==="accommodation"?<BookingCalendar value={form.start} onChange={v=>{change("start",v);if(form.end<=v)change("end","");}} min={today} locale={locale} tr={tr} disabled={quoteBusy||busy}/>:<input style={style} type="datetime-local" required value={form.start} onChange={e=>change("start",e.target.value)}/>}</label>}
- {p?.booking_mode==="flexible"&&<label>{tr(category==="accommodation"?"Odlazak":"Završetak")}{category==="accommodation"?<BookingCalendar value={form.end} onChange={v=>change("end",v)} min={form.start||today} locale={locale} tr={tr} disabled={quoteBusy||busy}/>:<input style={style} type="datetime-local" required value={form.end} onChange={e=>change("end",e.target.value)}/>}</label>}
+ {p?.booking_mode==="fixed"?<p>{tr("Termin:")} {new Date(p.start_date).toLocaleString("sr-RS")} – {new Date(p.end_date).toLocaleString("sr-RS")}</p>:<label>{tr(category==="accommodation"?"Dolazak":"Početak (lokalno vreme ponude)")}{category==="accommodation"?<BookingCalendar key={"start-"+id+"-"+search} value={form.start} onChange={v=>{change("start",v);if(form.end<=v)change("end","");}} min={today} locale={locale} tr={tr} disabled={quoteBusy||busy}/>:<input style={style} type="datetime-local" required value={form.start} onChange={e=>change("start",e.target.value)}/>}</label>}
+ {p?.booking_mode==="flexible"&&<label>{tr(category==="accommodation"?"Odlazak":"Završetak")}{category==="accommodation"?<BookingCalendar key={"end-"+id+"-"+search} value={form.end} onChange={v=>change("end",v)} min={form.start||today} locale={locale} tr={tr} disabled={quoteBusy||busy}/>:<input style={style} type="datetime-local" required value={form.end} onChange={e=>change("end",e.target.value)}/>}</label>}
  {<label>{tr("Broj gostiju")}<input style={style} type="number" min="1" step="1" required value={form.guests} onChange={e=>change("guests",e.target.value)}/></label>}
  <label>{tr("Količina")}<input style={style} type="number" min="1" step="1" max={p?.capacity||undefined} required value={form.quantity} onChange={e=>change("quantity",e.target.value)}/></label>
  {[["first",tr("Ime"),"text"],["last",tr("Prezime"),"text"],["email",tr("Email"),"email"]].map(([key,label,type])=><label key={key}>{label}<input style={style} type={type} required value={form[key]} onChange={e=>change(key,e.target.value)}/></label>)}
