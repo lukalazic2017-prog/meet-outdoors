@@ -12,7 +12,7 @@ const shift=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCMonth(x.getUTCMonth
 const dateAdd=(d,n)=>{const x=new Date(d+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
 export default function StayAvailabilityCalendar({value,onChange,min,today,packageId,guests,quantity,arrival,locale,language,disabled}){
  const w=words[language]||words.sr;
- const [month,setMonth]=useState(()=>monthStart(value||min||today));
+ const [month,setMonth]=useState(()=>{const candidate=monthStart(value||min||today),lower=monthStart(min||today),upper=monthStart(dateAdd(today,730));return candidate<lower?lower:candidate>upper?upper:candidate;});
  const [state,setState]=useState({key:"",data:null,error:false}),[revision,setRevision]=useState(0);
  const valid=!!packageId&&Number.isInteger(Number(guests))&&Number(guests)>=1&&Number(guests)<=100&&Number.isInteger(Number(quantity))&&Number(quantity)>=1&&Number(quantity)<=100;
  const key=[packageId,month,guests,quantity,arrival||"",revision].join(":");
