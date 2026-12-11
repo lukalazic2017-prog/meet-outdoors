@@ -1,3 +1,5 @@
+import HostBookingPricing from "../components/HostBookingPricing";
+import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
 import HostAvailabilityCalendar from "../components/HostAvailabilityCalendar";
 import HostBookingConfirmation from "../components/HostBookingConfirmation";
@@ -494,6 +496,7 @@ export default function HostBookings() {
             confirmation_mode,
             scheduled_end_at,
             total_amount,
+            price_breakdown,
             currency,
             payment_status,
             status,
@@ -999,6 +1002,7 @@ export default function HostBookings() {
           </header>
 
           <HostBookingConfirmation hostId={profile.id}/>
+          <HostBookingPricing hostId={profile.id}/>
           <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
           <HostCheckinScanner onSuccess={loadBookings} />
           <section className="hostBookingsTabs">
@@ -1331,6 +1335,7 @@ export default function HostBookings() {
 
                       {booking.status==="pending"&&booking.response_deadline_at&&<p role="status">Rok za odgovor: {new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
+                      <BookingPriceBreakdown value={booking.price_breakdown}/>
                       {(booking.approved_at ||
                         booking.rejected_at ||
                         booking.completed_at) && (
