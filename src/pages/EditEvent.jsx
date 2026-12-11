@@ -754,7 +754,7 @@ export default function EditEvent() {
         }
       }
 
-      navigate(`/event/${event.id}`);
+      navigate(`/booking-settings/adventure/${event.id}`);
     } catch (saveError) {
       console.error(
         "Greška pri čuvanju avanture:",
