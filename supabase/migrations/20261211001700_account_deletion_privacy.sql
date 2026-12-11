@@ -1,4 +1,4 @@
-ALTER TABLE public.profiles ADD CONSTRAINT profiles_private_contacts_not_public CHECK (nullif(btrim(phone),'') IS NULL AND nullif(btrim(instagram_url),'') IS NULL AND nullif(btrim(website_url),'') IS NULL);
+-- Existing profiles_private_contacts_not_public constraint already requires all three columns to be NULL. Preserve it.
 
 CREATE FUNCTION private.account_deletion_marketplace_review(p_id uuid)
 RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO '' AS $$
