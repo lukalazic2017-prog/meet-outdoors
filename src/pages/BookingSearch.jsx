@@ -7,7 +7,7 @@ import "./BookingSearch.css";
 const labels={accommodation:["Smeštaj","Stays","Unterkünfte"],adventure:["Avanture","Adventures","Abenteuer"],service:["Usluge","Services","Dienstleistungen"],rental:["Oprema","Rentals","Ausrüstung"]};
 const routes={accommodation:"accommodation",adventure:"event",service:"service",rental:"rental"};
 const today=()=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
-const nextDay=d=>{const v=new Date(d+"T12:00:00Z");v.setUTCDate(v.getUTCDate()+1);return v.toISOString().slice(0,10);};
+const nextDay=d=>{const v=new Date((d||today())+"T12:00:00Z");if(!Number.isFinite(v.getTime()))return today();v.setUTCDate(v.getUTCDate()+1);return v.toISOString().slice(0,10);};
 function localStamp(iso,timezone){
  const p=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:timezone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(iso)).map(x=>[x.type,x.value]));
  return p.year+"-"+p.month+"-"+p.day+"T"+p.hour+":"+p.minute;
@@ -20,7 +20,7 @@ export default function BookingSearch(){
  const {language}=useLanguage(),[params]=useSearchParams();
  const lang=language==="de"?2:language==="en"?1:0, t=(sr,en,de)=>[sr,en,de][lang];
  const locale=["sr-Latn-RS","en-GB","de-DE"][lang];
- const [form,setForm]=useState(()=>({category:labels[params.get("type")]?params.get("type"):"accommodation",destination:(params.get("location")||"").slice(0,120),start:nextDay(today()),end:nextDay(nextDay(today())),startTime:"10:00",endTime:"12:00",guests:2,quantity:1}));
+ const [form,setForm]=useState(()=>({category:Object.prototype.hasOwnProperty.call(labels,params.get("type"))?params.get("type"):"accommodation",destination:(params.get("location")||"").slice(0,120),start:nextDay(today()),end:nextDay(nextDay(today())),startTime:"10:00",endTime:"12:00",guests:2,quantity:1}));
  const [results,setResults]=useState([]),[cursor,setCursor]=useState(null),[applied,setApplied]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[searched,setSearched]=useState(false),[sort,setSort]=useState("default");
  const request=useRef(0);
  const stay=form.category==="accommodation",adventure=form.category==="adventure";
