@@ -1,3 +1,4 @@
+import BookingTimeSlots from "../components/BookingTimeSlots";
 import {CancellationPolicy} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
@@ -21,7 +22,7 @@ import { isFixedAdventure, formatAdventureDuration } from "../utils/adventureSch
 function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const {details,loading,error:loadError}=bookingDetails;
   const {search}=useLocation();
-  const [start,setStart]=useState(()=>{const raw=new URLSearchParams(search).get("bookingStartIso");if(!raw)return "";const d=new Date(raw);if(!Number.isFinite(d.getTime()))return "";return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);});
+  const [start,setStart]=useState(()=>{const raw=new URLSearchParams(search).get("bookingStartIso");if(!raw)return "";const d=new Date(raw);if(!Number.isFinite(d.getTime()))return "";return d.toISOString();});
   const [guests,setGuests]=useState(()=>{const n=Number(new URLSearchParams(search).get("bookingGuests"));return Number.isInteger(n)&&n>=1&&n<=100?n:1;});
   const returnParams=new URLSearchParams(search);
   returnParams.set("bookingGuests",String(guests));
@@ -85,10 +86,11 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
     :<form onSubmit={submit} className="eventBookingForm">
       <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
       <fieldset disabled={busy}>
-      {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input type="datetime-local" value={start} onChange={e=>{setAvailability(null);setStart(e.target.value);}} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+      {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input type="datetime-local" value={start?new Date(new Date(start).getTime()-new Date(start).getTimezoneOffset()*60000).toISOString().slice(0,16):""} onChange={e=>{setAvailability(null);const d=new Date(e.target.value);setStart(Number.isFinite(d.getTime())?d.toISOString():"");}} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
       {checking&&<p role="status">Proveravamo slobodna mesta…</p>}
       {availability && <div className="bookingAvailability"><Icon name="check" size={18}/><div><strong>Slobodno mesta: {availability.available_capacity}</strong><small>Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</small></div></div>}
       <label>Broj učesnika<input type="number" min="1" max={availability?.available_capacity ?? details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
+      {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
       {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
