@@ -185,7 +185,8 @@ BEGIN
     IF NOT coalesce((q->>'can_book')::boolean,false) THEN CONTINUE; END IF;
     s:=(q->>'start_at')::timestamptz; e:=(q->>'end_at')::timestamptz;
     -- Fixed resources must match the requested interval; on-request uses its actual duration.
-    IF r.booking_mode='fixed' AND ((s AT TIME ZONE (q->>'timezone'))::date<>p_start_local::date OR (e AT TIME ZONE (q->>'timezone'))::date<>p_end_local::date) THEN CONTINUE; END IF;
+    IF p_category='accommodation' AND ((s AT TIME ZONE (q->>'timezone'))::date<>p_start_local::date OR (e AT TIME ZONE (q->>'timezone'))::date<>p_end_local::date) THEN CONTINUE; END IF;
+    IF p_category IN('service','rental') AND ((s AT TIME ZONE (q->>'timezone'))<>p_start_local OR (e AT TIME ZONE (q->>'timezone'))<>p_end_local) THEN CONTINUE; END IF;
    END IF;
    result:=result||jsonb_build_array(jsonb_build_object('package_id',r.id,'resource_id',r.resource_id,'title',r.resource_title,'package_title',r.title,'category',p_category,'location',r.public_location,'country',r.public_country,'image',r.public_image,'total',(q->>'total')::numeric,'currency',q->>'currency','start_at',s,'end_at',e,'timezone',q->>'timezone','available',(q->>'available')::integer,'guests',p_guests,'quantity',CASE WHEN p_category='adventure' THEN 1 ELSE p_quantity END,'confirmation_mode',coalesce((SELECT confirmation_mode FROM private.host_booking_confirmation_settings WHERE package_id=r.id),'request')));
   EXCEPTION WHEN raise_exception THEN
