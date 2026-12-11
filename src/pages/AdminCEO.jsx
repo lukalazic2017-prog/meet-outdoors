@@ -1,3 +1,4 @@
+import AdminBookingAutomation from "../components/AdminBookingAutomation";
 import AdminFinanceReconciliation from "../components/AdminFinanceReconciliation";
 
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
@@ -74,6 +75,7 @@ export default function AdminCEO(){
  <nav className="ceoNav" aria-label="Administracija"><Link to="/admin/people">Imenik i kontakti</Link><Link to="/admin/explore">Upravljanje sistemom i finansijama</Link><Link to="/admin/marketplace">Marketplace</Link><Link to="/admin/host-invitations">Pozivi domaćinima</Link><Link to="/">Javni sajt</Link></nav>
  <AdminMonetization refresh={refresh}/>
  <AdminFinanceReconciliation refresh={refresh}/>
+ <AdminBookingAutomation refresh={refresh}/>
  <section className="ceoPanel"><span className="ceoKicker">01 / FILTERI</span><h2>Izaberi period i segment.</h2><div className="ceoPresets">{presets.map(([k,label])=><button key={k} type="button" className="ceoBtn" aria-pressed={activePreset===k} onClick={()=>quick(k)}>{label}</button>)}</div>
  <form className="ceoFilters" onSubmit={apply}>
  <label className="ceoField">Od<input type="date" required value={draft.from} max={draft.to} onChange={e=>change("from",e.target.value)}/></label><label className="ceoField">Do<input type="date" required value={draft.to} min={draft.from} onChange={e=>change("to",e.target.value)}/></label>
