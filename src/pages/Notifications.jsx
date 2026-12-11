@@ -208,6 +208,7 @@ function relativeTime(value) {
 function notificationMeta(notification) {
   const marketplace=marketplaceNoticeMeta(notification);
   if(marketplace)return marketplace;
+  if (["booking_response_due","booking_start_host","booking_start_guest"].includes(notification.type)) return {icon:"calendar",label:notification.type==="booking_response_due"?"Rok odgovora":"Predstojeća rezervacija",tone:"gold",actionLabel:"Otvori rezervaciju",priority:"action"};
   if (notification.type === "host_booking_setup") return { icon: "user", label: "Podešavanje rezervacija", tone: "gold", actionLabel: "Otvori poslovni panel", priority: "action" };
   if (notification.type === "host_profile_completion") return { icon: "user", label: "Profil domaćina", tone: "gold", actionLabel: "Dopuni profil", priority: "action" };
   if (notification.type === "package_review_reply") return {icon:"star",label:"Odgovor domaćina",tone:"gold",actionLabel:"Pogledaj odgovor",priority:"info"};
@@ -371,7 +372,7 @@ function NotificationCard({
 
   const target =
   isMarketplaceNotice(notification) ? marketplaceNoticeTarget(notification,profile?.role) : notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
-    : notification.booking_id && notification.type?.startsWith("booking_") ? ((notification.type==="booking_request" || (profile?.role==="host" && !["booking_approved","booking_rejected","booking_expired"].includes(notification.type)))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id
+    : notification.booking_id && notification.type?.startsWith("booking_") ? ((notification.type==="booking_request" || (profile?.role==="host" && !["booking_approved","booking_rejected","booking_expired","booking_start_guest"].includes(notification.type)))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id
     : notification.type === "host_booking_setup" ? "/dashboard#booking-setup"
     : notification.type === "host_profile_completion" ? "/edit-profile"
     : notification.type === "package_review_reply" && notification.booking_id
