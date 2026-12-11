@@ -1,3 +1,4 @@
+import {useMarketplaceBooking,marketplacePriceMatches,MarketplaceBookingNotice} from "../components/MarketplaceBookingContext";
 import BookingTimeSlots from "../components/BookingTimeSlots";
 import {CancellationPolicy} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
@@ -22,6 +23,8 @@ import { isFixedAdventure, formatAdventureDuration } from "../utils/adventureSch
 function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const {details,loading,error:loadError}=bookingDetails;
   const {search}=useLocation();
+  const responseId=new URLSearchParams(search).get("marketplaceResponse");
+  const market=useMarketplaceBooking(responseId,profile?.id);
   const [start,setStart]=useState(()=>{const raw=new URLSearchParams(search).get("bookingStartIso");if(!raw)return "";const d=new Date(raw);if(!Number.isFinite(d.getTime()))return "";return d.toISOString();});
   const [guests,setGuests]=useState(()=>{const n=Number(new URLSearchParams(search).get("bookingGuests"));return Number.isInteger(n)&&n>=1&&n<=100?n:1;});
   const returnParams=new URLSearchParams(search);
@@ -57,7 +60,8 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   },[eventId,details,start,guests,userId,quoteKey]);
   const currentQuote=quote?.key===quoteKey?quote:null;
   const total=currentQuote?Number(currentQuote.total):null;
-  const canSubmit=!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
+  const marketOk=!responseId||marketplacePriceMatches(market.data,details?.package_id,guests,currentQuote);
+  const canSubmit=marketOk&&!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
   async function submit(e){
     e.preventDefault();
     if(!canSubmit)return;
@@ -67,7 +71,8 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
       const names=(profile.full_name || "").trim().split(/\s+/);
       if(names.length<2)throw new Error("Dopuni ime i prezime na profilu.");
-      const {data,error}=await supabase.rpc("create_booking_with_policies",{
+      const {data,error}=await supabase.rpc(responseId?"create_marketplace_booking":"create_booking_with_policies",{
+        ...(responseId?{p_response_id:responseId}:{}),
         p_package_id:details.package_id,p_first_name:names[0],p_last_name:names.slice(1).join(" "),p_email:user.email,
         p_guests:guests,p_quantity:1,p_start_at:availability.scheduled_start_at,p_end_at:availability.scheduled_end_at,
         p_expected_total:total,p_expected_currency:currentQuote.currency,p_expected_mode:policy.confirmation_mode,p_expected_response_hours:policy.response_hours,p_expected_cancellation_hours:policy.cancellation_hours,p_note:null
@@ -86,6 +91,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
     :<form onSubmit={submit} className="eventBookingForm">
       <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
       <fieldset disabled={busy}>
+      {responseId&&profile?.id&&<MarketplaceBookingNotice context={market.data} error={market.error} quote={currentQuote} packageId={details.package_id} guests={guests}/> }
       {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input type="datetime-local" value={start?new Date(new Date(start).getTime()-new Date(start).getTimezoneOffset()*60000).toISOString().slice(0,16):""} onChange={e=>{setAvailability(null);const d=new Date(e.target.value);setStart(Number.isFinite(d.getTime())?d.toISOString():"");}} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
       {checking&&<p role="status">Proveravamo slobodna mesta…</p>}
       {availability && <div className="bookingAvailability"><Icon name="check" size={18}/><div><strong>Slobodno mesta: {availability.available_capacity}</strong><small>Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</small></div></div>}
