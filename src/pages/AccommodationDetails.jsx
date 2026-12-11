@@ -3,7 +3,7 @@ import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
 import ShareSheet from "../components/ShareSheet";
@@ -327,6 +327,7 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
 }
 
 export default function AccommodationDetails() {
+  const navigate = useNavigate();
   const { id } = useParams();
   const [accommodation, setAccommodation] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -614,6 +615,7 @@ export default function AccommodationDetails() {
             </section>
 
             <aside className="premiumBookingSide" id="booking">
+              {isOwner && <Link to={`/booking-settings/accommodation/${accommodation.id}`}>Cene, termini i pravila rezervacija →</Link>}
               {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} />}
               <ContactPanel profile={profile} />
             </aside>
@@ -692,6 +694,7 @@ export default function AccommodationDetails() {
           setEditingUnit(null);
         }}
         onSaved={(saved) => {
+          navigate(`/booking-settings/accommodation/${accommodation.id}?unit=${saved.id}`);
           setUnits((current) => {
             const exists = current.some((item) => item.id === saved.id);
             return exists
