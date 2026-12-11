@@ -1176,6 +1176,7 @@ function AdventureSearch({ compact = false, firstName = "" }) {
         </button>
       </div>
 
+      <Link to={"/booking-search?location="+encodeURIComponent(location.trim())} style={{display:"inline-block",margin:"12px 0",fontWeight:700,color:"#233d32"}}>{language==="de"?"Verfügbare Termine suchen":language==="en"?"Search available dates":"Pretraži slobodne termine"} →</Link>
       <div className="categoryRow">
         {categories.map((item) => (
           <button
