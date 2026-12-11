@@ -21,7 +21,7 @@ const listingCategory={adventure:"Avantura",accommodation:"Smeštaj",service:"Us
 function ListingStatus({listing,username}){
  return <div style={{padding:"10px 0",borderTop:"1px solid #dce5e1",display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
   <div><small>{listingCategory[listing.category]||listing.category}</small><div><strong>{listing.title}</strong></div><small style={{color:listing.bookable?"#176344":"#923c26"}}>{listing.bookable?"Rezervacije otvorene":listingIssues[listing.issue]||"Proveri podešavanja ponude."}</small></div>
-  {listing.category==="adventure"?<Link to={`/edit-event/${listing.resource_id}`}>Uredi avanturu</Link>:username?<Link to={`/h/${encodeURIComponent(username)}`}>Uredi ponudu na profilu</Link>:null}
+  <div style={{display:"flex",flexWrap:"wrap",gap:10}}><Link to={`/booking-settings/${listing.category}/${listing.resource_id}`}>Rezervacije, cene i termini</Link>{listing.category==="adventure"?<Link to={`/edit-event/${listing.resource_id}`}>Uredi avanturu</Link>:username?<Link to={`/h/${encodeURIComponent(username)}`}>Uredi osnovne podatke</Link>:null}</div>
  </div>;
 }
 export function AdminBookingReadiness(){
