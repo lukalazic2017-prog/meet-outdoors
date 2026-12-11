@@ -440,6 +440,13 @@ export default function EditProfile() {
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [deletePreview,setDeletePreview]=useState(null);
+  useEffect(()=>{
+    if(!deleteModalOpen||!userId)return;
+    let active=true;
+    supabase.rpc("get_my_account_deletion_preview").then(({data,error})=>{if(active)setDeletePreview(error?{error:true}:data);},()=>{if(active)setDeletePreview({error:true});});
+    return()=>{active=false;};
+  },[deleteModalOpen,userId]);
 
   const [avatarFile, setAvatarFile] =
     useState(null);
@@ -885,6 +892,7 @@ export default function EditProfile() {
       }
 
       if (data?.state === "pending") {
+        setDeletePreview(old=>({...old,requires_review:true,request_state:"pending"}));
         setDeleteError(data.message || "Zahtev je evidentiran. Podrška mora da proveri povezane poslovne podatke pre brisanja. Nalog još nije obrisan.");
         return;
       }
@@ -1641,6 +1649,7 @@ export default function EditProfile() {
                   onClick={() => {
                     setDeleteConfirmation("");
                     setDeleteError("");
+                    setDeletePreview(null);
                     setDeleteModalOpen(true);
                   }}
                   disabled={saving || deletingAccount}
@@ -1692,6 +1701,20 @@ export default function EditProfile() {
               Ako nema povezanih poslovnih zapisa, nalog se trajno briše. Ako postoje, zahtev se evidentira radi bezbedne obrade. Neophodna dokumentacija može biti zadržana.
             </p>
 
+            <div style={{padding:12,marginTop:12,borderRadius:10,background:"#f4f6f3",fontSize:12}} aria-live="polite">
+              {!deletePreview?<p>Proveravamo povezane podatke…</p>:deletePreview.error?<p>Pregled trenutno nije dostupan. Konačna provera obavlja se na serveru pre brisanja.</p>:<>
+                <strong>{deletePreview.requires_review?"Potrebna je ručna provera":"Nisu pronađene prepreke u poslovnoj evidenciji"}</strong>
+                {deletePreview.requires_review&&<ul style={{paddingLeft:20,margin:"8px 0"}}>
+                  {deletePreview.bookings&&<li>Rezervacije</li>}
+                  {deletePreview.marketplace&&<li>Marketplace dogovori ili ponude na čekanju</li>}
+                  {deletePreview.reviews&&<li>Recenzije povezane sa rezervacijama</li>}
+                  {deletePreview.business_records&&<li>Poslovna ili finansijska dokumentacija</li>}
+                  {deletePreview.admin_account&&<li>Administratorski nalog</li>}
+                </ul>}
+                {deletePreview.request_state==="pending"&&<p>Zahtev je evidentiran. Nalog još nije obrisan.</p>}
+                {deletePreview.request_state==="processing"&&<p>Obrada zahteva je u toku.</p>}
+              </>}
+            </div>
             <label className="deleteConfirmationField">
               <span>
                 Za potvrdu upiši <strong>OBRIŠI</strong>
@@ -1732,7 +1755,7 @@ export default function EditProfile() {
                 onClick={handleDeleteAccount}
                 disabled={deletingAccount || deleteConfirmation !== "OBRIŠI"}
               >
-                {deletingAccount ? "Brisanje..." : "Trajno obriši nalog"}
+                {deletingAccount ? "Obrada..." : deletePreview?.requires_review ? "Podnesi zahtev za brisanje" : "Trajno obriši nalog"}
               </button>
             </div>
           </div>
