@@ -201,7 +201,7 @@ export default function Login() {
         return;
       }
 
-      if (typeof location.state?.bookingReturn==="string" && /^\/event\/\d+$/.test(location.state.bookingReturn)) {
+      if (typeof location.state?.bookingReturn==="string" && /^\/(event|accommodation|service|rental)\/\d+(\?[^#]*)?(#(?:event-booking|booking))?$/.test(location.state.bookingReturn)) {
         navigate(location.state.bookingReturn,{replace:true});
         return;
       }

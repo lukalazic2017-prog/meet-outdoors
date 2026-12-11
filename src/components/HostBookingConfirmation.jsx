@@ -6,9 +6,9 @@ const copy={
  instant:"Instant — automatska potvrda"
 };
 const categories={adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"};
-export default function HostBookingConfirmation({hostId}){
+export default function HostBookingConfirmation({hostId,packageId}){
  const [offers,setOffers]=useState([]),[selected,setSelected]=useState(""),[mode,setMode]=useState("request"),[hours,setHours]=useState(24),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState("");
- useEffect(()=>{let active=true;setLoading(true);setError("");setNotice("");setSelected("");supabase.rpc("get_my_booking_confirmation_settings").then(({data,error})=>{if(!active)return;setOffers(Array.isArray(data)?data:[]);setError(error?.message||"");setLoading(false);});return()=>{active=false;};},[hostId]);
+ useEffect(()=>{let active=true;setLoading(true);setError("");setNotice("");setSelected("");supabase.rpc("get_my_booking_confirmation_settings").then(({data,error})=>{if(!active)return;const list=(Array.isArray(data)?data:[]).filter(p=>!packageId||p.package_id===packageId);setOffers(list);if(packageId&&list.length){setSelected(packageId);setMode(list[0].confirmation_mode||"request");setHours(list[0].response_hours||24);}setError(error?.message||"");setLoading(false);});return()=>{active=false;};},[hostId,packageId]);
  const offer=offers.find(x=>x.package_id===selected);
  function choose(id){const o=offers.find(x=>x.package_id===id);setSelected(id);setMode(o?.confirmation_mode||"request");setHours(o?.response_hours||24);setNotice("");setError("");}
  async function save(e){e.preventDefault();if(busy||!offer)return;setBusy(true);setError("");setNotice("");try{const {data,error}=await supabase.rpc("set_my_booking_confirmation_setting",{p_package_id:selected,p_mode:mode,p_response_hours:hours});if(error)throw error;setOffers(old=>old.map(x=>x.package_id===selected?{...x,...data}:x));setNotice("Podešavanje je sačuvano za buduće rezervacije.");}catch(e){setError(e.message||"Podešavanje nije sačuvano.");}finally{setBusy(false);}}

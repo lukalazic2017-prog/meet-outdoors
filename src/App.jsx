@@ -64,6 +64,7 @@ const RentalDetails = lazy(() => import("./pages/RentalDetails"));
 const HostDashboard = lazy(() => import("./pages/HostDashboard"));
 const EditPackageGallery = lazy(() => import("./pages/EditPackageGallery"));
 const HostBookings = lazy(() => import("./pages/HostBookings"));
+const ListingBookingSettings = lazy(() => import("./pages/ListingBookingSettings"));
 function LegacyBookingRedirect(){const location=useLocation();return <Navigate replace to={{pathname:"/host-bookings",search:location.search,hash:location.hash}} />;}
 const ExploreMap = lazy(() => import("./pages/ExploreMap"));
 const AddPlace = lazy(() => import("./pages/AddPlace"));
@@ -476,6 +477,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
 />
         <Route path="/edit-package/:id/gallery" element={<EditPackageGallery />} />
         <Route path="/host-bookings" element={<HostBookings />} />
+        <Route path="/booking-settings/:category/:resourceId" element={<ListingBookingSettings />} />
         <Route path="/explore" element={<ExploreMap />} />
         <Route path="/agent" element={<Agent />} />
         <Route path="/explore/add" element={<AddPlace />} />

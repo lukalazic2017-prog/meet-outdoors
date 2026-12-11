@@ -2453,6 +2453,7 @@ export default function HostProfile() {
         updated_at: new Date().toISOString(),
       };
 
+      let savedOfferId;
       if (offerModalMode === "edit" && editingOffer?.id) {
         const { data, error } = await supabase
           .from("host_offers")
@@ -2464,6 +2465,7 @@ export default function HostProfile() {
 
         if (error) throw error;
 
+        savedOfferId=data.id;
         setOffers((current) =>
           current.map((item) => (item.id === data.id ? data : item))
         );
@@ -2476,11 +2478,13 @@ export default function HostProfile() {
 
         if (error) throw error;
 
+        savedOfferId=data.id;
         setOffers((current) => [data, ...current]);
       }
 
       setOfferModalOpen(false);
       resetOfferEditor();
+      if(["service","rental"].includes(offerType)&&savedOfferId)navigate(`/booking-settings/${offerType}/${savedOfferId}`);
     } catch (error) {
       console.error("Host offer save:", error);
 
@@ -2795,6 +2799,7 @@ export default function HostProfile() {
         updated_at: new Date().toISOString(),
       };
 
+      let savedStayId;
       if (stayModalMode === "edit" && editingStay?.id) {
         const { data, error } = await supabase
           .from("host_accommodations")
@@ -2806,6 +2811,7 @@ export default function HostProfile() {
 
         if (error) throw error;
 
+        savedStayId=data.id;
         setAccommodations((current) =>
           current.map((item) => (item.id === data.id ? data : item))
         );
@@ -2817,11 +2823,13 @@ export default function HostProfile() {
           .single();
 
         if (error) throw error;
+        savedStayId=data.id;
         setAccommodations((current) => [data, ...current]);
       }
 
       setStayModalOpen(false);
       resetStayEditor();
+      if(savedStayId)navigate(`/booking-settings/accommodation/${savedStayId}`);
     } catch (error) {
       console.error("Host accommodation save:", error);
 
@@ -3414,7 +3422,7 @@ export default function HostProfile() {
                         key={event.id}
                         event={event}
                         isOwner={isOwnProfile}
-                        onEdit={(item) => navigate(`/event/${item.id}/edit`)}
+                        onEdit={(item) => navigate(`/edit-event/${item.id}`)}
                         onDelete={deleteEvent}
                       />
                     ))}

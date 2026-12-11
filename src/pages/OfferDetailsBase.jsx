@@ -5,7 +5,7 @@ import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
 import ShareSheet from "../components/ShareSheet";
@@ -505,6 +505,7 @@ function VariantEditor({
 }
 
 export default function OfferDetailsBase({ kind }) {
+  const navigate = useNavigate();
   const { id } = useParams();
 
   const [offer, setOffer] = useState(null);
@@ -968,6 +969,7 @@ export default function OfferDetailsBase({ kind }) {
                 </div>
               </div>
 
+              {isOwner && <Link to={`/booking-settings/${kind}/${offer.id}`}>Cene, termini i pravila rezervacija →</Link>}
               {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} />}
               {!isOwner && (
                 <>
@@ -1069,6 +1071,7 @@ export default function OfferDetailsBase({ kind }) {
           setEditingVariant(null);
         }}
         onSaved={(saved) => {
+          navigate(`/booking-settings/${kind}/${offer.id}?unit=${saved.id}`);
           setVariants((current) => {
             const exists = current.some(
               (item) => item.id === saved.id

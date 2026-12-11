@@ -528,7 +528,7 @@ export default function CreateEvent() {
 
         if (insertError) throw insertError;
 
-        navigate(`/event/${data.id}`);
+        navigate(`/booking-settings/adventure/${data.id}`);
       } catch (submitError) {
         if (uploadedPaths.length) {
           const { error: cleanupError } = await supabase.storage

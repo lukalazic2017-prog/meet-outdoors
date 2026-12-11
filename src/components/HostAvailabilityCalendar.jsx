@@ -12,10 +12,10 @@ const monthOf=d=>new Date(Date.UTC(d.getFullYear(),d.getMonth(),1));
 const label={accommodation:"Smeštaj",adventure:"Avantura",service:"Usluga",rental:"Iznajmljivanje"};
 const blank={packageId:"",start:"",end:"",reason:"Privatna rezervacija / nedostupnost"};
 
-export default function HostAvailabilityCalendar({hostId,refreshKey}){
+export default function HostAvailabilityCalendar({hostId,refreshKey,packageId}){
  const [month,setMonth]=useState(()=>monthOf(new Date()));
  const [data,setData]=useState(empty);
- const [form,setForm]=useState(blank);
+ const [form,setForm]=useState(()=>({...blank,packageId:packageId||""}));
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -31,9 +31,9 @@ export default function HostAvailabilityCalendar({hostId,refreshKey}){
   const {data:result,error:err}=await supabase.rpc("get_my_availability_calendar",{p_start:start.toISOString(),p_end:end.toISOString()});
   if(id!==seq.current)return;
   if(err){setData(empty);setError(err.message||"Kalendar nije dostupan.");}
-  else setData(result||empty);
+  else {const value=result||empty;setData({...value,packages:value.packages.filter(p=>!packageId||p.id===packageId)});}
   setLoading(false);
- },[month]);
+ },[month,packageId]);
  const invalidate=useCallback(()=>{seq.current+=1;},[]);
  useEffect(()=>{void load();return invalidate;},[load,hostId,refreshKey,invalidate]);
  const rows=useMemo(()=>[
@@ -74,7 +74,7 @@ export default function HostAvailabilityCalendar({hostId,refreshKey}){
    {days.map((d,i)=>{const items=rows.filter(r=>onDay(r,d));return <button type="button" key={d} aria-pressed={selectedDay===d} aria-label={d+", "+items.length+" zapisa"} onClick={()=>setSelectedDay(s=>s===d?"":d)}><span>{i+1}</span><span className="mo-av-dots">{items.some(r=>r.kind==="block")&&<i className="block"/>}{items.some(r=>r.status==="pending")&&<i className="pending"/>}{items.some(r=>r.kind==="booking"&&r.status!=="pending")&&<i className="confirmed"/>}</span></button>;})}
   </div>
   <div className="mo-av-legend"><span>● Blokirano</span><span>● Na čekanju</span><span>● Potvrđeno</span></div>
-  <p className="mo-av-muted">Prikaz vremena: Srbija. Oznake prikazuju zauzete termine; ne znače da je ceo kapacitet rasprodat.</p>
+  <p className="mo-av-muted">Prikaz vremena: Srbija. Kalendar prikazuje sve vaše rezervacije i blokade, uključujući povezane resurse. Oznake prikazuju zauzete termine; ne znače da je ceo kapacitet rasprodat.</p>
   {error&&<p role="alert" className="mo-av-error">{error}</p>}
   {notice&&<p role="status">{notice}</p>}
   <div className="mo-av-body">
