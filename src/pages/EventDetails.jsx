@@ -1,3 +1,4 @@
+import {CancellationPolicy} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
 import React, {
@@ -48,7 +49,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   },[eventId,details,start,guests,userId,quoteKey]);
   const currentQuote=quote?.key===quoteKey?quote:null;
   const total=currentQuote?Number(currentQuote.total):null;
-  const canSubmit=!busy&&!checking&&!done&&!!profile?.id&&!!policy&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
+  const canSubmit=!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
   async function submit(e){
     e.preventDefault();
     if(!canSubmit)return;
@@ -58,10 +59,10 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
       const names=(profile.full_name || "").trim().split(/\s+/);
       if(names.length<2)throw new Error("Dopuni ime i prezime na profilu.");
-      const {data,error}=await supabase.rpc("create_booking_with_confirmation",{
+      const {data,error}=await supabase.rpc("create_booking_with_policies",{
         p_package_id:details.package_id,p_first_name:names[0],p_last_name:names.slice(1).join(" "),p_email:user.email,
         p_guests:guests,p_quantity:1,p_start_at:availability.scheduled_start_at,p_end_at:availability.scheduled_end_at,
-        p_expected_total:total,p_expected_currency:currentQuote.currency,p_expected_mode:policy.confirmation_mode,p_expected_response_hours:policy.response_hours,p_note:null
+        p_expected_total:total,p_expected_currency:currentQuote.currency,p_expected_mode:policy.confirmation_mode,p_expected_response_hours:policy.response_hours,p_expected_cancellation_hours:policy.cancellation_hours,p_note:null
       });
       if(error){if(error.code==="PT409"){setAvailability(null);setQuote(null);setRevision(v=>v+1);confirmation.reload();}throw error;}
       setDone(data);
@@ -85,6 +86,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
+      {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
       {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn:"/event/"+eventId}}>Prijavi se za rezervaciju</Link>}
       </fieldset>
     </form>}

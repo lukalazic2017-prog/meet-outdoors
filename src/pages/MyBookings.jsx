@@ -1,3 +1,4 @@
+import {CancellationPolicy,CancellationRecord,CancellationReasonFields,validCancellationReason} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
 import React, {
@@ -155,13 +156,14 @@ function statusMeta(status) {
 function BookingOutcome({bookingId,onSaved}) {
   const [choice,setChoice]=useState("");
   const [reason,setReason]=useState("");
+  const [outcomeReason,setOutcomeReason]=useState("other");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   async function submit(){
     if(busy||!choice||(choice==="not_completed"&&reason.trim().length<10))return;
     setBusy(true);setError("");
     try{
-      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?reason.trim():null});
+      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?(outcomeReason==="no_show"?"Nedolazak druge strane (prijava): ":outcomeReason==="weather"?"Vremenski / bezbednosni uslovi: ":"")+reason.trim():null});
       if(rpcError)throw rpcError;
       await onSaved();
     }catch(e){setError(e.message||"Potvrda nije sačuvana.");}
@@ -174,7 +176,8 @@ function BookingOutcome({bookingId,onSaved}) {
       <button type="button" disabled={busy} aria-pressed={choice==="completed"} onClick={()=>setChoice("completed")}>Da, realizovana</button>
       <button type="button" disabled={busy} aria-pressed={choice==="not_completed"} onClick={()=>setChoice("not_completed")}>Ne, nije realizovana</button>
     </div>
-    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={2000} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
+    {choice==="not_completed"&&<label>Vrsta problema<select value={outcomeReason} disabled={busy} onChange={e=>setOutcomeReason(e.target.value)}><option value="other">Drugi razlog</option><option value="no_show">Nedolazak druge strane (prijava)</option><option value="weather">Vreme / bezbednost</option></select></label>}
+    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={1900} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
     {choice&&<><p>Izabrano: {choice==="completed"?"Realizovana":"Nije realizovana"}</p><button type="button" disabled={busy||(choice==="not_completed"&&reason.trim().length<10)} onClick={submit}>{busy?"Čuvanje…":"Potvrdi odgovor"}</button></>}
     {error&&<p role="alert">{error}</p>}
   </section>;
@@ -274,6 +277,7 @@ export default function MyBookings() {
   const [pageLoading, setPageLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [cancelId,setCancelId] = useState(null);
+  const [cancelReason,setCancelReason]=useState({code:"",note:""});
   const [cancelBusy,setCancelBusy] = useState(false);
   const [cancelError,setCancelError] = useState("");
   const [cancelNotice,setCancelNotice] = useState("");
@@ -327,6 +331,7 @@ export default function MyBookings() {
         scheduled_end_at,
         total_amount,
         price_breakdown,
+        cancellation_notice_hours,cancellation_deadline_at,cancellation_actor,cancellation_reason_code,cancellation_reason,cancellation_classification,
         currency,
         guests,
         quantity,
@@ -394,11 +399,10 @@ export default function MyBookings() {
   }, [hash,pageLoading]);
 
   async function cancelBooking(booking) {
-    if(cancelBusy || !profile?.id || cancelId !== booking.id) return;
+    if(cancelBusy || !profile?.id || cancelId !== booking.id || !validCancellationReason(cancelReason)) return;
     setCancelBusy(true); setCancelError(""); setCancelNotice("");
     try {
-      const {data,error} = await supabase.from("bookings").update({status:"cancelled"})
-        .eq("id",booking.id).eq("user_id",profile.id).eq("status",booking.status).select("id").maybeSingle();
+      const {data,error}=await supabase.rpc("cancel_my_booking",{p_booking_id:booking.id,p_expected_status:booking.status,p_reason_code:cancelReason.code,p_reason:cancelReason.note||null});
       if(error) throw error;
       if(!data) throw new Error("Status rezervacije se promenio. Osveži stranicu.");
       setCancelId(null);
@@ -699,6 +703,7 @@ export default function MyBookings() {
                       {booking.status==="pending"&&booking.response_deadline_at&&<section className="bookingNote"><span>Rok potvrde</span><p>{new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p></section>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
                       <BookingPriceBreakdown value={booking.price_breakdown}/>
+                      <CancellationPolicy hours={booking.cancellation_notice_hours} start={booking.scheduled_start_at}/><CancellationRecord booking={booking}/>
                       {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
                         <span><Localized text="Kontakt domaćina" /></span>
                         {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
@@ -718,12 +723,13 @@ export default function MyBookings() {
                         {cancelId === booking.id ? <div role="group" aria-label="Potvrda otkazivanja">
                           <strong>Da li želiš da otkažeš rezervaciju?</strong>
                           <p>Otkazivanje je trajno. Za novi termin potrebno je poslati novi zahtev. Ako si već platio domaćinu, povraćaj novca dogovaraš direktno sa njim.</p>
+                          <CancellationReasonFields role="guest" value={cancelReason} onChange={setCancelReason} busy={cancelBusy}/>
                           {cancelError && <p role="alert">{cancelError}</p>}
                           <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
-                            <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>cancelBooking(booking)}>{cancelBusy?"Otkazivanje…":"Da, otkaži rezervaciju"}</button>
+                            <button type="button" className="bookingPackageLink" disabled={cancelBusy||!validCancellationReason(cancelReason)} onClick={()=>cancelBooking(booking)}>{cancelBusy?"Otkazivanje…":"Da, otkaži rezervaciju"}</button>
                             <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(null);setCancelError("");}}>Zadrži rezervaciju</button>
                           </div>
-                        </div> : <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(booking.id);setCancelError("");}}>Otkaži rezervaciju</button>}
+                        </div> : <button type="button" className="bookingPackageLink" disabled={cancelBusy} onClick={()=>{setCancelId(booking.id);setCancelReason({code:"",note:""});setCancelError("");}}>Otkaži rezervaciju</button>}
                       </section>}
                       {outcomeError&&<p role="alert">{outcomeError}</p>}
                       {disputeError&&<p role="alert">{disputeError}</p>}
