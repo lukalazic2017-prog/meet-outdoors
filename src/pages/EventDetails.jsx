@@ -1,3 +1,4 @@
+import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -28,20 +29,26 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const policy=confirmation.settings;
   const instant=policy?.confirmation_mode==="instant";
   const [checking,setChecking]=useState(false);
+  const [quote,setQuote]=useState(null);
+  const [revision,setRevision]=useState(0);
+  const userId=profile?.id;
+  const quoteKey=JSON.stringify([eventId,details?.package_id,start,guests,userId,revision]);
   useEffect(()=>{
     let active=true;
-    setAvailability(null);setMessage("");setChecking(false);
+    setAvailability(null);setQuote(null);setMessage("");setChecking(false);
     if(!details?.booking_enabled || (details.booking_mode==="on_request" && !start)) return;
     const date=details.booking_mode==="on_request"?new Date(start):null;
     if(date && !Number.isFinite(date.getTime())) return;
     setChecking(true);
-    supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString() || null}).then(({data,error})=>{
-      if(active){setAvailability(data?.[0] || null);setMessage(error?error.message:!data?.length?"Termin nije dostupan. Izaberi drugi termin.":"");setChecking(false);}
+    const request=userId?supabase.rpc("preview_event_booking_price",{p_event_id:eventId,p_start_at:date?.toISOString()||null,p_guests:guests}):supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString()||null});
+    request.then(({data,error})=>{
+      if(active){if(userId&&data&&!error){setQuote({...data,key:quoteKey});setAvailability({scheduled_start_at:data.start_at,scheduled_end_at:data.end_at,available_capacity:data.available});}else{setAvailability(Array.isArray(data)?data[0]||null:null);}setMessage(error?error.message:!data||(Array.isArray(data)&&!data.length)?"Termin nije dostupan. Izaberi drugi termin.":"");setChecking(false);}
     });
     return ()=>{active=false;};
-  },[eventId,details,start]);
-  const total=Math.round((Number(details?.price||0)*guests+Number.EPSILON)*100)/100;
-  const canSubmit=!busy&&!checking&&!done&&!!profile?.id&&!!policy&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
+  },[eventId,details,start,guests,userId,quoteKey]);
+  const currentQuote=quote?.key===quoteKey?quote:null;
+  const total=currentQuote?Number(currentQuote.total):null;
+  const canSubmit=!busy&&!checking&&!done&&!!profile?.id&&!!policy&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
   async function submit(e){
     e.preventDefault();
     if(!canSubmit)return;
@@ -54,9 +61,9 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       const {data,error}=await supabase.rpc("create_booking_with_confirmation",{
         p_package_id:details.package_id,p_first_name:names[0],p_last_name:names.slice(1).join(" "),p_email:user.email,
         p_guests:guests,p_quantity:1,p_start_at:availability.scheduled_start_at,p_end_at:availability.scheduled_end_at,
-        p_expected_total:total,p_expected_currency:details.currency,p_expected_mode:policy.confirmation_mode,p_expected_response_hours:policy.response_hours,p_note:null
+        p_expected_total:total,p_expected_currency:currentQuote.currency,p_expected_mode:policy.confirmation_mode,p_expected_response_hours:policy.response_hours,p_note:null
       });
-      if(error){if(error.code==="PT409"){setAvailability(null);confirmation.reload();}throw error;}
+      if(error){if(error.code==="PT409"){setAvailability(null);setQuote(null);setRevision(v=>v+1);confirmation.reload();}throw error;}
       setDone(data);
     }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
   }
@@ -68,20 +75,20 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
     :loadError?<div role="alert"><p>Nismo uspeli da proverimo dostupnost. Pokušaj ponovo.</p><button type="button" onClick={onRefresh}>Proveri ponovo</button></div>
     :!details?.booking_enabled?<p>Ova avantura je objavljena, ali rezervacije još nisu otvorene. Vrati se kasnije i proveri dostupnost.</p>
     :<form onSubmit={submit} className="eventBookingForm">
-      <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba</span></div>
+      <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
       <fieldset disabled={busy}>
       {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input type="datetime-local" value={start} onChange={e=>{setAvailability(null);setStart(e.target.value);}} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
       {checking&&<p role="status">Proveravamo slobodna mesta…</p>}
       {availability && <div className="bookingAvailability"><Icon name="check" size={18}/><div><strong>Slobodno mesta: {availability.available_capacity}</strong><small>Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</small></div></div>}
       <label>Broj učesnika<input type="number" min="1" max={availability?.available_capacity ?? details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
-      <div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {details.currency}</strong></div>
+      {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn:"/event/"+eventId}}>Prijavi se za rezervaciju</Link>}
       </fieldset>
     </form>}
-    {message && <div role="alert"><p>{message}</p><button type="button" disabled={busy} onClick={onRefresh}>Osveži ponudu i proveri termin</button></div>}
+    {message && <div role="alert"><p>{message}</p><button type="button" disabled={busy} onClick={()=>{setRevision(v=>v+1);onRefresh();}}>Osveži ponudu i proveri termin</button></div>}
   </section>;
 }
 
