@@ -1,3 +1,4 @@
+import HostCancellationSettings, {CancellationPolicy,CancellationRecord,CancellationReasonFields,validCancellationReason} from "../components/HostCancellationSettings";
 import HostBookingPricing from "../components/HostBookingPricing";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
@@ -270,6 +271,7 @@ function ConfirmModal({
   onConfirm,
   loading,
 }) {
+  const [cancelReason,setCancelReason]=useState({code:"",note:""});
   if (!action || !booking) return null;
 
   const bookingName =
@@ -321,6 +323,7 @@ function ConfirmModal({
             : `Otkazaćeš rezervaciju gosta ${bookingName} za “${packageTitle}”. Korisnik će dobiti obaveštenje.`}
         </p>
 
+        {isCancel&&<CancellationReasonFields role="host" value={cancelReason} onChange={setCancelReason} busy={loading}/>}
         <div className="bookingModalActions">
           <button
             type="button"
@@ -334,8 +337,8 @@ function ConfirmModal({
           <button
             type="button"
             className={isReject || isCancel ? "danger" : "success"}
-            onClick={onConfirm}
-            disabled={loading}
+            onClick={()=>onConfirm(cancelReason)}
+            disabled={loading||(isCancel&&!validCancellationReason(cancelReason))}
           >
             {loading
               ? "Čuvanje..."
@@ -385,13 +388,14 @@ function HostCheckinScanner({onSuccess}) {
 function BookingOutcome({bookingId,onSaved}) {
   const [choice,setChoice]=useState("");
   const [reason,setReason]=useState("");
+  const [outcomeReason,setOutcomeReason]=useState("other");
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   async function submit(){
     if(busy||!choice||(choice==="not_completed"&&reason.trim().length<10))return;
     setBusy(true);setError("");
     try{
-      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?reason.trim():null});
+      const {error:rpcError}=await supabase.rpc("submit_booking_outcome",{p_booking_id:bookingId,p_outcome:choice,p_reason:choice==="not_completed"?(outcomeReason==="no_show"?"Nedolazak druge strane (prijava): ":outcomeReason==="weather"?"Vremenski / bezbednosni uslovi: ":"")+reason.trim():null});
       if(rpcError)throw rpcError;
       await onSaved();
     }catch(e){setError(e.message||"Potvrda nije sačuvana.");}
@@ -404,7 +408,8 @@ function BookingOutcome({bookingId,onSaved}) {
       <button type="button" disabled={busy} aria-pressed={choice==="completed"} onClick={()=>setChoice("completed")}>Da, realizovana</button>
       <button type="button" disabled={busy} aria-pressed={choice==="not_completed"} onClick={()=>setChoice("not_completed")}>Ne, nije realizovana</button>
     </div>
-    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={2000} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
+    {choice==="not_completed"&&<label>Vrsta problema<select value={outcomeReason} disabled={busy} onChange={e=>setOutcomeReason(e.target.value)}><option value="other">Drugi razlog</option><option value="no_show">Nedolazak druge strane (prijava)</option><option value="weather">Vreme / bezbednost</option></select></label>}
+    {choice==="not_completed"&&<textarea aria-label="Razlog" placeholder="Objasni razlog (najmanje 10 znakova)" value={reason} maxLength={1900} disabled={busy} onChange={e=>setReason(e.target.value)} style={{width:"100%",minHeight:90}}/>}
     {choice&&<><p>Izabrano: {choice==="completed"?"Realizovana":"Nije realizovana"}</p><button type="button" disabled={busy||(choice==="not_completed"&&reason.trim().length<10)} onClick={submit}>{busy?"Čuvanje…":"Potvrdi odgovor"}</button></>}
     {error&&<p role="alert">{error}</p>}
   </section>;
@@ -497,6 +502,7 @@ export default function HostBookings() {
             scheduled_end_at,
             total_amount,
             price_breakdown,
+        cancellation_notice_hours,cancellation_deadline_at,cancellation_actor,cancellation_reason_code,cancellation_reason,cancellation_classification,
             currency,
             payment_status,
             status,
@@ -617,7 +623,7 @@ export default function HostBookings() {
   }, [bookings, hash, pageLoading, statusFilter]);
 
   const updateBookingStatus = useCallback(
-    async (booking, status) => {
+    async (booking, status, cancelReason) => {
       if (!profile?.id || !booking?.id) return;
 
       if (!(booking.status==="pending" && ["approved","rejected"].includes(status)) && !(["approved","confirmed"].includes(booking.status) && status==="cancelled" && new Date(booking.scheduled_start_at)>new Date())) return;
@@ -626,7 +632,7 @@ export default function HostBookings() {
         setMessage("");
         setSuccessMessage("");
 
-        const {data,error} = await supabase.from("bookings").update({status}).eq("id",booking.id).eq("host_id",profile.id).eq("status",booking.status).select("id").maybeSingle();
+        const {data,error} = status==="cancelled"?await supabase.rpc("cancel_my_booking",{p_booking_id:booking.id,p_expected_status:booking.status,p_reason_code:cancelReason.code,p_reason:cancelReason.note||null}):await supabase.from("bookings").update({status}).eq("id",booking.id).eq("host_id",profile.id).eq("status",booking.status).select("id").maybeSingle();
         if(error) throw error;
         if(!data) throw new Error("Status rezervacije se promenio. Osvežite stranicu.");
         await loadBookings(true);
@@ -1003,6 +1009,7 @@ export default function HostBookings() {
 
           <HostBookingConfirmation hostId={profile.id}/>
           <HostBookingPricing hostId={profile.id}/>
+          <HostCancellationSettings hostId={profile.id}/>
           <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
           <HostCheckinScanner onSuccess={loadBookings} />
           <section className="hostBookingsTabs">
@@ -1336,6 +1343,7 @@ export default function HostBookings() {
                       {booking.status==="pending"&&booking.response_deadline_at&&<p role="status">Rok za odgovor: {new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
                       <BookingPriceBreakdown value={booking.price_breakdown}/>
+                      <CancellationPolicy hours={booking.cancellation_notice_hours} start={booking.scheduled_start_at}/><CancellationRecord booking={booking}/>
                       {(booking.approved_at ||
                         booking.rejected_at ||
                         booking.completed_at) && (
@@ -1478,6 +1486,7 @@ export default function HostBookings() {
         </section>
 
         <ConfirmModal
+          key={(confirmState.booking?.id||"none")+":"+confirmState.action}
           action={confirmState.action}
           booking={confirmState.booking}
           loading={
@@ -1489,14 +1498,14 @@ export default function HostBookings() {
               booking: null,
             })
           }
-          onConfirm={() => {
+          onConfirm={(cancelReason) => {
             if (
               confirmState.booking &&
               confirmState.action
             ) {
               void updateBookingStatus(
                 confirmState.booking,
-                confirmState.action
+                confirmState.action,cancelReason
               );
             }
           }}
