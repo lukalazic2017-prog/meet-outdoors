@@ -1,3 +1,4 @@
+import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -325,6 +326,7 @@ export default function MyBookings() {
         confirmation_mode,
         scheduled_end_at,
         total_amount,
+        price_breakdown,
         currency,
         guests,
         quantity,
@@ -696,6 +698,7 @@ export default function MyBookings() {
                       </section>
                       {booking.status==="pending"&&booking.response_deadline_at&&<section className="bookingNote"><span>Rok potvrde</span><p>{new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p></section>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
+                      <BookingPriceBreakdown value={booking.price_breakdown}/>
                       {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
                         <span><Localized text="Kontakt domaćina" /></span>
                         {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
