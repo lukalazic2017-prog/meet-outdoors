@@ -2,7 +2,7 @@
 const key="meetoutdoors.bookingReturn.v1";
 const ttl=15*60*1000;
 export function validBookingReturn(value){
- return typeof value==="string"&&value.length<=2048&&/^\/(event|accommodation|service|rental)\/\d+(\?[^#\\\u0000-\u001f]*)?(#(?:event-booking|booking))?$/.test(value)?value:null;
+ return typeof value==="string"&&value.length<=2048&&Array.from(value).every(c=>c.charCodeAt(0)>=32)&&/^\/(event|accommodation|service|rental)\/\d+(\?[^#\\]*)?(#(?:event-booking|booking))?$/.test(value)?value:null;
 }
 export function clearBookingReturn(){try{sessionStorage.removeItem(key);}catch{}}
 export function rememberBookingReturn(value){
