@@ -34,7 +34,8 @@ export default function HostAvailabilityCalendar({hostId,refreshKey}){
   else setData(result||empty);
   setLoading(false);
  },[month]);
- useEffect(()=>{void load();return()=>{seq.current++;};},[load,hostId,refreshKey]);
+ const invalidate=useCallback(()=>{seq.current+=1;},[]);
+ useEffect(()=>{void load();return invalidate;},[load,hostId,refreshKey,invalidate]);
  const rows=useMemo(()=>[
   ...data.blocks.map(x=>({...x,kind:"block"})),
   ...data.bookings.map(x=>({...x,kind:"booking"}))
