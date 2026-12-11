@@ -23,6 +23,12 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const {search}=useLocation();
   const [start,setStart]=useState(()=>{const raw=new URLSearchParams(search).get("bookingStartIso");if(!raw)return "";const d=new Date(raw);if(!Number.isFinite(d.getTime()))return "";return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,16);});
   const [guests,setGuests]=useState(()=>{const n=Number(new URLSearchParams(search).get("bookingGuests"));return Number.isInteger(n)&&n>=1&&n<=100?n:1;});
+  const returnParams=new URLSearchParams(search);
+  returnParams.set("bookingGuests",String(guests));
+  const selectedStart=start?new Date(start):null;
+  if(selectedStart&&Number.isFinite(selectedStart.getTime()))returnParams.set("bookingStartIso",selectedStart.toISOString());
+  else returnParams.delete("bookingStartIso");
+  const bookingReturn="/event/"+eventId+"?"+returnParams.toString()+"#event-booking";
   const [availability,setAvailability]=useState(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
@@ -88,7 +94,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
-      {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn:"/event/"+eventId+search+"#event-booking"}}>Prijavi se za rezervaciju</Link>}
+      {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn}}>Prijavi se za rezervaciju</Link>}
       </fieldset>
     </form>}
     {message && <div role="alert"><p>{message}</p><button type="button" disabled={busy} onClick={()=>{setRevision(v=>v+1);onRefresh();}}>Osveži ponudu i proveri termin</button></div>}
