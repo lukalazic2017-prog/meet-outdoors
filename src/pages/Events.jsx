@@ -563,6 +563,7 @@ export default function Events() {
 
         <section className="eventsContent">
           <nav className="destinationLinks" aria-label="Destinacije i planiranje ture">
+            <Link to={"/booking-search?type=adventure&location="+encodeURIComponent(destination||"")}>Pretraži slobodne termine</Link>
             {destination ? (
               <>
                 <Link to="/events">Sve avanture</Link>
