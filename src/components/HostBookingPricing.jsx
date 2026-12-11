@@ -6,10 +6,10 @@ const blank={label:"",from:"",to:"",days:[1,2,3,4,5,6,7],price:"",priority:30};
 const weekdays=["Po","Ut","Sr","Če","Pe","Su","Ne"];
 const categories={adventure:"Avantura",accommodation:"Smeštaj",service:"Usluga",rental:"Iznajmljivanje"};
 const units={per_person:"po osobi",per_night:"po noći",per_hour:"po satu",per_day:"po danu",per_item:"po komadu",fixed:"fiksno"};
-export default function HostBookingPricing({hostId}){
+export default function HostBookingPricing({hostId,packageId}){
  const [offers,setOffers]=useState([]),[selected,setSelected]=useState(""),[form,setForm]=useState(blank),[discount,setDiscount]=useState({nights:7,percent:0}),[busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(""),[notice,setNotice]=useState(""),[removeId,setRemoveId]=useState(null);
- const load=useCallback(async()=>{const {data,error}=await supabase.rpc("get_my_booking_pricing");if(error)throw error;return Array.isArray(data)?data:[];},[]);
- useEffect(()=>{let active=true;setLoading(true);setSelected("");setOffers([]);setNotice("");setError("");load().then(data=>{if(active)setOffers(data);}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[hostId,load]);
+ const load=useCallback(async()=>{const {data,error}=await supabase.rpc("get_my_booking_pricing");if(error)throw error;return (Array.isArray(data)?data:[]).filter(p=>!packageId||p.package_id===packageId);},[packageId]);
+ useEffect(()=>{let active=true;setLoading(true);setSelected("");setOffers([]);setNotice("");setError("");load().then(data=>{if(active){setOffers(data);if(packageId&&data.length){setSelected(packageId);setDiscount({nights:data[0].discount?.min_nights||7,percent:data[0].discount?.percent_off||0});}}}).catch(e=>{if(active)setError(e.message);}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[hostId,load,packageId]);
  const offer=offers.find(x=>x.package_id===selected);
  function choose(id){const p=offers.find(x=>x.package_id===id);setSelected(id);setForm(blank);setDiscount({nights:p?.discount?.min_nights||7,percent:p?.discount?.percent_off||0});setNotice("");setError("");setRemoveId(null);}
  async function act(fn,success){if(busy)return;setBusy(true);setError("");setNotice("");try{await fn();setOffers(await load());setNotice(success);}catch(e){setError(e.message||"Izmena nije uspela.");}finally{setBusy(false);}}
