@@ -1,3 +1,4 @@
+import {clearBookingReturn} from "../utils/bookingReturn";
 import { Localized } from "../i18n";
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -116,6 +117,7 @@ export default function Signup() {
     setLoading(true);
     setError("");
     try {
+      clearBookingReturn();
       rememberGoogleSignupRole(role);
       const { error } = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin + "/"}});
       if (error) throw error;
