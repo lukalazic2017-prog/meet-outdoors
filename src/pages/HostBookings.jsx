@@ -1,5 +1,6 @@
 import { Localized } from "../i18n";
 import HostAvailabilityCalendar from "../components/HostAvailabilityCalendar";
+import HostBookingConfirmation from "../components/HostBookingConfirmation";
 import React, {
   useCallback,
   useEffect,
@@ -489,6 +490,8 @@ export default function HostBookings() {
             first_name,
             last_name,
             scheduled_start_at,
+            response_deadline_at,
+            confirmation_mode,
             scheduled_end_at,
             total_amount,
             currency,
@@ -995,6 +998,7 @@ export default function HostBookings() {
             </button>
           </header>
 
+          <HostBookingConfirmation hostId={profile.id}/>
           <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
           <HostCheckinScanner onSuccess={loadBookings} />
           <section className="hostBookingsTabs">
@@ -1325,6 +1329,8 @@ export default function HostBookings() {
                         </div>
                       )}
 
+                      {booking.status==="pending"&&booking.response_deadline_at&&<p role="status">Rok za odgovor: {new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p>}
+                      {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
                       {(booking.approved_at ||
                         booking.rejected_at ||
                         booking.completed_at) && (
