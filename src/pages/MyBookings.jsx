@@ -326,6 +326,7 @@ export default function MyBookings() {
       .from("bookings")
       .select(`
         id,
+        confirmation_code,
         package_id,
         scheduled_start_at,
         response_deadline_at,
@@ -631,7 +632,7 @@ export default function MyBookings() {
                       <div className="bookingTop">
                         <div>
                           <span className="bookingKicker">
-                            Rezervacija avanture
+                            <Localized text="Broj rezervacije" />: {booking.confirmation_code}
                           </span>
 
                           <h2>
