@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import SkiLessonFields from "../components/SkiLessonFields";
 import { SKI_CATEGORY, isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
 import HostCompletionBadge from "../components/HostCompletionBadge";
@@ -442,8 +443,8 @@ function EventCard({
     <article className={`hostListingCard adventureSwipeCard ${completed ? "completedAdventureCard" : ""}`}>
       <Link to={`/event/${event.id}`} className="adventureCardLink">
         <div className="hostListingImage adventureCardImage">
-          <img
-            src={event.cover_url || FALLBACK_COVER}
+          <img loading="lazy" decoding="async"
+            {...responsivePhoto(event.cover_url || FALLBACK_COVER)}
             alt={event.title || "Avantura"}
           />
           <div className="listingImageShade adventureImageShade" />
@@ -736,8 +737,8 @@ function OfferCard({
   return (
     <article className="offerCard">
       <div className="offerCardMedia">
-        <img
-          src={item.cover_url || FALLBACK_COVER}
+        <img loading="lazy" decoding="async"
+          {...responsivePhoto(item.cover_url || FALLBACK_COVER)}
           alt={item.title || "Ponuda domaćina"}
         />
         <div className="offerCardShade" />
@@ -1235,9 +1236,9 @@ function SingleAccommodationFeature({
         {sidePhotos.length > 0 && (
           <div className={`singleFeatureMiniGallery count-${sidePhotos.length}`}>
             {sidePhotos.map((photo, index) => (
-              <img
+              <img loading="lazy" decoding="async"
                 key={`${photo}-${index}`}
-                src={photo}
+                {...responsivePhoto(photo)}
                 alt={`${item.title || "Smeštaj"} ${index + 2}`}
               />
             ))}
@@ -1354,9 +1355,9 @@ function SingleOfferFeature({
         {offerSidePhotos.length > 0 && (
           <div className={`singleFeatureMiniGallery count-${offerSidePhotos.length}`}>
             {offerSidePhotos.map((photo, index) => (
-              <img
+              <img loading="lazy" decoding="async"
                 key={`${photo}-${index}`}
-                src={photo}
+                {...responsivePhoto(photo)}
                 alt={`${item.title || "Ponuda"} ${index + 2}`}
               />
             ))}
@@ -1399,7 +1400,7 @@ function AccommodationCard({
   return (
     <article className="stayCard">
       <div className="stayCardMedia">
-        <img src={item.cover_url || FALLBACK_COVER} alt={item.title || "Smeštaj"} />
+        <img loading="lazy" decoding="async" {...responsivePhoto(item.cover_url || FALLBACK_COVER)} alt={item.title || "Smeštaj"} />
         <div className="stayCardShade" />
 
         <span className="stayTypeBadge">
@@ -3326,7 +3327,7 @@ export default function HostProfile() {
                       : `Otvori ${tab.label.toLowerCase()}`
                   }
                 >
-                  <img src={tab.image} alt="" />
+                  <img loading="lazy" decoding="async" {...responsivePhoto(tab.image)} alt="" />
                   <span className="hostCategoryShade" />
 
                   <span className="hostCategoryIcon">
@@ -3911,10 +3912,8 @@ export default function HostProfile() {
                           )
                         }
                       >
-                        <img
-                          src={
-                            photo.image_url
-                          }
+                        <img loading="lazy" decoding="async"
+                          {...responsivePhoto(photo.image_url)}
                           alt={
                             photo.places?.name ||
                             "Outdoor fotografija"
