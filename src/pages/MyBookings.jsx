@@ -1,3 +1,4 @@
+import BookingAssignedStaff from "../components/BookingAssignedStaff";
 import {CancellationPolicy,CancellationRecord,CancellationReasonFields,validCancellationReason} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
 import { Localized } from "../i18n";
@@ -720,6 +721,7 @@ export default function MyBookings() {
                       )}
 
                       {ownReview ? <section className="bookingReview"><h3>Tvoja recenzija</h3><p aria-label={ownReview.rating+" od 5"} style={{color:"#b47b19",fontSize:22}}>{"★".repeat(ownReview.rating)}{"☆".repeat(5-ownReview.rating)}</p><p>{ownReview.moderation_status === "hidden" ? "Recenziju je sakrio administrator." : "Objavljena recenzija"}</p><p>{ownReview.review}</p>{ownReview.host_reply && <div className="bookingReviewReply"><strong>Odgovor domaćina</strong><p>{ownReview.host_reply}</p></div>}</section> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setReviewable(prev => prev.filter(x => x !== id)); loadBookings();}} />}
+                      {["approved","confirmed"].includes(booking.status) && <BookingAssignedStaff bookingId={booking.id}/>}
                       {["approved","confirmed"].includes(booking.status) && <details className="bookingNote"><summary>QR kod za dolazak (opciono)</summary><BookingCheckinQR key={booking.id} bookingId={booking.id}/></details>}
                       {cancelNotice === booking.id && <p role="status">Rezervacija je otkazana.</p>}
                       {(booking.status === "pending" || (["approved","confirmed"].includes(booking.status) && booking.scheduled_start_at && new Date(booking.scheduled_start_at)>new Date())) && <section className="bookingNote">
