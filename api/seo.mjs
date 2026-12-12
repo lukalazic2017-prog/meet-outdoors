@@ -515,11 +515,54 @@ async function loadSharePreview(type, value) {
 
 function loadAbout() {
   const canonical = SITE_URL + "/about";
-  const title = "O nama | MeetOutdoors";
-  const description = "MeetOutdoors povezuje ljubitelje prirode i lokalne domaćine. Otkrij našu priču, misiju i outdoor iskustva — avanture, smeštaj, usluge i opremu.";
-  return { title, description, canonical, image:absoluteImage(null), type:"website",
-    structuredData:{"@context":"https://schema.org","@type":"AboutPage",name:title,url:canonical,description,mainEntity:{"@type":"Organization",name:"MeetOutdoors",url:SITE_URL}},
-    body:'<main><h1>Priroda nas povezuje. Mi povezujemo ljude koji žele da je dožive.</h1><p>'+esc(description)+'</p><h2>Naša misija</h2><p>Da istraživanje prirode učinimo jednostavnijim i povežemo ljude sa onima koji najbolje poznaju svoj kraj.</p><h2>Naša vizija</h2><p>Da iz Srbije izgradimo prepoznatljivu regionalnu outdoor zajednicu.</p><p><a href="/events">Avanture</a> · <a href="/stays">Smeštaj</a> · <a href="/hosts">Domaćini</a> · <a href="/explore">Explore mapa</a> · <a href="/marketplace">Marketplace</a></p><p>Kontakt: <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a></p></main>'
+  const title = "O nama i osnivaču Luki Laziću | MeetOutdoors";
+  const description = "Luka Lazić je osnivač i CEO platforme MeetOutdoors, koja povezuje ljubitelje prirode i lokalne domaćine u Srbiji.";
+  const founderId = canonical + "#mo-founder-name";
+  const organizationId = SITE_URL + "/#organization";
+  const founderImage = SITE_URL + "/founder-luka.webp";
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "AboutPage",
+        "@id": canonical + "#webpage",
+        name: title,
+        url: canonical,
+        inLanguage: "sr",
+        description,
+        mainEntity: { "@id": organizationId },
+        about: [{ "@id": organizationId }, { "@id": founderId }]
+      },
+      {
+        "@type": "Organization",
+        "@id": organizationId,
+        name: "MeetOutdoors",
+        url: SITE_URL + "/",
+        description: "Platforma za otkrivanje prirode, lokalnih domaćina i autentičnih outdoor iskustava.",
+        founder: { "@id": founderId }
+      },
+      {
+        "@type": "Person",
+        "@id": founderId,
+        name: "Luka Lazić",
+        jobTitle: "Osnivač i CEO / Founder & CEO",
+        image: founderImage,
+        url: founderId,
+        worksFor: { "@id": organizationId }
+      }
+    ]
+  };
+  return {
+    title, description, canonical, image: SITE_URL + "/og-banner.png", type: "website", structuredData,
+    body: `<main><h1>Priroda nas povezuje. Mi povezujemo ljude koji žele da je dožive.</h1>
+      <p>MeetOutdoors je platforma za otkrivanje prirode, pronalaženje lokalnih domaćina i planiranje autentičnih outdoor iskustava — od prve ideje do rezervacije.</p>
+      <h2>Naša priča</h2><p>MeetOutdoors je nastao iz potrebe da ljudima olakša pronalaženje pravih iskustava u prirodi.</p>
+      <h2>Naša misija</h2><p>Da istraživanje prirode učinimo jednostavnijim i povežemo ljude sa onima koji najbolje poznaju svoj kraj.</p>
+      <h2>Naša vizija</h2><p>Da iz Srbije izgradimo prepoznatljivu regionalnu outdoor zajednicu.</p>
+      <section aria-labelledby="mo-founder-name"><h2 id="mo-founder-name">Luka Lazić</h2><p>Osnivač i CEO platforme MeetOutdoors.</p>
+      <img src="${esc(founderImage)}" alt="Luka Lazić, osnivač MeetOutdoorsa" width="800" height="1000" loading="lazy" style="width:100%;max-width:320px;height:auto">
+      <h3>Tehnologija koja nas vraća prirodi.</h3><p>MeetOutdoors je nastao iz ljubavi prema prirodi i želje da ljudima olakšamo put do autentičnih iskustava. Naš cilj je da tehnologija ne udaljava ljude od prirode, već da ih prirodi približava.</p></section>
+      <p><a href="/events">Avanture</a> · <a href="/stays">Smeštaj</a> · <a href="/hosts">Domaćini</a> · <a href="/explore">Explore mapa</a> · <a href="/marketplace">Marketplace</a></p><p>Kontakt: <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a></p></main>`
   };
 }
 
