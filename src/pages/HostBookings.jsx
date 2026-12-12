@@ -11,7 +11,6 @@ import React, {
   useRef,
   useState,
 } from "react";
-import { BrowserQRCodeReader } from "@zxing/browser";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -357,29 +356,56 @@ function HostCheckinScanner({onSuccess}) {
   const [open,setOpen]=useState(false);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
+  const [starting,setStarting]=useState(false);
   useEffect(()=>{
     if(!open)return;
     let active=true, controls, handled=false;
-    const reader=new BrowserQRCodeReader();
-    const stop=()=>{controls?.stop();const stream=video.current?.srcObject;stream?.getTracks?.().forEach(track=>track.stop());};
-    reader.decodeFromConstraints({audio:false,video:{facingMode:{ideal:"environment"}}},video.current,async(result,error,scanner)=>{
-      if(!active||handled||!result)return;
-      const token=result.getText().trim();
-      if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))return;
-      handled=true;scanner.stop();stop();setBusy(true);
+    const element=video.current;
+    const stop=()=>{
+      controls?.stop();
+      const stream=element?.srcObject;
+      stream?.getTracks?.().forEach(track=>track.stop());
+      if(element)element.srcObject=null;
+    };
+    async function start(){
+      setStarting(true);
+      let BrowserQRCodeReader;
       try {
-        const {error:rpcError}=await supabase.rpc("scan_booking_checkin_token",{p_token:token});
-        if(rpcError)throw rpcError;
-        if(active){setMessage("Dolazak je uspešno evidentiran.");onSuccess();}
-      }catch(e){if(active)setMessage(e.message||"QR kod nije prihvaćen.");}
-      finally{if(active){setBusy(false);setOpen(false);}}
-    }).then(value=>{controls=value;if(!active||handled)value.stop();}).catch(e=>{if(active){setMessage("Kamera nije dostupna. Proveri dozvole pregledača.");setOpen(false);}});
+        ({BrowserQRCodeReader}=await import("@zxing/browser"));
+      }catch(e){
+        if(active){setMessage("Skener trenutno nije dostupan. Pokušaj ponovo.");setStarting(false);setOpen(false);}
+        return;
+      }
+      if(!active||!element)return;
+      try{
+        const reader=new BrowserQRCodeReader();
+        controls=await reader.decodeFromConstraints({audio:false,video:{facingMode:{ideal:"environment"}}},element,async(result,error,scanner)=>{
+          if(!active||handled||!result)return;
+          const token=result.getText().trim();
+          if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(token))return;
+          handled=true;scanner.stop();stop();setBusy(true);
+          try {
+            const {error:rpcError}=await supabase.rpc("scan_booking_checkin_token",{p_token:token});
+            if(rpcError)throw rpcError;
+            if(active){setMessage("Dolazak je uspešno evidentiran.");onSuccess();}
+          }catch(e){if(active)setMessage(e.message||"QR kod nije prihvaćen.");}
+          finally{if(active){setBusy(false);setOpen(false);}}
+        });
+        if(!active||handled){stop();return;}
+        setStarting(false);
+      }catch(e){
+        stop();
+        if(active){setMessage("Kamera nije dostupna. Proveri dozvole pregledača.");setStarting(false);setOpen(false);}
+      }
+    }
+    void start();
     return()=>{active=false;stop();};
   },[open,onSuccess]);
   return <section style={{padding:20,border:"1px solid #dce7e3",borderRadius:18,marginBottom:20}}>
     <h2>Evidentiranje dolaska</h2>
     <p>Skeniraj QR kod koji ti gost pokaže prilikom dolaska.</p>
-    {open?<><video ref={video} autoPlay muted playsInline style={{width:"100%",maxWidth:420,display:"block",borderRadius:12,background:"#172b29"}}/><button type="button" disabled={busy} onClick={()=>setOpen(false)}>Zatvori kameru</button></>:<button type="button" disabled={busy} onClick={()=>{setMessage("");setOpen(true);}}>Skeniraj QR kod</button>}
+    {open?<><video ref={video} autoPlay muted playsInline style={{width:"100%",maxWidth:420,display:"block",borderRadius:12,background:"#172b29"}}/><button type="button" disabled={busy} onClick={()=>{setOpen(false);setStarting(false);}}>Zatvori kameru</button></>:<button type="button" disabled={busy} onClick={()=>{setMessage("");setOpen(true);}}>Skeniraj QR kod</button>}
+    {open&&starting&&!busy&&<p role="status">Učitavanje skenera…</p>}
     {busy&&<p role="status">Provera rezervacije…</p>}
     {message&&<p role="status">{message}</p>}
   </section>;

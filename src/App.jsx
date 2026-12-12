@@ -21,7 +21,11 @@ import { supabase } from "./supabaseClient";
 import { useLanguage } from "./i18n";
 import { clearAdminLinkRequest, hasAdminLinkRequest } from "./utils/adminEmailLogin";
 
-import Home from "./pages/Home";
+// Direct links do not download the entire home page. On the home URL,
+ // start the route import immediately rather than waiting for the first render.
+const loadHome = () => import("./pages/Home");
+const initialHome = window.location.pathname === "/" ? loadHome().catch(()=>null) : null;
+const Home = lazy(async () => (await initialHome) || loadHome());
 const Signup = lazy(() => import("./pages/Signup"));
 const Login = lazy(() => import("./pages/Login"));
 const UserProfile = lazy(() => import("./pages/UserProfile"));
