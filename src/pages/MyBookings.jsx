@@ -203,7 +203,7 @@ function BookingCheckinQR({bookingId}) {
   }
   return <section className="bookingNote">
     <span>Potvrda dolaska</span>
-    <p>Pokaži QR kod domaćinu prilikom dolaska. Nemoj ga deliti sa drugim osobama.</p>
+    <p>Ako domaćin koristi QR evidenciju, pokaži kod prilikom dolaska. Nemoj ga deliti sa drugim osobama.</p>
     {token && QRCode ? <div style={{display:"grid",justifyItems:"center",gap:12}}>
       <div style={{background:"#fff",padding:16,borderRadius:12,maxWidth:"100%"}}><QRCode value={token} size={200} level="M" style={{maxWidth:"100%",height:"auto"}} /></div>
       <button type="button" className="bookingPackageLink" onClick={()=>setToken("")}>Sakrij QR kod</button>
@@ -720,7 +720,7 @@ export default function MyBookings() {
                       )}
 
                       {ownReview ? <section className="bookingReview"><h3>Tvoja recenzija</h3><p aria-label={ownReview.rating+" od 5"} style={{color:"#b47b19",fontSize:22}}>{"★".repeat(ownReview.rating)}{"☆".repeat(5-ownReview.rating)}</p><p>{ownReview.moderation_status === "hidden" ? "Recenziju je sakrio administrator." : "Objavljena recenzija"}</p><p>{ownReview.review}</p>{ownReview.host_reply && <div className="bookingReviewReply"><strong>Odgovor domaćina</strong><p>{ownReview.host_reply}</p></div>}</section> : reviewable.includes(booking.id) && <BookingReview bookingId={booking.id} onSubmitted={id => {setReviewable(prev => prev.filter(x => x !== id)); loadBookings();}} />}
-                      {["approved","confirmed"].includes(booking.status) && <BookingCheckinQR key={booking.id} bookingId={booking.id}/>}
+                      {["approved","confirmed"].includes(booking.status) && <details className="bookingNote"><summary>QR kod za dolazak (opciono)</summary><BookingCheckinQR key={booking.id} bookingId={booking.id}/></details>}
                       {cancelNotice === booking.id && <p role="status">Rezervacija je otkazana.</p>}
                       {(booking.status === "pending" || (["approved","confirmed"].includes(booking.status) && booking.scheduled_start_at && new Date(booking.scheduled_start_at)>new Date())) && <section className="bookingNote">
                         {cancelId === booking.id ? <div role="group" aria-label="Potvrda otkazivanja">
