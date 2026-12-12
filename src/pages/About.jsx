@@ -36,6 +36,29 @@ const copy = {
   }
 };
 
+const founderCopy = {
+  sr: {label:"OSNIVAČ", role:"Osnivač i CEO", heading:"Tehnologija koja nas vraća prirodi.", text:"MeetOutdoors je nastao iz ljubavi prema prirodi i želje da ljudima olakšamo put do autentičnih iskustava. Naš cilj je da tehnologija ne udaljava ljude od prirode, već da ih prirodi približava.", alt:"Luka Lazić na skijanju", photoNote:"Digitalno obrađena fotografija"},
+  en: {label:"FOUNDER", role:"Founder & CEO", heading:"Technology that brings us back to nature.", text:"MeetOutdoors grew out of a love for nature and a desire to make authentic experiences easier to find. Our goal is for technology to bring people closer to nature, rather than take them away from it.", alt:"Luka Lazić skiing", photoNote:"Digitally edited photograph"},
+  de: {label:"GRÜNDER", role:"Gründer & CEO", heading:"Technologie, die uns zurück zur Natur bringt.", text:"MeetOutdoors entstand aus der Liebe zur Natur und dem Wunsch, authentische Erlebnisse leichter zugänglich zu machen. Unser Ziel ist es, Menschen durch Technologie der Natur näherzubringen, statt sie von ihr zu entfernen.", alt:"Luka Lazić beim Skifahren", photoNote:"Digital bearbeitetes Foto"}
+};
+
+function FounderSection({language}) {
+  const f = founderCopy[language] || founderCopy.sr;
+  return <section className="moAboutFounder" aria-labelledby="mo-founder-name">
+    <figure className="moAboutFounderPhoto">
+      <img src="/founder-luka.webp" alt={f.alt} width="800" height="1000" loading="lazy" decoding="async" />
+      <figcaption>{f.photoNote}</figcaption>
+    </figure>
+    <div className="moAboutFounderText">
+      <p className="moAboutKicker">{f.label} / MEETOUTDOORS</p>
+      <h2 id="mo-founder-name">Luka Lazić</h2>
+      <p className="moAboutFounderRole">{f.role}</p>
+      <h3>{f.heading}</h3>
+      <p>{f.text}</p>
+    </div>
+  </section>;
+}
+
 export default function About() {
   const { language } = useLanguage();
   const { profile } = useAuth();
@@ -66,6 +89,7 @@ export default function About() {
         <div className="moAboutValues">{c.values.map(([title,body])=><article className="moAboutValue" key={title}><h3>{title}</h3><p>{body}</p></article>)}</div>
       </section>
       <aside className="moAboutRole"><h2>{c.roleTitle}</h2><p>{c.roleText}</p><div><Link to="/terms">{c.terms} ↗</Link><Link to="/safety">{c.safety} ↗</Link></div></aside>
+      <FounderSection language={language} />
       <section className="moAboutJoin"><p className="moAboutKicker">{c.joinLabel}</p><h2>{c.joinTitle}</h2><p>{c.joinText}</p><div className="moAboutActions"><Link className="moAboutButton moAboutPrimary" to="/events">{c.explore} ↗</Link>{profile?.role==="host"?<Link className="moAboutButton moAboutOutline" to="/dashboard">{c.dashboard} ↗</Link>:!profile?<Link className="moAboutButton moAboutOutline" to="/signup?role=host">{c.host} ↗</Link>:null}</div></section>
       <footer className="moAboutContact"><div><h2>{c.contact}</h2><p>{c.contactText}</p><a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a></div><div><strong>MeetOutdoors</strong><p>{c.slogan}</p><Link to="/">{c.back} ↗</Link></div></footer>
     </div>
