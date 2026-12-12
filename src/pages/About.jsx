@@ -37,9 +37,9 @@ const copy = {
 };
 
 const founderCopy = {
-  sr: {label:"OSNIVAČ", role:"Osnivač i CEO", heading:"Tehnologija koja nas vraća prirodi.", text:"MeetOutdoors je nastao iz ljubavi prema prirodi i želje da ljudima olakšamo put do autentičnih iskustava. Naš cilj je da tehnologija ne udaljava ljude od prirode, već da ih prirodi približava.", alt:"Luka Lazić na skijanju", photoNote:"Digitalno obrađena fotografija"},
-  en: {label:"FOUNDER", role:"Founder & CEO", heading:"Technology that brings us back to nature.", text:"MeetOutdoors grew out of a love for nature and a desire to make authentic experiences easier to find. Our goal is for technology to bring people closer to nature, rather than take them away from it.", alt:"Luka Lazić skiing", photoNote:"Digitally edited photograph"},
-  de: {label:"GRÜNDER", role:"Gründer & CEO", heading:"Technologie, die uns zurück zur Natur bringt.", text:"MeetOutdoors entstand aus der Liebe zur Natur und dem Wunsch, authentische Erlebnisse leichter zugänglich zu machen. Unser Ziel ist es, Menschen durch Technologie der Natur näherzubringen, statt sie von ihr zu entfernen.", alt:"Luka Lazić beim Skifahren", photoNote:"Digital bearbeitetes Foto"}
+  sr: {label:"OSNIVAČ", role:"Osnivač i CEO", heading:"Tehnologija koja nas vraća prirodi.", text:"MeetOutdoors je nastao iz ljubavi prema prirodi i želje da ljudima olakšamo put do autentičnih iskustava. Naš cilj je da tehnologija ne udaljava ljude od prirode, već da ih prirodi približava.", alt:"Luka Lazić na skijanju"},
+  en: {label:"FOUNDER", role:"Founder & CEO", heading:"Technology that brings us back to nature.", text:"MeetOutdoors grew out of a love for nature and a desire to make authentic experiences easier to find. Our goal is for technology to bring people closer to nature, rather than take them away from it.", alt:"Luka Lazić skiing"},
+  de: {label:"GRÜNDER", role:"Gründer & CEO", heading:"Technologie, die uns zurück zur Natur bringt.", text:"MeetOutdoors entstand aus der Liebe zur Natur und dem Wunsch, authentische Erlebnisse leichter zugänglich zu machen. Unser Ziel ist es, Menschen durch Technologie der Natur näherzubringen, statt sie von ihr zu entfernen.", alt:"Luka Lazić beim Skifahren"}
 };
 
 function FounderSection({language}) {
@@ -47,7 +47,6 @@ function FounderSection({language}) {
   return <section className="moAboutFounder" aria-labelledby="mo-founder-name">
     <figure className="moAboutFounderPhoto">
       <img src="/founder-luka.webp" alt={f.alt} width="800" height="1000" loading="lazy" decoding="async" />
-      <figcaption>{f.photoNote}</figcaption>
     </figure>
     <div className="moAboutFounderText">
       <p className="moAboutKicker">{f.label} / MEETOUTDOORS</p>
