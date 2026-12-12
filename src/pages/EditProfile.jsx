@@ -1,3 +1,4 @@
+import {readMarketplaceDraft} from "../utils/marketplaceDraft";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -833,7 +834,7 @@ export default function EditProfile() {
       await reloadAuth();
 
       navigate(
-        isHost
+        readMarketplaceDraft()?"/create-request":isHost
           ? `/h/${cleanUsername}`
           : `/u/${cleanUsername}`,
         {
