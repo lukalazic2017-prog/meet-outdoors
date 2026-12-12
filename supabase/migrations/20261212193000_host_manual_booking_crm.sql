@@ -774,6 +774,7 @@ begin
  else raise exception 'Trajanje avanture nije podešeno.'; end if;
  if s is null or e is null or not isfinite(s) or not isfinite(e) or e<=s or s<=clock_timestamp() or s<p.start_date or e>p.end_date then raise exception 'Neispravan termin.'; end if;
  available:=private.get_available_shared_capacity(p.id,s,e);
+ if (p.min_booking_minutes is not null and extract(epoch from e-s)/60<p.min_booking_minutes) or (p.max_booking_minutes is not null and extract(epoch from e-s)/60>p.max_booking_minutes) then raise exception 'Trajanje ne odgovara ponudi.'; end if;
  if available<p_guests then raise exception 'Nema dovoljno mesta: %',available; end if;
  else
  q:=private.preview_manual_resource_booking(p.id,p_guests,p_quantity,p_start_local,p_end_local);
@@ -813,3 +814,163 @@ revoke all on function public.save_my_manual_booking(uuid,uuid,uuid,integer,inte
 grant execute on function public.save_my_manual_booking(uuid,uuid,uuid,integer,integer,timestamp without time zone,timestamp without time zone,text,numeric,text) to authenticated;
 revoke all on function public.finish_my_manual_booking(uuid,text) from public,anon,authenticated;
 grant execute on function public.finish_my_manual_booking(uuid,text) to authenticated;
+
+CREATE OR REPLACE FUNCTION private.preview_search_resource_booking(p_package_id uuid, p_guests integer, p_quantity integer, p_start_local timestamp without time zone, p_end_local timestamp without time zone)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare p public.packages%rowtype; a public.host_accommodations%rowtype; u public.accommodation_units%rowtype; o public.host_offers%rowtype; v public.host_offer_variants%rowtype; tz text; s timestamptz; e timestamptz; units numeric; available integer; ci time; co time; nights integer; mins numeric; q jsonb;
+begin
+
+select * into p from public.packages where id=p_package_id and is_active and booking_category in ('accommodation','service','rental');
+if not found or p.host_id=auth.uid() then raise exception 'Ponuda nije dostupna.'; end if;
+if not exists(select 1 from public.profiles where id=p.host_id and role='host' and account_status='active' and onboarding_required is not true) then raise exception 'Domacin nije dostupan.'; end if;
+if not private.host_ready_for_bookings(p.host_id) then raise exception 'Domacin mora kompletirati profil i prihvatiti komercijalne uslove.'; end if;
+if p_guests is null or p_guests<1 or p_quantity is null or p_quantity<1 then raise exception 'Neispravan broj osoba ili kolicina.'; end if;
+if p.booking_category='accommodation' then
+select * into a from public.host_accommodations where id=p.accommodation_id and is_active and host_id=p.host_id;
+if not found then raise exception 'Ponuda nije dostupna.'; end if;
+if p.accommodation_unit_id is not null then select * into u from public.accommodation_units where id=p.accommodation_unit_id and is_active and accommodation_id=a.id and host_id=p.host_id; if not found then raise exception 'Ponuda nije dostupna.'; end if; end if;
+tz:=a.booking_timezone; ci:=coalesce(u.check_in_time,a.check_in_time); co:=coalesce(u.check_out_time,a.check_out_time);
+s:=(p_start_local::date+ci) at time zone tz; e:=(p_end_local::date+co) at time zone tz;
+nights:=p_end_local::date-p_start_local::date;
+if nights<coalesce(u.min_nights,a.min_nights) or nights>coalesce(u.max_nights,a.max_nights) or p_guests::bigint>coalesce(u.max_guests,a.max_guests)::bigint*p_quantity then raise exception 'Termin ili broj gostiju ne odgovara pravilima smestaja.'; end if;
+else
+select * into o from public.host_offers where id=p.offer_id and is_active and host_id=p.host_id; if not found then raise exception 'Ponuda nije dostupna.'; end if;
+if p.offer_variant_id is not null then select * into v from public.host_offer_variants where id=p.offer_variant_id and is_active and offer_id=o.id and host_id=p.host_id; if not found then raise exception 'Ponuda nije dostupna.'; end if; end if;
+tz:=o.booking_timezone;
+s:=p_start_local at time zone tz; e:=p_end_local at time zone tz;
+end if;
+if p.booking_mode='fixed' then s:=p.start_date;e:=p.end_date; elsif p.booking_mode='on_request' then e:=s+make_interval(mins=>p.duration_minutes); elsif p.booking_mode is distinct from 'flexible' then raise exception 'Nepoznat rezim rezervisanja.'; end if;
+if s is null or e is null or not isfinite(s) or not isfinite(e) or e<=s or s<=clock_timestamp() or s<p.start_date or e>p.end_date then raise exception 'Neispravan termin.'; end if;
+if p.booking_category in ('service','rental') and o.category='Ski časovi' then
+  if not private.ski_booking_allows(coalesce(v.ski_lesson,o.ski_lesson),s,e,tz,p_guests,p_quantity) then raise exception 'Termin ili broj učesnika ne odgovara pravilima ski časova.'; end if;
+end if;
+if p.booking_category in ('service','rental') then mins:=extract(epoch from e-s)/60;
+if mins<coalesce(v.min_booking_minutes,o.min_booking_minutes) or mins>coalesce(v.max_booking_minutes,o.max_booking_minutes) or p_quantity>coalesce(v.max_quantity_per_booking,o.max_quantity_per_booking) or p_guests::bigint>v.max_people::bigint*p_quantity or s<clock_timestamp()+make_interval(mins=>coalesce(v.min_advance_minutes,o.min_advance_minutes,0)) then raise exception 'Termin ili kolicina ne odgovara pravilima ponude.'; end if; end if;
+if (p.min_booking_minutes is not null and extract(epoch from e-s)/60<p.min_booking_minutes) or (p.max_booking_minutes is not null and extract(epoch from e-s)/60>p.max_booking_minutes) then raise exception 'Termin ne odgovara pravilima ponude.'; end if;
+if p.price is null or p.price<0 or p.price::text in ('NaN','Infinity','-Infinity') or p.currency not in ('EUR','RSD') then raise exception 'Neispravna cena.'; end if;
+available:=private.get_available_shared_capacity(p.id,s,e);
+if p.booking_category='accommodation' and exists(
+ select 1 FROM private.capacity_booking_rows b join public.packages bp on bp.id=b.package_id
+ where bp.booking_category='accommodation' and bp.accommodation_id=p.accommodation_id
+ and b.status in ('pending','approved','confirmed') and b.scheduled_start_at<e and b.scheduled_end_at>s
+ and ((p.accommodation_unit_id is null and bp.accommodation_unit_id is not null) or (p.accommodation_unit_id is not null and bp.accommodation_unit_id is null))
+) then available:=0; end if;
+units:=private.calculate_booking_billable_units(p.pricing_unit,s,e,tz);
+q:=private.calculate_booking_price_quote(p.id,p.pricing_unit,tz,s,e,p_guests,p_quantity,units);
+return jsonb_build_object('available',available,'can_book',available>=p_quantity,'total',(q->>'total')::numeric,'price_breakdown',q,'currency',p.currency,'billable_units',units,'start_at',s,'end_at',e,'timezone',tz);
+end; $function$;
+
+CREATE OR REPLACE FUNCTION private.guard_accommodation_booking_overlap()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+    v_package public.packages%ROWTYPE;
+BEGIN
+
+    SELECT *
+    INTO v_package
+    FROM public.packages
+    WHERE id = NEW.package_id;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Paket nije pronadjen.';
+    END IF;
+
+    IF v_package.booking_category <> 'accommodation' THEN
+        RETURN NEW;
+    END IF;
+
+    PERFORM private.lock_booking_resource(
+        NEW.package_id
+    );
+
+    IF EXISTS (
+
+        SELECT 1
+        FROM private.capacity_booking_rows b
+
+        JOIN public.packages p
+            ON p.id = b.package_id
+
+        WHERE p.booking_category = 'accommodation'
+
+        AND p.accommodation_id =
+            v_package.accommodation_id
+
+        AND b.status IN (
+            'pending',
+            'approved',
+            'confirmed'
+        )
+
+        AND b.scheduled_start_at <
+            NEW.scheduled_end_at
+
+        AND b.scheduled_end_at >
+            NEW.scheduled_start_at
+
+        AND (
+
+            (
+                v_package.accommodation_unit_id IS NULL
+                AND p.accommodation_unit_id IS NOT NULL
+            )
+
+            OR
+
+            (
+                v_package.accommodation_unit_id IS NOT NULL
+                AND p.accommodation_unit_id IS NULL
+            )
+
+        )
+
+    )
+    THEN
+
+        RAISE EXCEPTION
+            'Smestaj nije dostupan u izabranom terminu zbog postojece rezervacije.';
+
+    END IF;
+
+    RETURN NEW;
+
+END;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.get_package_remaining_capacity(target_package_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  package_capacity integer;
+  reserved_guests integer;
+begin
+  select greatest(coalesce(p.capacity, 1), 1)
+  into package_capacity
+  from public.packages p
+  where p.id = target_package_id
+    and coalesce(p.is_active, true) = true;
+
+  if package_capacity is null then
+    return 0;
+  end if;
+
+  select coalesce(sum(greatest(coalesce(b.guests, 1), 1)), 0)::integer
+  into reserved_guests
+  FROM private.capacity_booking_rows b
+  where b.package_id = target_package_id
+    and b.status in ('pending', 'approved', 'confirmed');
+
+  return greatest(package_capacity - reserved_guests, 0);
+end;
+$function$;
