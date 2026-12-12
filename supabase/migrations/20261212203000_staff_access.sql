@@ -3,7 +3,7 @@ create table private.host_staff_access (
  member_id uuid primary key references public.host_team_members(id) on delete cascade,
  host_id uuid not null references public.profiles(id) on delete cascade,
  invited_email text not null check(length(invited_email)<=254),
- user_id uuid references auth.users(id) on delete set null,
+ user_id uuid references auth.users(id) on delete cascade,
  state text not null default 'invited' check(state in ('invited','accepted','revoked')),
  expires_at timestamptz not null default now()+interval '7 days',
  accepted_at timestamptz,created_at timestamptz not null default now(),
