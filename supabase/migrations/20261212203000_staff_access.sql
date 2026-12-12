@@ -94,3 +94,24 @@ grant execute on function public.get_my_staff_workspace() to authenticated;
 alter table public.host_team_members add column specialties text not null default '' check(char_length(specialties)<=250),
  add column languages text not null default '' check(char_length(languages)<=150),
  add column qualifications text not null default '' check(char_length(qualifications)<=500);
+
+-- Explicit opt-in public fields; never expose staff email, phone, account id or private notes.
+create function public.get_public_host_team_details(p_host_id uuid)
+returns table(id uuid,full_name text,role_name text,photo_path text,public_bio text,specialties text,languages text,qualifications text)
+language sql stable security definer set search_path='' as $$
+ select m.id,m.full_name,m.role_name,m.photo_path,m.public_bio,m.specialties,m.languages,m.qualifications
+ from public.host_team_members m join public.profiles p on p.id=m.host_id
+ where m.host_id=p_host_id and m.public_visible and m.is_active and p.role='host' and p.account_status='active' and p.onboarding_required is not true
+ order by m.full_name,m.id limit 100
+$$;
+revoke all on function public.get_public_host_team_details(uuid) from public,anon,authenticated;
+grant execute on function public.get_public_host_team_details(uuid) to anon,authenticated;
+create function private.revoke_staff_on_archive() returns trigger language plpgsql security definer set search_path='' as $$
+begin
+ if old.is_active and not new.is_active then
+ update private.host_staff_access set state='revoked',user_id=null where member_id=old.id and host_id=old.host_id and state<>'revoked';
+ end if;
+ return new;
+end; $$;
+revoke all on function private.revoke_staff_on_archive() from public,anon,authenticated;
+create trigger revoke_staff_on_archive after update of is_active on public.host_team_members for each row execute function private.revoke_staff_on_archive();
