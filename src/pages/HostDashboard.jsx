@@ -1,3 +1,4 @@
+import HostExperienceEditor from "../components/HostExperiences";
 import HostBusinessOverview from "../components/HostBusinessOverview";
 import HostTeamDirectory from "../components/HostTeamDirectory";
 import HostCashLedger from "../components/HostCashLedger";
@@ -1336,7 +1337,7 @@ export default function HostDashboard() {
         <nav aria-label="Poslovni centar" style={{maxWidth:1260,margin:"16px auto",padding:16,border:"1px solid #dce5e1",borderRadius:20,background:"#fff"}}>
           <h2 style={{fontSize:20,margin:"0 0 12px"}}><Localized text="Poslovni centar"/></h2>
           <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,145px),1fr))",gap:8}}>
-            {[["#business-overview","Pregled poslovanja"],["#listing-analytics","Interesovanje i analitika"],["/host-bookings","Rezervacije i kalendar"],["#business-listings","Ponude i resursi"],["#host-team","Tim i saradnici"],["#host-resources","Resursi i raspored"],["#staff-access","Pristup zaposlenih"],["#rental-operations","Iznajmljivanje i servis"],["#host-crm","Klijenti i ručne rezervacije"],["#cash-ledger","Uplate i troškovi"],["#business-finances","Provizije i fakture"],["#booking-setup","Podešavanja rezervacija"],["/marketplace","Marketplace"],["/edit-profile","Uredi profil"]].map(([to,label])=>to.startsWith("#")?<a key={to} href={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></a>:<Link key={to} to={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></Link>)}
+            {[["#business-overview","Pregled poslovanja"],["#listing-analytics","Interesovanje i analitika"],["/host-bookings","Rezervacije i kalendar"],["#business-listings","Ponude i resursi"],["#host-team","Tim i saradnici"],["#host-resources","Resursi i raspored"],["#staff-access","Pristup zaposlenih"],["#rental-operations","Iznajmljivanje i servis"],["#host-crm","Klijenti i ručne rezervacije"],["#experience-gallery","Galerija iskustava"],["#cash-ledger","Uplate i troškovi"],["#business-finances","Provizije i fakture"],["#booking-setup","Podešavanja rezervacija"],["/marketplace","Marketplace"],["/edit-profile","Uredi profil"]].map(([to,label])=>to.startsWith("#")?<a key={to} href={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></a>:<Link key={to} to={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></Link>)}
           </div>
         </nav>
         <div id="business-overview" style={{scrollMarginTop:100}}><HostBusinessOverview hostId={profile?.id} /></div>
@@ -1346,6 +1347,7 @@ export default function HostDashboard() {
         <HostStaffAccess hostId={profile?.id} />
         <HostRentalOperations hostId={profile?.id} />
         <HostCRM hostId={profile?.id} />
+        <HostExperienceEditor key={profile?.id} hostId={profile?.id} />
         <HostBillingSetup username={profile?.username} />
         <div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary /></div>
         <HostCashLedger hostId={profile?.id} />
