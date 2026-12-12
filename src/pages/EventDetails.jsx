@@ -1,3 +1,4 @@
+import ListingViewSignal from "../components/ListingViewSignal";
 import BookingReceipt from "../components/BookingReceipt";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import {useMarketplaceBooking,marketplacePriceMatches,MarketplaceBookingNotice} from "../components/MarketplaceBookingContext";
@@ -885,7 +886,8 @@ export default function EventDetails() {
                   <span key={activity}>{ACTIVITY_LABELS[activity] || activity}</span>
                 )) : <span>Avantura</span>}
               </div>
-              <h1>{event.title}</h1>
+              <ListingViewSignal category="adventure" listingId={event.id}/>
+<h1>{event.title}</h1>
               <p className="eventHeroLocation"><Icon name="mapPin" size={18}/>{location}</p>
             </div>
             <ShareSheet
