@@ -12,7 +12,9 @@ All four categories are first-class: adventures, accommodation, services and ren
 ## Reservations and communication
 - [x] Staged: immutable unique confirmation code for all categories and both direct and Marketplace booking paths.
 - [ ] Test pending, instant, manual acceptance, rejection, cancellation, expiry, reschedule; one code throughout, non-authorizing.
+- [x] Staged code (not deployed or tested): transactional email outbox and worker.
 - [ ] Reliable transactional email outbox with idempotent delivery and retry; guest confirmation and host notification, clear pending vs confirmed, contact and meeting point, timezone, price/payment status, rules, manage-booking link; never leak unrelated data. Test with explicit test recipient.
+- [x] Staged: shared immediate receipt with authorized contacts, optional collapsed QR display.
 - [ ] Contact unlock on confirmed/approved (existing), improve immediate success screen. Manual check-in and optional QR. Completion and commission integrity independent of QR.
 - [ ] Guest UX: accurate search, available date/time/quantity, quote, one confirmation step with prefilled profile, accessible responsive layout.
 - [ ] Marketplace: short request, compare offers, accept/book without re-entering data; shared reservation engine.
@@ -22,7 +24,9 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Staff roles/invitations and access isolation; skills, languages, qualification, schedule, leave, individual calendars, services and team assignments.
 - [ ] Resource model: equipment/assets, serialised or pooled stock, room units, capacity, maintenance, pickup/return, deposits, buffers, multi-resource reservation and atomic cross-offer collision prevention. No double booking.
 - [ ] Manual external reservations, guest/contact records, edit/cancel, payment ledger (received/partial/refund/expense), no automatic platform commission on external bookings. Preserve financial history.
-- [ ] Tariff and calendar-block direct editing; category CRUD, archive/restore, no destructive loss of historical reservations.
+- [x] Staged: atomic replacement of tariff and calendar-block, with existing ownership/overlap checks.
+- [ ] Verify tariff and calendar-block direct editing; category CRUD, archive/restore, no destructive loss of historical reservations.
+- [x] Staged: business dashboard section navigation; cash receipts/expenses/refunds ledger, void and CSV, independent of commission and payment status.
 - [ ] Central dashboard and permissions; daily operations, calendar, offers, teams, resources, customers, invoices, exports for accountant.
 - [ ] Analytics: views and conversion (privacy-safe), search/interest aggregated, offer performance, revenue vs received payments, cancellations, expenses and profitability only from actual recorded transactions. CSV exports and monthly summaries; do not label booking value as profit.
 - [ ] Media: host experiences gallery, compressed thumbnails, short opt-in video, no autoplay, deferred fetch, CRUD, consent and moderation.
@@ -33,3 +37,6 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Test concurrent reservations with shared capacity/team/equipment, timezone/DST, failure and retry, permission boundaries, guest privacy and storage cleanup.
 - [ ] Verify invoices/commission, cancellation, QR optional path, email idempotency, and accounting exports.
 - [ ] Test mobile and desktop, accessibility, localization, real measured performance, production smoke tests and rollback plan. No main merge until prerequisites pass.
+
+## Current release blockers
+No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual external bookings, shared staff/resource capacity, staff access, client records, full analytics, media and Marketplace simplification remain incomplete. No claim of end-to-end readiness.
