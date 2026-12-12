@@ -1,4 +1,5 @@
 import HostBusinessOverview from "../components/HostBusinessOverview";
+import HostTeamDirectory from "../components/HostTeamDirectory";
 import HostCompletionBadge from "../components/HostCompletionBadge";
 import { completionProgress } from "../utils/hostCompletion";
 import {HostCommissionHistory} from "../components/FinanceOverview";
@@ -1327,6 +1328,7 @@ export default function HostDashboard() {
 
 
         <HostBusinessOverview hostId={profile?.id} />
+        <HostTeamDirectory hostId={profile?.id} />
         <HostBillingSetup username={profile?.username} />
         <HostFinanceSummary />
         <HostCommissionHistory />
