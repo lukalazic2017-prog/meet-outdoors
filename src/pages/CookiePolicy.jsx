@@ -22,7 +22,7 @@ export default function CookiePolicy() {
             <span>Pravna dokumentacija</span>
             <h1>Cookie Policy</h1>
             <p>
-              Poslednje ažuriranje: 5. septembar 2026.
+              Poslednje ažuriranje: 12. decembar 2026.
             </p>
           </header>
 
@@ -79,11 +79,7 @@ export default function CookiePolicy() {
           <section>
             <h2>3. Trenutno stanje MeetOutdoors platforme</h2>
             <p>
-              MeetOutdoors trenutno čuva izbor korisnika o cookie
-              podešavanjima u browser storage-u. Ako analitički ili
-              marketinški servisi nisu aktivirani na platformi, odobravanje
-              tih kategorija samo čuva tvoju preferenciju i ne pokreće servis
-              koji nije instaliran.
+              MeetOutdoors čuva izbor korisnika o cookie podešavanjima u browser storage-u. Uz dozvolu za analitiku evidentira se pregled javne ponude prijavljenog korisnika. Odbijanje nema uticaja na rezervisanje.
             </p>
           </section>
 
@@ -100,11 +96,7 @@ export default function CookiePolicy() {
           <section>
             <h2>5. Analitičke tehnologije</h2>
             <p>
-              Ako uvedemo analitički servis, on neće biti aktiviran pre nego
-              što korisnik odobri kategoriju „Analitika“, osim ako se radi o
-              tehnologiji za koju saglasnost po primenljivom pravu nije
-              potrebna. Ova politika će biti ažurirana konkretnim nazivom
-              provajdera, svrhom i periodom čuvanja.
+              Naša interna analitika (Supabase) evidentira najviše jedan pregled po prijavljenom nalogu, ponudi i danu, samo uz saglasnost. Za sprečavanje duplog brojanja koristi se pseudonimizovani dnevni ključ, bez čuvanja IP adrese ili teksta pretrage u ovoj evidenciji. Domaćin vidi zbirne brojeve, ne identitet posetilaca. Predviđeno čuvanje ključeva je 7 dana, a zbirnih podataka 366 dana. Saglasnost možeš povući u cookie podešavanjima.
             </p>
           </section>
 
