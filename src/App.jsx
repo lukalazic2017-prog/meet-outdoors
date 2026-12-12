@@ -1,3 +1,4 @@
+import {readMarketplaceDraft} from "./utils/marketplaceDraft";
 import {consumeBookingReturn} from "./utils/bookingReturn";
 import "./pages/PublicRedesign.css";
 import { lazy, Suspense, useState, useEffect } from "react";
@@ -90,7 +91,7 @@ function BookingReturnHome(){
  useEffect(()=>{
   if(loading||authError||!profile||profile.onboarding_required)return;
   const path=consumeBookingReturn();
-  if(path&&!isAdmin&&!isBanned&&!isSuspended)navigate(path,{replace:true});
+  if(!isAdmin&&!isBanned&&!isSuspended){if(path)navigate(path,{replace:true});else if(readMarketplaceDraft())navigate("/create-request",{replace:true});}
  },[profile,loading,authError,isAdmin,isBanned,isSuspended,navigate]);
  return <Home/>;
 }
