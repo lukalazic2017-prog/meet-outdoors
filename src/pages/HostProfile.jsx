@@ -1,3 +1,4 @@
+import {HostPublicExperiences} from "../components/HostExperiences";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import SkiLessonFields from "../components/SkiLessonFields";
 import { SKI_CATEGORY, isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
@@ -3874,6 +3875,7 @@ export default function HostProfile() {
 
 
             <HostPublicTeam hostId={profile.id} />
+            <HostPublicExperiences key={profile.id} hostId={profile.id} />
             {hasGallery && (
             <section className="hostGallerySection" id="host-gallery">
               <div className="listingHeader">
