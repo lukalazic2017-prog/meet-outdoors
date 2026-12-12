@@ -1,3 +1,4 @@
+import {clearMarketplaceDraft,rememberMarketplaceDraft,readMarketplaceDraft} from "../utils/marketplaceDraft";
 import React, { useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Mountain, House, Compass, Backpack, Layers, ChevronRight, ChevronLeft, MapPin, CalendarDays, Users, Wallet, Check, ShieldCheck, Sparkles, Snowflake } from "lucide-react";
@@ -19,7 +20,7 @@ export default function CreateRequest(){
   const [params]=useSearchParams();
   const loc=(params.get("location")||"").trim().slice(0,200);
   const [form,setForm]=useState(()=>{
-    const draft=routerLocation.state?.requestDraft;
+    const draft=routerLocation.state?.requestDraft||readMarketplaceDraft();
     const safe=Object.fromEntries(Object.keys(initial).filter(key=>typeof draft?.[key]==="string").map(key=>[key,draft[key]]));
     return {...initial,location:loc,...(params.get("type")==="ski"?{type:"service",ski:"yes"}:{}),...safe};
   });
@@ -41,7 +42,7 @@ export default function CreateRequest(){
       (ski&&[form.skiSessions,form.skiDuration].some(v=>v!==""&&(!Number.isInteger(Number(v))||Number(v)<1||Number(v)>1000))?"Unesi ispravan broj i trajanje časova.":"")||
       (separateStay&&(!Number.isInteger(Number(form.stayPeople))||Number(form.stayPeople)<1||Number(form.stayPeople)>1000||(form.stayBudget!==""&&(!Number.isFinite(Number(form.stayBudget))||Number(form.stayBudget)<0)))?"Unesi ispravan broj gostiju i budžet smeštaja.":"");
     if(message){setError(message);return;}
-    if(!user){navigate("/login",{state:{requestLocation:form.location,requestDraft:form}});return;}
+    if(!user){rememberMarketplaceDraft(form);navigate("/login",{state:{requestLocation:form.location,requestDraft:form}});return;}
     lock.current=true;setSaving(true);setError("");
     try {
       const common={
@@ -55,6 +56,7 @@ export default function CreateRequest(){
       if(!data?.success||!data?.intent_id)throw Error("Zahtev nije potvrđen. Pokušaj ponovo.");
       if(pair&&!data.stay_intent_id)throw Error("Objava smeštaja nije potvrđena.");
       if(combined&&data.requests?.length!==2)throw Error("Objava obe potražnje nije potvrđena.");
+      clearMarketplaceDraft();
       navigate(separateStay?"/my-requests":`/agent/request/${data.intent_id}`,{replace:true,state:{published:true,hostsNotified:data.hosts_notified}});
     }catch(e){setError(e.message||"Potražnja nije kreirana.");}
     finally{lock.current=false;setSaving(false);}
@@ -97,10 +99,10 @@ export default function CreateRequest(){
           <label className="cr-label" htmlFor="cr-notes">Dodatni detalji (opciono)</label><textarea id="cr-notes" className="cr-field" rows={5} maxLength={5000} value={form.notes} onChange={e=>set("notes",e.target.value)} placeholder="Šta ti je važno? Npr. početnici smo, potrebna nam je oprema..."/>
           <small className="mf-muted">{form.notes.length}/5000</small>
           <div className="mf-privacy"><ShieldCheck size={22}/><div><strong>Tvoja privatnost je zaštićena</strong><p>Prijavljeni domaćini vide ime i avatar. Gosti vide samo anonimni sažetak. Ne unosi telefon, mejl ili druge privatne podatke u tekst potražnje.</p></div></div>
-          {!user&&!authLoading&&<p className="mf-info">Za objavu se prijavi. Tvoj unos ostaje u toku prijave mejlom.</p>}
+          {!user&&!authLoading&&<p className="mf-info">Za objavu se prijavi. Tvoj unos se privremeno čuva u ovom prozoru tokom prijave mejlom ili Google nalogom.</p>}
         </>
         {error&&<div className="cr-error" role="alert">{error}</div>}
-        <div className="cr-actions"><button className="mf-secondary" type="button" disabled={saving} onClick={()=>navigate(user?"/my-requests":"/marketplace")}><ChevronLeft size={17}/> Odustani</button><button className="cr-submit" type="submit" disabled={saving||authLoading}>{saving?"Objavljivanje…":user?(separateStay?"Objavi 2 potražnje":"Objavi potražnju"):"Prijavi se i objavi"}<ChevronRight size={18}/></button></div>
+        <div className="cr-actions"><button className="mf-secondary" type="button" disabled={saving} onClick={()=>{clearMarketplaceDraft();navigate(user?"/my-requests":"/marketplace");}}><ChevronLeft size={17}/> Odustani</button><button className="cr-submit" type="submit" disabled={saving||authLoading}>{saving?"Objavljivanje…":user?(separateStay?"Objavi 2 potražnje":"Objavi potražnju"):"Prijavi se i objavi"}<ChevronRight size={18}/></button></div>
       </form>
       <aside className="mf-preview"><span className="mf-kicker">PREGLED TVOG PLANA</span><h3>{activity||category.title}</h3><div className="mf-preview-type"><Sparkles size={15}/>{ski?"Ski časovi":category.title}{pair?" + smeštaj":""}</div><div className="mf-preview-fact"><MapPin size={18}/><div><small>Destinacija</small><strong>{form.location||"Po dogovoru"}</strong></div></div><div className="mf-preview-fact"><CalendarDays size={18}/><div><small>Termin</small><strong>{dateSummary(form.start,form.end)}</strong></div></div><div className="mf-preview-fact"><Users size={18}/><div><small>Broj osoba</small><strong>{form.people||"—"}</strong></div></div><div className="mf-preview-budget"><small>Okvirni ukupni budžet</small><strong>{displayMoney(total,form.currency)}</strong><span>{displayMoney(form.budget,form.currency)} po osobi</span></div><div className="mf-next"><strong>Šta se događa zatim?</strong><p>Potražnja se pojavljuje na Marketplace-u. Relevantni domaćini dobijaju obaveštenje, a pristigle ponude porediš na jednom mestu.</p></div><Link to="/agent">Radije koristiš AI agenta? <ChevronRight size={15}/></Link></aside>
     </div>
