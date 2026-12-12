@@ -46,7 +46,7 @@ returns setof uuid language sql stable security definer set search_path='' as $$
  )
  and not exists(select 1 from private.host_resource_blocks b where b.unit_id=u.id and b.starts_at<p_end and b.ends_at>p_start)
  and not exists(select 1 from private.host_resource_allocations a where a.unit_id=u.id and a.active and a.starts_at<p_end and a.ends_at>p_start)
- and not exists(select 1 from private.rental_handover_items i join private.rental_handovers h on h.id=i.handover_id where i.unit_id=u.id and h.returned_at is null and h.due_at<=now())
+ and not exists(select 1 from private.rental_handover_items i join private.rental_handovers h on h.id=i.handover_id where i.unit_id=u.id and h.returned_at is null and (h.due_at<=now() or (h.picked_at<p_end and h.due_at>p_start)))
  and not exists(select 1 from private.resource_service_records s where s.unit_id=u.id and s.closed_at is null)
  order by u.id;
 $$;
