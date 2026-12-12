@@ -51,7 +51,7 @@ export default function HostTeamDirectory({hostId}){
   setBusy(true);setError("");setNotice("");
   let uploaded=null,committed=false;
   try{
-   const name=form.full_name.trim(),role=form.role_name.trim();
+   const name=String(form.full_name||"").trim(),role=String(form.role_name||"").trim();
    if(!name||!role||name.length>100||role.length>100)throw Error("Unesi ime i ulogu (do 100 znakova).");
    if(file){
     const blob=await resizePhoto(file);
