@@ -18,7 +18,8 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [x] Staged: shared immediate receipt with authorized contacts, optional collapsed QR display.
 - [ ] Contact unlock on confirmed/approved (existing), improve immediate success screen. Manual check-in and optional QR. Completion and commission integrity independent of QR.
 - [ ] Guest UX: accurate search, available date/time/quantity, quote, one confirmation step with prefilled profile, accessible responsive layout.
-- [ ] Marketplace: short request, compare offers, accept/book without re-entering data; shared reservation engine.
+- [x] Staged: one-page Marketplace demand form with four categories and combined ski/stay/adventure plans; temporary same-tab draft restoration after email/Google sign-in or profile completion; no auto-publication.
+- [ ] Verify compare/accept/book path, correct reservation code for Marketplace, draft expiry and OAuth flow; complete localized copy.
 
 ## Host Business
 - [x] Staged: team directory CRUD (add/edit/archive/reactivate), optimized portrait, opt-in public cards; assignment and separate staff schedule are staged below.
@@ -34,8 +35,10 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Verify tariff and calendar-block direct editing; category CRUD, archive/restore, no destructive loss of historical reservations.
 - [x] Staged: business dashboard section navigation; cash receipts/expenses/refunds ledger, void and CSV, independent of commission and payment status.
 - [ ] Central dashboard and permissions; daily operations, calendar, offers, teams, resources, customers, invoices, exports for accountant.
-- [ ] Analytics: views and conversion (privacy-safe), search/interest aggregated, offer performance, revenue vs received payments, cancellations, expenses and profitability only from actual recorded transactions. CSV exports and monthly summaries; do not label booking value as profit.
-- [ ] Media: host experiences gallery, compressed thumbnails, short opt-in video, no autoplay, deferred fetch, CRUD, consent and moderation.
+- [x] Staged: consent-gated signed-in listing views (one per account/day/listing), owner-only popularity and booking status counts, CSV, renewed consent, monthly business report with separate currencies and booking value, cash receipts/expenses/refunds, rental deposits and net recorded cash.
+- [ ] Verify privacy and dedupe, schedule purge (7-day pseudonymous keys/366-day aggregates), verify consent withdrawal and policy copy; true visitor-to-booking conversion and search-interest analytics not implemented. Reconcile monthly reports against booking and cash data, excluded deposit cash flows, and invoice totals.
+- [x] Staged: experience media gallery with 20 optimized photos (250 KB max) and 3 videos (10 MB max, client-side 30 sec), dedicated owned public-media bucket, explicit rights acknowledgement, caption/order/listing links, edit/delete and deferred gallery/video loading.
+- [ ] Verify storage isolation, quotas, cleanup including orphaned public files, moderation/reporting, mobile media compatibility, server-side duration validation if required, performance and localization.
 
 ## Release gate
 - [ ] Review and test migrations against isolated staging before applying production. Existing hosts re-onboard where needed; no invented classifications or booking durations.
@@ -45,7 +48,7 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Test mobile and desktop, accessibility, localization, real measured performance, production smoke tests and rollback plan. No main merge until prerequisites pass.
 
 ## Current release blockers
-No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual booking/CRM core is staged, but requires database migration and concurrency tests. Shared staff/resource capacity, staff access, rental operations and specialty onboarding are staged but untested; online guest CRM, external payment linkage, full analytics, media and Marketplace simplification remain incomplete. No claim of end-to-end readiness.
+No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual booking/CRM core is staged, but requires database migration and concurrency tests. Shared staff/resource capacity, staff access, rental operations and specialty onboarding are staged but untested; online guest CRM, external payment linkage, actual conversion analytics, media moderation, Marketplace booking-path QA, and production activation remain incomplete. Analytics/gallery/monthly report/demand simplification are staged. No claim of end-to-end readiness.
 
 ## Resource acceptance scenarios
 - Ski school: 10 members in one pool; private and group lessons share that pool; eleventh overlapping request is rejected when all ten are allocated. Pending bookings hold capacity. Reassignment must reject an occupied member.
@@ -58,3 +61,9 @@ No isolated Supabase branch exists; migrations and the email worker are not appl
 - An invite must be accepted only from the matching verified email after profile onboarding; use Google and email signup separately. Expired/revoked/archived memberships and blocked accounts cannot read assignments. Guest and employee cannot read host finances via staff endpoints. Confirm no other employer's clients or schedule are disclosed.
 - Test pickup during confirmed rental, duplicate pickup, full return, overdue asset, cancellation after pickup, damage/service opening and closure, retained deposit requiring explanation, settlement sums, zero deposit, foreign-host access. Existing future allocations on damaged or overdue assets require owner review; aggregate inventory without allocated assets is not protected by physical asset holds. No automatic charges or refunds.
 - Test all eight specialties, switching selections, multi-category profile, existing hosts completing new requirements and standard/Google registration. Business claims are not verification.
+
+## Analytics, gallery, Marketplace acceptance scenarios
+- Consent off => no view request; consent on => one authenticated view per day per listing; own listing, inactive listing and unauthenticated accounts excluded. Two owners cannot read each other's reports. No names/IP/search text in reports. Configure and verify purge before launch. Counts are not total traffic or true cohort conversion.
+- Monthly reports: compare totals per RSD/EUR separately; count manual and platform bookings, distinguish booked/cancelled value from actual cash; exclude voided entries and separate deposits. Export CSV and reconcile with source ledger; not a statutory accounting report.
+- Gallery: upload compressed image, 30-second/10 MB limits in UI, edit caption, reorder, link each category, reject other host listing, delete both metadata and media, check quotas and orphan cleanup. No fetch of gallery until expanded, no video request until clicked; measure real performance. Public bucket requires rights and moderation process; duration not verified server-side.
+- Marketplace: all four categories and mixed/ski plans; email and Google login with same-tab draft, expired/cancelled draft, account completion, no automatic publication; compare offers and shared reservation engine end-to-end.
