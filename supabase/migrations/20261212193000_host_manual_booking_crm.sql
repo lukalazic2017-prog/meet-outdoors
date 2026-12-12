@@ -36,9 +36,9 @@ create index host_manual_capacity_idx on private.host_manual_bookings(package_id
 create index host_manual_owner_idx on private.host_manual_bookings(host_id,scheduled_start_at desc);
 -- No PII, no finance/commission path; only shared capacity and calendar consumers.
 create view private.capacity_booking_rows as
- select id,host_id,package_id,scheduled_start_at,scheduled_end_at,guests,quantity,status from public.bookings
+ select id,host_id,package_id,scheduled_start_at,scheduled_end_at,guests,quantity,status,'platform'::text as source from public.bookings
  union all
- select id,host_id,package_id,scheduled_start_at,scheduled_end_at,guests,quantity,status from private.host_manual_bookings;
+ select id,host_id,package_id,scheduled_start_at,scheduled_end_at,guests,quantity,status,source from private.host_manual_bookings;
 revoke all on private.capacity_booking_rows from public,anon,authenticated;
 CREATE OR REPLACE FUNCTION private.guard_event_booking_integrity()
  RETURNS trigger
@@ -661,7 +661,7 @@ BEGIN
  FROM public.packages p WHERE p.host_id=u AND p.is_active AND p.booking_category IN ('adventure','accommodation','service','rental')),'[]'::jsonb),
  'blocks',coalesce((SELECT jsonb_agg(jsonb_build_object('id',b.id,'package_id',b.package_id,'title',p.title,'starts_at',b.starts_at,'ends_at',b.ends_at,'reason',b.reason) ORDER BY b.starts_at)
  FROM private.host_availability_blocks b JOIN public.packages p ON p.id=b.package_id WHERE b.host_id=u AND b.starts_at<p_end AND b.ends_at>p_start),'[]'::jsonb),
- 'bookings',coalesce((SELECT jsonb_agg(jsonb_build_object('id',b.id,'package_id',b.package_id,'title',p.title,'starts_at',b.scheduled_start_at,'ends_at',b.scheduled_end_at,'status',b.status,'quantity',b.quantity,'guests',b.guests) ORDER BY b.scheduled_start_at)
+ 'bookings',coalesce((SELECT jsonb_agg(jsonb_build_object('id',b.id,'package_id',b.package_id,'title',p.title,'starts_at',b.scheduled_start_at,'ends_at',b.scheduled_end_at,'status',b.status,'quantity',b.quantity,'guests',b.guests,'source',b.source) ORDER BY b.scheduled_start_at)
  FROM private.capacity_booking_rows b JOIN public.packages p ON p.id=b.package_id WHERE b.host_id=u AND b.status IN ('pending','approved','confirmed') AND b.scheduled_start_at<p_end AND b.scheduled_end_at>p_start),'[]'::jsonb));
 END; $function$;
 CREATE OR REPLACE FUNCTION private.preview_manual_resource_booking(p_package_id uuid, p_guests integer, p_quantity integer, p_start_local timestamp without time zone, p_end_local timestamp without time zone)
