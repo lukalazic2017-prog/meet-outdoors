@@ -513,6 +513,7 @@ export default function HostBookings() {
           .from("bookings")
           .select(`
             id,
+            confirmation_code,
             host_id,
             package_id,
             user_id,
@@ -1258,8 +1259,7 @@ export default function HostBookings() {
                       <div className="hostBookingTop">
                         <div>
                           <span className="hostBookingKicker">
-                            Rezervacija #
-                            {String(booking.id).slice(0, 8)}
+                            <Localized text="Broj rezervacije" />: {booking.confirmation_code}
                           </span>
 
                           <h2>
