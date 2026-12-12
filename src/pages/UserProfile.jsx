@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import { useLanguage } from "../i18n";
 import React, {
   useCallback,
@@ -625,7 +626,7 @@ export default function UserProfile() {
     {!mapPlaces.length && <div className="moPassMapNote"><Icon name="mapPin" size={17}/><span>{tr("Još nema javnih potvrđenih poseta.","No public verified visits yet.","Noch keine öffentlichen bestätigten Besuche.")}</span>{isOwnProfile && <Link to="/explore">{tr("Istraži","Explore","Entdecken")}</Link>}</div>}
   </section>;
   const visitRows = items => <div className="moPassVisits">{items.map(item=><Link key={item.id} to={"/explore/"+item.place_id} className="moPassVisit">
-    <img src={item.places?.cover_url || FALLBACK_COVER} alt="" loading="lazy"/>
+    <img {...responsivePhoto(item.places?.cover_url || FALLBACK_COVER,[160,320,480],"160px")} alt="" loading="lazy"/>
     <div><strong>{item.places?.name || tr("Mesto","Place","Ort")}</strong><small>{[item.places?.locality,item.places?.region].filter(Boolean).join(" · ")}</small><small>{dateLabel(item.visited_at||item.created_at)}</small></div><Icon name="arrowRight" size={17}/></Link>)}</div>;
 
   return <main className="moPassportV3">
@@ -656,10 +657,10 @@ export default function UserProfile() {
       </div>}
       {tab==="map" && mapPanel(true)}
       {tab==="gallery" && <section className="moPassPanel"><header className="moPassPanelHead"><h2>{tr("Fotografije","Photos","Fotos")}</h2><span className="moPassCount">{photos.length}</span></header>
-        {photos.length ? <div className="moPassGallery">{photos.map(photo=><Link key={photo.id} to={"/explore/"+photo.place_id} aria-label={photo.places?.name || tr("Fotografija mesta","Place photo","Ortsfoto")}><img src={photo.image_url} alt={photo.caption || photo.places?.name || ""} loading="lazy"/><span>{photo.places?.name}</span></Link>)}</div> : empty("camera",tr("Još nema fotografija","No photos yet","Noch keine Fotos"),tr("Fotografije sa Explore mesta pojaviće se ovde.","Photos from Explore places will appear here.","Fotos von Explore-Orten erscheinen hier."))}
+        {photos.length ? <div className="moPassGallery">{photos.map(photo=><Link key={photo.id} to={"/explore/"+photo.place_id} aria-label={photo.places?.name || tr("Fotografija mesta","Place photo","Ortsfoto")}><img decoding="async" {...responsivePhoto(photo.image_url)} alt={photo.caption || photo.places?.name || ""} loading="lazy"/><span>{photo.places?.name}</span></Link>)}</div> : empty("camera",tr("Još nema fotografija","No photos yet","Noch keine Fotos"),tr("Fotografije sa Explore mesta pojaviće se ovde.","Photos from Explore places will appear here.","Fotos von Explore-Orten erscheinen hier."))}
       </section>}
       {tab==="saved" && <section className="moPassPanel"><header className="moPassPanelHead"><h2>{tr("Sačuvana mesta","Saved places","Gespeicherte Orte")}</h2><span className="moPassCount">{savedPlaces.length}</span></header>
-        {savedPlaces.length ? <div className="moPassSaved">{savedPlaces.map(item=><Link key={item.id} to={"/explore/"+item.place_id}><img src={item.places?.cover_url || FALLBACK_COVER} alt="" loading="lazy"/><div><strong>{item.places?.name}</strong><small>{[item.places?.locality,item.places?.region].filter(Boolean).join(" · ")}</small></div></Link>)}</div> : empty("heart",tr("Nema sačuvanih mesta","No saved places","Keine gespeicherten Orte"),tr("Sačuvana javno dostupna mesta biće prikazana ovde.","Publicly visible saved places will appear here.","Öffentlich sichtbare gespeicherte Orte erscheinen hier."))}
+        {savedPlaces.length ? <div className="moPassSaved">{savedPlaces.map(item=><Link key={item.id} to={"/explore/"+item.place_id}><img {...responsivePhoto(item.places?.cover_url || FALLBACK_COVER,[160,320,480],"160px")} alt="" loading="lazy"/><div><strong>{item.places?.name}</strong><small>{[item.places?.locality,item.places?.region].filter(Boolean).join(" · ")}</small></div></Link>)}</div> : empty("heart",tr("Nema sačuvanih mesta","No saved places","Keine gespeicherten Orte"),tr("Sačuvana javno dostupna mesta biće prikazana ovde.","Publicly visible saved places will appear here.","Öffentlich sichtbare gespeicherte Orte erscheinen hier."))}
       </section>}
       {tab==="visits" && <section className="moPassPanel"><header className="moPassPanelHead"><div><h2>{tr("Posete","Visits","Besuche")}</h2><p>{tr("GPS potvrđene javne posete","GPS-verified public visits","GPS-bestätigte öffentliche Besuche")}</p></div><span className="moPassCount">{checkins.length}</span></header>{recentCheckins.length ? visitRows(recentCheckins) : empty("route",tr("Još nema poseta","No visits yet","Noch keine Besuche"),tr("Javne GPS potvrđene posete pojaviće se ovde.","Public GPS-verified visits will appear here.","Öffentliche GPS-bestätigte Besuche erscheinen hier."))}</section>}
       </div>

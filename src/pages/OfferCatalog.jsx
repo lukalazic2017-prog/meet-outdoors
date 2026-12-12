@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Snowflake } from "lucide-react";
@@ -65,9 +66,9 @@ export default function OfferCatalog({ kind }) {
     <div className="publicCatalogResults"><div><span className="publicKicker">{config.label}</span><h2>Istraži ponude</h2></div><span aria-live="polite">{loading?"Učitavanje…":`${filtered.length} rezultata`}</span>{(query||category)&&<button onClick={()=>{setQuery("");setCategory("");}}>Obriši filtere</button>}</div>
     {loading ? <div className="publicCatalogEmpty" role="status">Učitavamo ponude…</div> : error ? <div className="publicCatalogEmpty" role="alert"><h2>Nismo uspeli da učitamo ponude</h2><p>{error}</p><button onClick={()=>setRetry(n=>n+1)}>Pokušaj ponovo</button></div> : !filtered.length ? <div className="publicCatalogEmpty"><h2>{items.length?"Nema ponuda za ove filtere":"Još nema objavljenih ponuda"}</h2><p>{items.length?"Probaj drugu kategoriju ili pretragu.":"Pogledaj profile lokalnih domaćina i njihove druge ponude."}</p>{items.length?<button onClick={()=>{setQuery("");setCategory("");}}>Obriši filtere</button>:<Link to="/hosts">Istraži domaćine →</Link>}</div> : <>
       <section className="publicCatalogGrid">{filtered.slice(0,limit).map(o => <article className="publicCatalogCard" key={o.id}>
-        <Link className="publicCatalogPhoto" to={`/${kind}/${o.id}`} aria-label={`Otvori ${o.title}`}><img loading="lazy" src={o.cover_url || o.gallery_urls?.[0] || config.photo} alt={o.title}/><span>{o.category || config.label}</span></Link>
+        <Link className="publicCatalogPhoto" to={`/${kind}/${o.id}`} aria-label={`Otvori ${o.title}`}><img loading="lazy" decoding="async" {...responsivePhoto(o.cover_url || o.gallery_urls?.[0] || config.photo)} alt={o.title}/><span>{o.category || config.label}</span></Link>
         <div className="publicCatalogBody"><span className="publicCatalogLocation">⌖ {o.location || "Lokacija po dogovoru"}</span><h3><Link to={`/${kind}/${o.id}`}>{o.title}</Link></h3>{o.description && <p>{o.description}</p>}{o.ski_lesson&&<div className="ski-tags">{["discipline","format","audience"].map(k=><span key={k}>{skiLabel(k,o.ski_lesson[k])}</span>)}</div>}
-          <Link className="publicCatalogHost" to={`/h/${o.host.username}`}>{o.host.avatar_url?<img loading="lazy" src={o.host.avatar_url} alt=""/>:<span>{(o.host.full_name||o.host.username).slice(0,1).toUpperCase()}</span>}<div><small>Domaćin</small><strong>{o.host.full_name||o.host.username}</strong></div></Link>
+          <Link className="publicCatalogHost" to={`/h/${o.host.username}`}>{o.host.avatar_url?<img loading="lazy" decoding="async" {...responsivePhoto(o.host.avatar_url,[64,96,160],"48px")} alt=""/>:<span>{(o.host.full_name||o.host.username).slice(0,1).toUpperCase()}</span>}<div><small>Domaćin</small><strong>{o.host.full_name||o.host.username}</strong></div></Link>
           <footer><strong>{catalogPrice(o)}</strong><Link to={`/${kind}/${o.id}`}>Detalji →</Link></footer>
         </div>
       </article>)}</section>{filtered.length>limit&&<div className="publicCatalogMore"><button onClick={()=>setLimit(n=>n+PAGE_SIZE)}>Prikaži još ponuda</button></div>}

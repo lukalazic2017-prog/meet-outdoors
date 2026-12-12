@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import {useMarketplaceBooking,marketplacePriceMatches,MarketplaceBookingNotice} from "../components/MarketplaceBookingContext";
 import BookingTimeSlots from "../components/BookingTimeSlots";
 import {CancellationPolicy} from "../components/HostCancellationSettings";
@@ -851,8 +852,8 @@ export default function EventDetails() {
                       onClick={() => setLightboxIndex(index)}
                       aria-label={`Otvori fotografiju ${index + 1}`}
                     >
-                      <img
-                        src={url}
+                      <img loading="lazy" decoding="async"
+                        {...responsivePhoto(url,[96,160,240],"100px")}
                         alt=""
                         aria-hidden="true"
                         draggable="false"
@@ -905,7 +906,7 @@ export default function EventDetails() {
                 onClick={() => eventPhotos.length && openLightbox(index)}
                 disabled={!eventPhotos.length}
                 aria-label={eventPhotos.length ? `Otvori fotografiju ${index + 1} od ${eventPhotos.length}` : "Naslovna fotografija"}>
-                <img src={url} alt={`${event.title} — fotografija ${index + 1}`} loading={index === 0 ? "eager" : "lazy"} decoding="async" />
+                <img {...responsivePhoto(url,[480,800,1200,1600],index===0?"(max-width: 760px) 100vw, 66vw":"33vw")} alt={`${event.title} — fotografija ${index + 1}`} loading={index === 0 ? "eager" : "lazy"} decoding="async" fetchPriority={index===0?"high":"auto"} />
               </button>
             ))}
             {eventPhotos.length > 0 && <button className="detailPhotoCount" type="button" onClick={() => openLightbox(0)}>
