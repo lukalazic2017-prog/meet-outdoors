@@ -15,6 +15,10 @@
       "continue": true
     },
     {
+      "src": "/about/?",
+      "dest": "/api/seo?type=about"
+    },
+    {
       "src": "/events/destinacije/([^/]+)/?",
       "dest": "/api/seo?type=destination&slug=$1"
     },

@@ -513,7 +513,18 @@ async function loadSharePreview(type, value) {
   };
 }
 
+function loadAbout() {
+  const canonical = SITE_URL + "/about";
+  const title = "O nama | MeetOutdoors";
+  const description = "MeetOutdoors povezuje ljubitelje prirode i lokalne domaćine. Otkrij našu priču, misiju i outdoor iskustva — avanture, smeštaj, usluge i opremu.";
+  return { title, description, canonical, image:absoluteImage(null), type:"website",
+    structuredData:{"@context":"https://schema.org","@type":"AboutPage",name:title,url:canonical,description,mainEntity:{"@type":"Organization",name:"MeetOutdoors",url:SITE_URL}},
+    body:'<main><h1>Priroda nas povezuje. Mi povezujemo ljude koji žele da je dožive.</h1><p>'+esc(description)+'</p><h2>Naša misija</h2><p>Da istraživanje prirode učinimo jednostavnijim i povežemo ljude sa onima koji najbolje poznaju svoj kraj.</p><h2>Naša vizija</h2><p>Da iz Srbije izgradimo prepoznatljivu regionalnu outdoor zajednicu.</p><p><a href="/events">Avanture</a> · <a href="/stays">Smeštaj</a> · <a href="/hosts">Domaćini</a> · <a href="/explore">Explore mapa</a> · <a href="/marketplace">Marketplace</a></p><p>Kontakt: <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a></p></main>'
+  };
+}
+
 async function loadSeoData(type, value) {
+  if (type === "about") return loadAbout();
   if (type && type.startsWith("share-")) return loadSharePreview(type, value);
   if (type === "destination" && value) return loadDestination(value);
   if (type === "destinations") return loadDestinations();

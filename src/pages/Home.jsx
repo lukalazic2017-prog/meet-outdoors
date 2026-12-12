@@ -2276,6 +2276,7 @@ function HomeLegalFooter() {
         </div>
 
         <nav className="homeLegalLinks" aria-label={tr("Pravne informacije")}>
+          <Link to="/about">{language==="de"?"Über uns":language==="en"?"About us":"O nama"}</Link>
           <Link to="/terms">{tr("Uslovi korišćenja")}</Link>
           <Link to="/privacy">{tr("Politika privatnosti")}</Link>
           <Link to="/cookies">{tr("Politika kolačića")}</Link>

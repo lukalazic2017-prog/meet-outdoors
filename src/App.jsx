@@ -54,6 +54,7 @@ const TermsOfUse = lazy(() => import("./pages/TermsOfUse"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const HostTerms = lazy(() => import("./pages/HostTerms"));
 const Safety = lazy(() => import("./pages/Safety"));
+const About = lazy(() => import("./pages/About"));
 const Stays = lazy(() => import("./pages/Stays"));
 const BookingSearch = lazy(() => import("./pages/BookingSearch"));
 const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
@@ -458,6 +459,8 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         <Route path="/privacy" element={<PrivacyPolicy />} />
         <Route path="/host-terms" element={<HostTerms />} />
         <Route path="/safety" element={<Safety />} />
+        <Route path="/about" element={<About />} />
+        <Route path="/o-nama" element={<Navigate to="/about" replace />} />
         <Route path="/create-event" element={<CreateEvent />} />
         <Route path="/terms" element={<TermsOfUse />} />
         <Route path="/events" element={<Events />} />
