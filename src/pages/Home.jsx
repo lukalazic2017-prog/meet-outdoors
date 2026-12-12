@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import {PromotionMessage} from "../components/MonetizationControl";
 import { Localized, useLanguage } from "../i18n";
 import { useEffect, useMemo, useState } from "react";
@@ -1250,7 +1251,7 @@ function EventCards({ events = [], pending = false, unavailable = false }) {
           >
             <div className="eventCardCleanMedia">
               <img loading="lazy" decoding="async"
-                src={event.cover_url || HOME_FALLBACK_COVER}
+                {...responsivePhoto(event.cover_url || HOME_FALLBACK_COVER)}
                 alt={event.title || tr("Outdoor događaj")}
               />
 
@@ -1352,7 +1353,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                 >
                   <div className="homeHostCover">
                     <img loading="lazy" decoding="async"
-                      src={hostCardCover(host)}
+                      {...responsivePhoto(hostCardCover(host))}
                       alt=""
                     />
                     <div />
@@ -1370,7 +1371,7 @@ function HomeDiscoveryShowcase({ discovery }) {
 
                   <div className="homeHostIdentity">
                     <img loading="lazy" decoding="async"
-                      src={hostCardAvatar(host)}
+                      {...responsivePhoto(hostCardAvatar(host),[96,160,240],"80px")}
                       alt={host.full_name || host.username || "Host"}
                     />
 
@@ -1433,7 +1434,7 @@ function HomeDiscoveryShowcase({ discovery }) {
                 >
                   <div className="homePackageImage">
                     <img loading="lazy" decoding="async"
-                      src={item.cover_url || HOME_FALLBACK_COVER}
+                      {...responsivePhoto(item.cover_url || HOME_FALLBACK_COVER)}
                       alt={item.title || tr("Smeštaj u prirodi")}
                     />
                     <div />
@@ -1616,7 +1617,7 @@ function GuestHome({ platformStats, discovery }) {
 
         <div className="roleGrid">
           <article className="roleCard userRole">
-            <img className="roleImage roleUserImage" src="https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=900&q=75" loading="lazy" decoding="async" alt="" />
+            <img className="roleImage roleUserImage" {...responsivePhoto("https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=900&q=75",[320,640,960],"(max-width: 760px) 100vw, 50vw")} loading="lazy" decoding="async" alt="" />
             <div className="roleGradient" />
 
             <div className="roleContent">
@@ -1634,7 +1635,7 @@ function GuestHome({ platformStats, discovery }) {
           </article>
 
           <article className="roleCard hostRole">
-            <img className="roleImage roleHostImage" src="https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=900&q=75" loading="lazy" decoding="async" alt="" />
+            <img className="roleImage roleHostImage" {...responsivePhoto("https://images.unsplash.com/photo-1526772662000-3f88f10405ff?auto=format&fit=crop&w=900&q=75",[320,640,960],"(max-width: 760px) 100vw, 50vw")} loading="lazy" decoding="async" alt="" />
             <div className="roleGradient" />
 
             <div className="roleContent">
@@ -1655,7 +1656,7 @@ function GuestHome({ platformStats, discovery }) {
       </section>
 
       <section className="guestFinal">
-        <img className="guestFinalBackground" src="https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=1200&q=75" loading="lazy" decoding="async" alt="" />
+        <img className="guestFinalBackground" {...responsivePhoto("https://images.unsplash.com/photo-1464278533981-50106e6176b1?auto=format&fit=crop&w=1200&q=75",[480,800,1200,1600],"100vw")} loading="lazy" decoding="async" alt="" />
         <div className="guestFinalOverlay" />
 
         <div className="guestFinalContent">
