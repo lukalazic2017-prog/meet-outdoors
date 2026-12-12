@@ -2,6 +2,7 @@ import { responsivePhoto } from "../utils/responsivePhoto";
 import SkiLessonFields from "../components/SkiLessonFields";
 import { SKI_CATEGORY, isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
 import HostCompletionBadge from "../components/HostCompletionBadge";
+import { HostPublicTeam } from "../components/HostTeamDirectory";
 import { HOST_ENTITIES, HOST_SPECIALTIES } from "../components/HostBusinessFields";
 import { fetchCompleteHostIds } from "../utils/hostCompletion";
 import "./HostCreation.css";
@@ -3872,6 +3873,7 @@ export default function HostProfile() {
 
 
 
+            <HostPublicTeam hostId={profile.id} />
             {hasGallery && (
             <section className="hostGallerySection" id="host-gallery">
               <div className="listingHeader">
