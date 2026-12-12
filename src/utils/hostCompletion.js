@@ -6,7 +6,7 @@ export const HOST_COMPLETION_CHECKS = [
   ["bio", "Opis domaćina (najmanje 80 znakova)"],
   ["location", "Grad, država i lokacija na mapi"],
   ["contact", "Kontakt telefon"],
-  ["host_types", "Vrste ponuda i aktivnosti (po potrebi)"],
+  ["host_types", "Oblik poslovanja, delatnosti, ponude i aktivnosti"],
   ["legal", "Prihvaćeni uslovi i pravila"],
   ["active_offer", "Najmanje jedna aktivna ponuda"],
 ];
