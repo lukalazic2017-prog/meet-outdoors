@@ -483,6 +483,7 @@ export default function Navbar() {
     { to: "/hosts?offer=rental", label: labels[5], icon: "package" },
 
     { to: "/hosts", label: t("hosts"), icon: "users" },
+    { to: "/about", label: language==="de"?"Über uns":language==="en"?"About us":"O nama", icon: "compass" },
 
   ];
 
