@@ -7,7 +7,6 @@ import React, {
   useMemo,
   useState,
 } from "react";
-import { QRCodeSVG } from "qrcode.react";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
@@ -185,6 +184,7 @@ function BookingOutcome({bookingId,onSaved}) {
 
 function BookingCheckinQR({bookingId}) {
   const [token,setToken]=useState("");
+  const [QRCode,setQRCode]=useState(null);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   async function reveal(){
@@ -195,6 +195,8 @@ function BookingCheckinQR({bookingId}) {
       const row=Array.isArray(data)?data[0]:data;
       const value=typeof row==="string"?row:row?.token;
       if(!value || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)){setMessage("QR kod nije dostupan ili je već iskorišćen.");return;}
+      const {QRCodeSVG}=await import("qrcode.react");
+      setQRCode(()=>QRCodeSVG);
       setToken(value);
     }catch(error){setMessage(error.message || "QR kod nije moguće učitati.");}
     finally{setBusy(false);}
@@ -202,8 +204,8 @@ function BookingCheckinQR({bookingId}) {
   return <section className="bookingNote">
     <span>Potvrda dolaska</span>
     <p>Pokaži QR kod domaćinu prilikom dolaska. Nemoj ga deliti sa drugim osobama.</p>
-    {token ? <div style={{display:"grid",justifyItems:"center",gap:12}}>
-      <div style={{background:"#fff",padding:16,borderRadius:12,maxWidth:"100%"}}><QRCodeSVG value={token} size={200} level="M" style={{maxWidth:"100%",height:"auto"}} /></div>
+    {token && QRCode ? <div style={{display:"grid",justifyItems:"center",gap:12}}>
+      <div style={{background:"#fff",padding:16,borderRadius:12,maxWidth:"100%"}}><QRCode value={token} size={200} level="M" style={{maxWidth:"100%",height:"auto"}} /></div>
       <button type="button" className="bookingPackageLink" onClick={()=>setToken("")}>Sakrij QR kod</button>
     </div>:<button type="button" className="bookingPackageLink" disabled={busy} onClick={reveal}>{busy?"Učitavanje…":"Prikaži QR kod"}</button>}
     {message && <p role="status">{message}</p>}
