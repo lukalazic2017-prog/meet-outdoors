@@ -1,3 +1,4 @@
+import {createMapRefreshGroup} from "../utils/mapRefreshGroup";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -708,27 +709,7 @@ export default function ExploreMap() {
   useEffect(() => {
     const controller=new AbortController();
     const signal=controller.signal;
-    // Each data group has one in-flight read and one coalesced trailing refresh.
-    function group(load){
-      let timer,running=false,pending=false;
-      async function run(){
-        if(signal.aborted)return;
-        if(running){pending=true;return;}
-        running=true;
-        try{await load(signal);}catch(error){if(!signal.aborted)console.warn("Explore refresh:",error);}
-        finally{
-          running=false;
-          if(pending&&!signal.aborted){pending=false;schedule();}
-        }
-      }
-      function schedule(){
-        if(signal.aborted)return;
-        clearTimeout(timer);
-        if(running){pending=true;return;}
-        timer=setTimeout(run,350);
-      }
-      return {run,schedule,dispose:()=>clearTimeout(timer)};
-    }
+    const group=load=>createMapRefreshGroup(load,{signal,onError:error=>console.warn("Explore refresh:",error)});
     const placeGroup=group(loadPlaces),hostGroup=group(loadHosts),categoryGroup=group(loadCategories);
     const channel=supabase.channel("explore-live");
     for(const table of ["places","place_checkins","place_photos"]){
