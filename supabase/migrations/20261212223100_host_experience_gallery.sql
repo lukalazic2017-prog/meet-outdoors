@@ -61,3 +61,13 @@ revoke all on function public.get_my_experience_media() from public,anon,authent
 grant execute on function public.get_my_experience_media() to authenticated;
 revoke all on function public.get_public_host_experiences(uuid) from public,anon,authenticated;
 grant execute on function public.get_public_host_experiences(uuid) to anon,authenticated;
+
+-- Restrictive guards apply even if an unrelated permissive storage policy exists.
+create policy experience_media_insert_guard on storage.objects as restrictive for insert to public with check (
+ bucket_id<>'host-experiences' or (auth.uid() is not null and (storage.foldername(name))[1]=auth.uid()::text
+ and owner_id=auth.uid()::text and (select private.current_user_is_host()) and name ~ '^[a-f0-9-]{36}/[a-f0-9-]{36}[.](jpg|mp4|webm)$')
+);
+create policy experience_media_no_overwrite on storage.objects as restrictive for update to public using(bucket_id<>'host-experiences') with check(bucket_id<>'host-experiences');
+create policy experience_media_delete_guard on storage.objects as restrictive for delete to public using (
+ bucket_id<>'host-experiences' or (owner_id=auth.uid()::text and (storage.foldername(name))[1]=auth.uid()::text)
+);
