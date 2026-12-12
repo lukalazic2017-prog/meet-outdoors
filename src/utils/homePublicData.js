@@ -37,9 +37,8 @@ async function loadFeaturedHosts(client, signal) {
 }
 
 /**
- * One bounded read per discovery category, with exact totals in the same
- * listing response where possible. Stay eligibility is the only dependency
- * on complete hosts; the other public sections can finish independently.
+ * Batch profile counts and stay eligibility on the server. Public sections
+ * still load independently; featured hosts retain their bounded fallback.
  */
 export async function loadHomePublicData(client, { signal, onStat, onDiscovery, onError }) {
   const run = async (key, work) => {
@@ -58,14 +57,10 @@ export async function loadHomePublicData(client, { signal, onStat, onDiscovery, 
   const discovery = (key, value) => { if (!signal.aborted) onDiscovery(key, value); };
 
   await Promise.all([
-    run("users", async () => {
-      const result = await get(client.from("profiles").select("id", { count: "exact", head: true }));
-      stat("users", result.count ?? 0);
-    }),
-    run("hosts-count", async () => {
-      const result = await get(client.from("profiles").select("id", { count: "exact", head: true })
-        .eq("role", "host").eq("account_status", "active"));
-      stat("hosts", result.count ?? 0);
+    run("profile-counts", async () => {
+      const result = await get(client.rpc("get_home_profile_counts"));
+      stat("users", result.data.users);
+      stat("hosts", result.data.hosts);
     }),
     run("hosts", async () => discovery("hosts", await loadFeaturedHosts(client, signal))),
     run("events", async () => {
@@ -77,19 +72,9 @@ export async function loadHomePublicData(client, { signal, onStat, onDiscovery, 
       discovery("events", result.data || []);
     }),
     run("stays", async () => {
-      const eligible = await get(client.rpc("get_complete_host_ids"));
-      const hostIds = (eligible.data || []).map(row => row.host_id);
-      if (!hostIds.length) {
-        stat("stays", 0);
-        discovery("stays", []);
-        return;
-      }
-      const result = await get(client.from("host_accommodations")
-        .select("id,host_id,title,type,location,max_guests,price_per_night,currency,price_on_request,cover_url,created_at,is_active", { count: "exact" })
-        .eq("is_active", true).in("host_id", hostIds)
-        .order("created_at", { ascending: false }).limit(8));
-      stat("stays", result.count ?? 0);
-      discovery("stays", result.data || []);
+      const result = await get(client.rpc("get_home_stays"));
+      stat("stays", result.data.count);
+      discovery("stays", result.data.items || []);
     }),
   ]);
 }

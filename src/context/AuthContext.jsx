@@ -76,12 +76,9 @@ export function AuthProvider({ children }) {
         return;
       }
 
-      const [profileResult, initialCompletion] = await Promise.all([
-        supabase.rpc("get_my_profile").single(),
-        supabase.rpc("is_my_profile_complete"),
-      ]);
-      const {data: ownProfile,error: profileError}=profileResult;
-      let completion=initialCompletion;
+      const {data: context,error: profileError}=await supabase.rpc("get_my_auth_context");
+      const ownProfile=context?.profile;
+      let completion=context?.complete;
       if (profileError || !ownProfile || ownProfile.id !== currentUser.id) throw new Error("Profile unavailable");
       if (!active()) return;
       let resolvedProfile = ownProfile;
@@ -90,11 +87,10 @@ export function AuthProvider({ children }) {
         const { error: restoreError } = await supabase.rpc("restore_expired_suspensions");
         if (!active()) return;
         if (!restoreError) {
-          const { data: refreshedProfile } = await supabase.rpc("get_my_profile").single();
-          if (refreshedProfile?.id === currentUser.id) {
-            resolvedProfile = refreshedProfile;
-            completion=await supabase.rpc("is_my_profile_complete");
-          }
+          const {data: refreshed,error: refreshError}=await supabase.rpc("get_my_auth_context");
+          if (refreshError || refreshed?.profile?.id !== currentUser.id) throw new Error("Profile unavailable");
+          resolvedProfile=refreshed.profile;
+          completion=refreshed.complete;
         }
       }
 
@@ -106,12 +102,11 @@ export function AuthProvider({ children }) {
         if (invitationError) throw invitationError;
         resolvedProfile={...resolvedProfile,hostInvitation:invitation||null};
       }
-      const { data: complete, error: completionError } = completion;
-      if (completionError) throw completionError;
+      if (typeof completion !== "boolean") throw new Error("Profile completeness unavailable");
       if (!active()) return;
       if (!resolvedProfile.onboarding_required || resolvedProfile.hostInvitation) clearGoogleSignupRole();
       setProfile(resolvedProfile);
-      setProfileComplete(complete === true);
+      setProfileComplete(completion === true);
     } catch {
       if (active()) {
         setProfile(null);
