@@ -211,6 +211,7 @@ function HostDirectory() {
   const [loading, setLoading] = useState(()=>!readPublicSnapshot("hosts"));
   const request=useRef(0);
   const mounted=useRef(false);
+  const invalidateRequest=useCallback(()=>{++request.current;},[]);
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
@@ -367,8 +368,8 @@ function HostDirectory() {
       }
     }
     window.addEventListener("focus",onFocus);
-    return()=>{mounted.current=false;++request.current;clearTimeout(timer);window.removeEventListener("focus",onFocus);};
-  },[loadHosts]);
+    return()=>{mounted.current=false;invalidateRequest();clearTimeout(timer);window.removeEventListener("focus",onFocus);};
+  },[loadHosts,invalidateRequest]);
 
   const locations = useMemo(() => {
     const uniqueLocations = new Set();
