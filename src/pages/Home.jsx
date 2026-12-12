@@ -7,6 +7,7 @@ import { supabase } from "../supabaseClient";
 import CookieSettingsButton from "../components/CookieSettingsButton";
 import { hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
 import { loadHomePublicData } from "../utils/homePublicData";
+import { readPublicSnapshot, writePublicSnapshot, invalidatePublicSnapshot, PUBLIC_CACHE_FRESH_MS } from "../utils/publicSnapshotCache";
 
 /* =========================================================
    ICONS
@@ -851,31 +852,23 @@ function useHomeLiveData(profile) {
   const role = profile?.role || null;
   const showPublicDiscovery = role !== "host";
 
-  const [platformStats, setPlatformStats] = useState({
-    users: null,
-    hosts: null,
-    events: null,
-    stays: null,
+  const [platformStats, setPlatformStats] = useState(() => readPublicSnapshot("home")?.data.stats || {
+    users: null, hosts: null, events: null, stays: null,
   });
-
   const [notifications, setNotifications] = useState([]);
-  const [hostOwnStats, setHostOwnStats] = useState({
-    events: 0,
-    stays: 0,
-  });
-
-  const [homeDiscovery, setHomeDiscovery] = useState({
-    hosts: [],
-    events: [],
-    stays: [],
-    pending: { hosts: true, events: true, stays: true },
-    errors: {},
+  const [hostOwnStats, setHostOwnStats] = useState({events: 0, stays: 0});
+  const [homeDiscovery, setHomeDiscovery] = useState(() => {
+    const cached=readPublicSnapshot("home")?.data.discovery;
+    return cached ? {...cached,pending:{hosts:false,events:false,stays:false},errors:{}} : {
+      hosts: [],events: [],stays: [],
+      pending: {hosts:true,events:true,stays:true},errors:{},
+    };
   });
 
   useEffect(() => {
     if (!showPublicDiscovery) return;
     const controller = new AbortController();
-    let timer;
+    let timer, initialTimer;
     let running = false;
     let pending = false;
 
@@ -883,22 +876,38 @@ function useHomeLiveData(profile) {
       if (controller.signal.aborted) return;
       if (running) { pending = true; return; }
       running = true;
+      const stats={}, discovery={};
+      let failed=false;
       await loadHomePublicData(supabase, {
         signal: controller.signal,
-        onStat: (key, value) => setPlatformStats(current => ({ ...current, [key]: value })),
-        onDiscovery: (key, value) => setHomeDiscovery(current => ({
-          ...current, [key]: value, pending: { ...current.pending, [key]: false },
-          errors: { ...current.errors, [key]: false },
-        })),
+        onStat: (key, value) => {
+          stats[key]=value;
+          setPlatformStats(current => ({ ...current, [key]: value }));
+        },
+        onDiscovery: (key, value) => {
+          discovery[key]=value;
+          setHomeDiscovery(current => ({
+            ...current, [key]: value, pending: { ...current.pending, [key]: false },
+            errors: { ...current.errors, [key]: false },
+          }));
+        },
         onError: key => {
+          failed=true;
+          invalidatePublicSnapshot("home");
           console.warn("Home section unavailable:", key);
+          if(key==="profile-counts") setPlatformStats(current=>({...current,users:null,hosts:null}));
+          if (["events","stays"].includes(key)) setPlatformStats(current=>({...current,[key]:null}));
           if (["hosts", "events", "stays"].includes(key)) setHomeDiscovery(current => ({
-            ...current, pending: { ...current.pending, [key]: false },
+            ...current,[key]:[], pending: { ...current.pending, [key]: false },
             errors: { ...current.errors, [key]: true },
           }));
         },
       });
       running = false;
+      if (!controller.signal.aborted && !failed && !pending &&
+          Object.keys(stats).length===4 && Object.keys(discovery).length===3) {
+        writePublicSnapshot("home",{stats,discovery});
+      }
       if (pending) {
         pending = false;
         scheduleRefresh();
@@ -906,20 +915,36 @@ function useHomeLiveData(profile) {
     }
 
     function scheduleRefresh() {
+      invalidatePublicSnapshot("home");
+      clearTimeout(initialTimer);
       clearTimeout(timer);
+      if (running) { pending=true; return; }
       timer = setTimeout(refresh, 300);
     }
-
-    void refresh();
+    function onFocus() {
+      if (document.visibilityState==="visible" && !readPublicSnapshot("home")?.fresh) scheduleRefresh();
+    }
+    const snapshot=readPublicSnapshot("home");
+    if(snapshot){
+      setPlatformStats(snapshot.data.stats);
+      setHomeDiscovery({...snapshot.data.discovery,pending:{hosts:false,events:false,stays:false},errors:{}});
+    }
+    if(snapshot?.fresh) initialTimer=setTimeout(refresh,PUBLIC_CACHE_FRESH_MS);
+    else void refresh();
     const channel = supabase.channel("home-platform-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, scheduleRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "events" }, scheduleRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "host_accommodations" }, scheduleRefresh)
       .subscribe();
+    window.addEventListener("focus",onFocus);
+    document.addEventListener("visibilitychange",onFocus);
 
     return () => {
       controller.abort();
       clearTimeout(timer);
+      clearTimeout(initialTimer);
+      window.removeEventListener("focus",onFocus);
+      document.removeEventListener("visibilitychange",onFocus);
       void supabase.removeChannel(channel);
     };
   }, [showPublicDiscovery]);
