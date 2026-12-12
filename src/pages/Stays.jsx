@@ -2,6 +2,7 @@ import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
+import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot,PUBLIC_CACHE_FRESH_MS} from "../utils/publicSnapshotCache";
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1400&q=88";
@@ -327,8 +328,8 @@ function InquiryModal({ stay, onClose }) {
 }
 
 export default function Stays() {
-  const [stays, setStays] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [stays, setStays] = useState(()=>readPublicSnapshot("stays")?.data || []);
+  const [loading, setLoading] = useState(()=>!readPublicSnapshot("stays"));
   const [loadError, setLoadError] = useState("");
   const [query, setQuery] = useState("");
   const [type, setType] = useState("all");
@@ -342,59 +343,67 @@ export default function Stays() {
   const [selectedStay, setSelectedStay] = useState(null);
 
   useEffect(() => {
-    let active = true;
-
+    const controller=new AbortController();
+    let running=false, pending=false, timer, initialTimer;
     async function load() {
-      setLoading(true);
+      if(controller.signal.aborted)return;
+      if(running){pending=true;return;}
+      running=true;
+      if(!readPublicSnapshot("stays"))setLoading(true);
       setLoadError("");
-
-      const { data, error } = await supabase
-        .from("host_accommodations")
-        .select(`
-          *,
-          profiles:host_id (
-            id,
-            full_name,
-            username,
-            avatar_url,
-            city,
-            country
-          )
-        `)
-        .eq("is_active", true)
-        .order("created_at", { ascending: false });
-
-      if (!active) return;
-
-      if (error) {
-        console.error("Stays load:", error);
-        setLoadError("Smeštaji trenutno ne mogu da se učitaju.");
-        setStays([]);
-      } else {
-        setStays(data || []);
+      try {
+        const {data,error}=await supabase
+          .from("host_accommodations")
+          .select("id,host_id,title,type,location,description,max_guests,price_per_night,price_on_request,cover_url,created_at,currency,is_active,profiles:host_id(id,full_name,username,avatar_url,city,country)")
+          .eq("is_active",true)
+          .order("created_at",{ascending:false})
+          .abortSignal(controller.signal);
+        if(controller.signal.aborted)return;
+        if(error)throw error;
+        const rows=data || [];
+        setStays(rows);
+        if(!pending)writePublicSnapshot("stays",rows);
+      }catch(error){
+        if(!controller.signal.aborted){
+          invalidatePublicSnapshot("stays");
+          console.error("Stays load:",error);
+          setLoadError("Smeštaji trenutno ne mogu da se učitaju.");
+          setStays([]);
+        }
+      }finally{
+        running=false;
+        if(!controller.signal.aborted){
+          setLoading(false);
+          if(pending){pending=false;scheduleRefresh();}
+        }
       }
-
-      setLoading(false);
     }
-
-    load();
-
-    const channel = supabase
-      .channel("stays-discovery-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "host_accommodations",
-        },
-        load
-      )
+    function scheduleRefresh(){
+      invalidatePublicSnapshot("stays");
+      clearTimeout(timer);
+      clearTimeout(initialTimer);
+      if(running){pending=true;return;}
+      timer=setTimeout(load,300);
+    }
+    function onFocus(){
+      if(document.visibilityState==="visible"&&!readPublicSnapshot("stays")?.fresh)scheduleRefresh();
+    }
+    const snapshot=readPublicSnapshot("stays");
+    if(snapshot?.fresh)initialTimer=setTimeout(load,PUBLIC_CACHE_FRESH_MS);
+    else void load();
+    const channel=supabase.channel("stays-discovery-live")
+      .on("postgres_changes",{event:"*",schema:"public",table:"host_accommodations"},scheduleRefresh)
+      .on("postgres_changes",{event:"*",schema:"public",table:"profiles"},scheduleRefresh)
       .subscribe();
-
-    return () => {
-      active = false;
-      supabase.removeChannel(channel);
+    window.addEventListener("focus",onFocus);
+    document.addEventListener("visibilitychange",onFocus);
+    return()=>{
+      controller.abort();
+      clearTimeout(timer);
+      clearTimeout(initialTimer);
+      window.removeEventListener("focus",onFocus);
+      document.removeEventListener("visibilitychange",onFocus);
+      void supabase.removeChannel(channel);
     };
   }, []);
 
