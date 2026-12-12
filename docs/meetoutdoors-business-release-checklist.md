@@ -5,7 +5,8 @@ All four categories are first-class: adventures, accommodation, services and ren
 ## Onboarding
 - [x] Staged: common host business entity/specialty classification (ordinary and Google signup converge on EditProfile; invitation path must be tested).
 - [x] Staged: type and specialty displayed on public host profile; no type grants administrative rights.
-- [ ] Dedicated category-specific onboarding fields and per-category validation: guide/instructor disciplines and qualifications, ski school and association details, accommodation units, adventure requirements, rental stock and pickup/return rules. Separate public info from private billing/legal data.
+- [x] Staged: two activity-specific descriptive fields per selected specialty, required by both frontend and server completeness. Existing email/Google profile flow reused; no credential verification implied.
+- [ ] Structured legal/licensing information where needed, guided category-specific listing creation and full validation/testing of onboarding.
 - [ ] Test role selection, consent, email verification, returning Google users, invitation activation, existing profiles and profile editing in SR/EN/DE.
 - [ ] Completion badge automatically reflects server checklist; actual identity/business/licence verification is a separate verified status, never automatically inferred. Review existing active-offer criterion.
 
@@ -20,11 +21,13 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Marketplace: short request, compare offers, accept/book without re-entering data; shared reservation engine.
 
 ## Host Business
-- [x] Staged: team directory CRUD (add/edit/archive/reactivate), optimized portrait, opt-in public cards; no employee login or assignment yet.
+- [x] Staged: team directory CRUD (add/edit/archive/reactivate), optimized portrait, opt-in public cards; assignment and separate staff schedule are staged below.
 - [x] Staged: resource pools, individually linked team members, weekly single-shift hours (Europe/Belgrade), leave/maintenance blocks, per-unit schedule, automatic allocation and host reassignment within a pool; confirmed guest can see assigned staff identity.
-- [ ] Staff invitations/login, role-specific access, skills/languages/qualification validation, multi-shift and multi-timezone scheduling, guest selection of staff, meeting-point and assigned-staff contact/update notices.
+- [x] Staged: verified-email invitation/acceptance, seven-day expiry, owner revoke, archive revokes access, existing Google/email accounts, separate read-only confirmed assignment page; opt-in public specialties, languages and self-reported qualifications.
+- [ ] Automated invite delivery, actual role/permission matrix for operational edits, staff contact handoff, skill-based selection, multi-shift and multi-timezone scheduling, guest selection of staff.
 - [x] Staged: individually tracked equipment, vehicles and spaces in interchangeable pools; multiple required pools per package; fixed or per-unit needs; shared availability cap and atomic allocation for both booking sources, release on cancellation, owner reassign.
-- [ ] Verify cross-offer concurrency, rollback on missing resource, cancellation, manual edit, archive and schedule locks. Bulk stock entry, pickup/return, deposits, buffers, and integrated rental lifecycle still pending.
+- [x] Staged: pickup/return with condition, individual allocated asset snapshots, recorded deposit and final settlement, service history and availability holds on tracked assets. Owner-only, no actual payment processing.
+- [ ] Verify cross-offer concurrency, rollback, cancellation, overdue and service blocking, manual edit, archive and schedule locks. Bulk stock entry, public rental/deposit terms and immutable quote snapshot, partial returns, deposit ledger integration, buffers, aggregate inventory overdue handling still pending.
 - [x] Staged: owner-only manual client cards, archive/reactivate, search and booking history; manual reservations with permanent confirmation code, source, agreed price, quantities, future edit/cancel/completion, shared capacity checks and calendar. External rows stay outside platform commission and account-based bookings.
 - [ ] Verify manual reservation concurrency, all category rules, existing source/variant capacity changes, client data retention, payment linkage and unified reporting. Online guest CRM and automated external confirmations are not yet integrated.
 - [x] Staged: atomic replacement of tariff and calendar-block, with existing ownership/overlap checks.
@@ -42,11 +45,16 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Test mobile and desktop, accessibility, localization, real measured performance, production smoke tests and rollback plan. No main merge until prerequisites pass.
 
 ## Current release blockers
-No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual booking/CRM core is staged, but requires database migration and concurrency tests. Shared staff/resource capacity is staged but untested; staff access, online guest CRM, external payment linkage, full analytics, media and Marketplace simplification remain incomplete. No claim of end-to-end readiness.
+No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual booking/CRM core is staged, but requires database migration and concurrency tests. Shared staff/resource capacity, staff access, rental operations and specialty onboarding are staged but untested; online guest CRM, external payment linkage, full analytics, media and Marketplace simplification remain incomplete. No claim of end-to-end readiness.
 
 ## Resource acceptance scenarios
 - Ski school: 10 members in one pool; private and group lessons share that pool; eleventh overlapping request is rejected when all ten are allocated. Pending bookings hold capacity. Reassignment must reject an occupied member.
 - Quad tour: require one guide per booking and one quad per adventure participant; rental and tour offers reference same quad pool. Booking with missing guide or quad rolls back entirely. Adjacent half-open intervals may reuse an asset.
 - Rental: one unit per requested quantity; service/maintenance blocks suppress availability; cancellation releases the same unit. Cross-host reads and updates denied.
-- Accommodation: shared spaces may be assigned 24/7; room counts and whole-property overlap rules remain in the existing capacity system. Do not claim pickup/return or deposit tracking until implemented.
+- Accommodation: shared spaces may be assigned 24/7; room counts and whole-property overlap rules remain in the existing capacity system. Pickup/return and deposit recording are staged; verify before release.
 - Weekly shifts are currently a single same-day window in Europe/Belgrade. Multi-day use requires unrestricted resource hours. Existing future bookings must be resolved before changing requirement rules. Test these limits explicitly.
+
+## Employee and rental acceptance scenarios
+- An invite must be accepted only from the matching verified email after profile onboarding; use Google and email signup separately. Expired/revoked/archived memberships and blocked accounts cannot read assignments. Guest and employee cannot read host finances via staff endpoints. Confirm no other employer's clients or schedule are disclosed.
+- Test pickup during confirmed rental, duplicate pickup, full return, overdue asset, cancellation after pickup, damage/service opening and closure, retained deposit requiring explanation, settlement sums, zero deposit, foreign-host access. Existing future allocations on damaged or overdue assets require owner review; aggregate inventory without allocated assets is not protected by physical asset holds. No automatic charges or refunds.
+- Test all eight specialties, switching selections, multi-category profile, existing hosts completing new requirements and standard/Google registration. Business claims are not verification.
