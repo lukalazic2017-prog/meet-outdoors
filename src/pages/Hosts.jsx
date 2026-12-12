@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import HostCompletionBadge from "../components/HostCompletionBadge";
 import { fetchCompleteHostIds, isCurrentAdventure } from "../utils/hostCompletion";
 import "./HostDirectory.css";
@@ -179,14 +180,14 @@ function HostCard({ host }) {
   const counts = {adventure:host.adventures_count,accommodation:host.accommodations_count,service:host.services_count,rental:host.rentals_count};
   return <article className="directoryCard">
     <Link to={path} className="directoryCover" aria-label={`Pogledaj profil ${name}`}>
-      <img loading="lazy" decoding="async" src={hostCardCover(host)} alt="" />
+      <img loading="lazy" decoding="async" {...responsivePhoto(hostCardCover(host))} alt="" />
       <span className="directoryCoverShade" />
       <span className={host.is_verified ? "directoryBadge hostIdentityChecked" : "directoryBadge"}><Icon name={host.is_verified ? "shield" : "compass"} size={14}/>{host.is_verified ? "Verifikovan domaćin" : "MeetOutdoors domaćin"}</span>
       <span className="directoryCoverArrow"><Icon name="arrowRight" size={20}/></span>
     </Link>
     <div className="directoryBody">
       <div className="directoryIdentity">
-        <Link to={path} className="directoryAvatar" aria-label={`Profil ${name}`}><img loading="lazy" decoding="async" src={hostCardAvatar(host)} alt="" /></Link>
+        <Link to={path} className="directoryAvatar" aria-label={`Profil ${name}`}><img loading="lazy" decoding="async" {...responsivePhoto(hostCardAvatar(host),[96,160,240],"80px")} alt="" /></Link>
         <div><h3><Link to={path}>{name}</Link></h3><span className="directoryLocation"><Icon name="mapPin" size={14}/>{location}</span></div>
       </div>
       {host.profile_complete && <HostCompletionBadge/>}
