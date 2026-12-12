@@ -27,13 +27,13 @@ function MemberCard({member,children}){
  const src=photoUrl(member.photo_path);
  return <article className="mo-team-card">
    {src?<img src={src} alt="" width="80" height="80" loading="lazy" decoding="async"/>:<span className="mo-team-initial" aria-hidden="true">{member.full_name?.trim()?.[0]||"?"}</span>}
-   <div><strong>{member.full_name}</strong><small>{member.role_name}</small>{member.public_bio&&<p>{member.public_bio}</p>}{children}</div>
+   <div><strong>{member.full_name}</strong><small>{member.role_name}</small>{member.public_bio&&<p>{member.public_bio}</p>}{member.specialties&&<small>Specijalnosti: {member.specialties}</small>}{member.languages&&<small>Jezici: {member.languages}</small>}{member.qualifications&&<small>Kvalifikacije (navod domaćina): {member.qualifications}</small>}{children}</div>
  </article>;
 }
 export function HostPublicTeam({hostId}){
  const [members,setMembers]=useState([]);
  useEffect(()=>{let live=true;setMembers([]);if(!hostId)return undefined;
-  supabase.rpc("get_public_host_team",{p_host_id:hostId}).then(({data,error})=>{if(live&&!error)setMembers(data||[]);}).catch(()=>{});
+  supabase.rpc("get_public_host_team_details",{p_host_id:hostId}).then(({data,error})=>{if(live&&!error)setMembers(data||[]);}).catch(()=>{});
   return()=>{live=false;};
  },[hostId]);
  if(!members.length)return null;
@@ -87,7 +87,7 @@ export default function HostTeamDirectory({hostId}){
     {form.photo_path&&<div><img src={photoUrl(form.photo_path)} width="80" height="80" alt=""/><button type="button" onClick={()=>{setForm(f=>({...f,photo_path:null,public_visible:false}));setFile(null);}}><Localized text="Ukloni fotografiju"/></button></div>}
     <label><Localized text="Fotografija člana tima"/><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
     <label className="mo-team-check"><input type="checkbox" checked={form.public_visible} onChange={e=>setForm(f=>({...f,public_visible:e.target.checked}))}/><Localized text="Prikaži na javnom profilu uz dozvolu člana tima"/></label>
-    <small><Localized text="Javni profil prikazuje samo ime, ulogu, opis i fotografiju. Podaci za kontakt ostaju privatni."/></small>
+    <small><Localized text="Javni profil prikazuje ime, ulogu, opis, specijalnosti, jezike, navedene kvalifikacije i fotografiju. Podaci za kontakt ostaju privatni."/></small>
     <div className="mo-team-actions"><button type="submit" disabled={busy}><Localized text="Sačuvaj"/></button><button type="button" onClick={cancel}><Localized text="Odustani"/></button></div>
   </fieldset></form>}
   {loading?<p><Localized text="Učitavanje…"/></p>:members.length===0?<p><Localized text="Još nema članova tima."/></p>:<div className="mo-team-grid">{members.map(m=><MemberCard key={m.id} member={m}><small>{m.is_active?"Aktivan":"Arhiviran"} · {m.public_visible?"Javni profil":"Privatno"}</small><div className="mo-team-actions"><button type="button" disabled={busy||!!form} onClick={()=>open(m)}><Localized text="Izmeni"/></button><button type="button" disabled={busy||!!form} onClick={()=>toggle(m)}><Localized text={m.is_active?"Arhiviraj":"Aktiviraj"}/></button></div></MemberCard>)}</div>}
