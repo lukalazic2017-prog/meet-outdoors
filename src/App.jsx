@@ -69,6 +69,7 @@ const ServiceDetails = lazy(() => import("./pages/ServiceDetails"));
 const RentalDetails = lazy(() => import("./pages/RentalDetails"));
 
 const HostDashboard = lazy(() => import("./pages/HostDashboard"));
+const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace"));
 const EditPackageGallery = lazy(() => import("./pages/EditPackageGallery"));
 const HostBookings = lazy(() => import("./pages/HostBookings"));
 const ListingBookingSettings = lazy(() => import("./pages/ListingBookingSettings"));
@@ -476,6 +477,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         {/* NOVO - IZNAJMLJIVANJE */}
         <Route path="/rental/:id" element={<RentalDetails />} />
         <Route path="/dashboard" element={<HostDashboard />} />
+        <Route path="/staff" element={<StaffWorkspace />} />
         <Route path="/host-dashboard" element={<Navigate to="/dashboard" replace />} />
         <Route path="/packages" element={<Navigate to="/events" replace />} />
         <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />
