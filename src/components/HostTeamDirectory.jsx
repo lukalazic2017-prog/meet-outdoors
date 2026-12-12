@@ -3,8 +3,8 @@ import {supabase} from "../supabaseClient";
 import {Localized} from "../i18n";
 import "./HostTeamDirectory.css";
 
-const blank={full_name:"",role_name:"",public_bio:"",public_visible:false,photo_path:null,is_active:true};
-const cols="id,full_name,role_name,public_bio,public_visible,photo_path,is_active";
+const blank={full_name:"",role_name:"",public_bio:"",public_visible:false,photo_path:null,is_active:true,specialties:"",languages:"",qualifications:""};
+const cols="id,full_name,role_name,public_bio,public_visible,photo_path,is_active,specialties,languages,qualifications";
 const photoUrl=path=>path?supabase.storage.from("avatars").getPublicUrl(path).data.publicUrl:null;
 
 async function resizePhoto(file){
@@ -60,7 +60,7 @@ export default function HostTeamDirectory({hostId}){
    }
    const nextPhoto=uploaded||form.photo_path||null;
    if(form.public_visible&&!nextPhoto)throw Error("Dodaj fotografiju pre javnog prikaza člana tima.");
-   const payload={full_name:name,role_name:role,public_bio:form.public_bio.trim(),public_visible:!!form.public_visible,photo_path:nextPhoto,is_active:form.is_active!==false};
+   const payload={full_name:name,role_name:role,public_bio:form.public_bio.trim(),public_visible:!!form.public_visible,photo_path:nextPhoto,is_active:form.is_active!==false,specialties:String(form.specialties||"").trim(),languages:String(form.languages||"").trim(),qualifications:String(form.qualifications||"").trim()};
    const query=form.id?supabase.from("host_team_members").update(payload).eq("host_id",hostId).eq("id",form.id):supabase.from("host_team_members").insert({...payload,host_id:hostId});
    const {data,error}=await query.select(cols).single();if(error||!data)throw error||Error("Čuvanje nije uspelo.");
    committed=true;
@@ -81,6 +81,9 @@ export default function HostTeamDirectory({hostId}){
     <label><Localized text="Ime i prezime"/><input required maxLength={100} value={form.full_name} onChange={e=>setForm(f=>({...f,full_name:e.target.value}))}/></label>
     <label><Localized text="Uloga"/><input required maxLength={100} placeholder="Instruktor skijanja, vodič..." value={form.role_name||""} onChange={e=>setForm(f=>({...f,role_name:e.target.value}))}/></label>
     <label><Localized text="Kratak opis iskustva"/><textarea maxLength={500} rows={3} value={form.public_bio||""} onChange={e=>setForm(f=>({...f,public_bio:e.target.value}))}/></label>
+    <label>Specijalnosti<input maxLength={250} value={form.specialties||""} onChange={e=>setForm(f=>({...f,specialties:e.target.value}))}/></label>
+    <label>Jezici<input maxLength={150} value={form.languages||""} onChange={e=>setForm(f=>({...f,languages:e.target.value}))}/></label>
+    <label>Kvalifikacije (navod domaćina, nije verifikacija)<textarea maxLength={500} value={form.qualifications||""} onChange={e=>setForm(f=>({...f,qualifications:e.target.value}))}/></label>
     {form.photo_path&&<div><img src={photoUrl(form.photo_path)} width="80" height="80" alt=""/><button type="button" onClick={()=>{setForm(f=>({...f,photo_path:null,public_visible:false}));setFile(null);}}><Localized text="Ukloni fotografiju"/></button></div>}
     <label><Localized text="Fotografija člana tima"/><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setFile(e.target.files?.[0]||null)}/></label>
     <label className="mo-team-check"><input type="checkbox" checked={form.public_visible} onChange={e=>setForm(f=>({...f,public_visible:e.target.checked}))}/><Localized text="Prikaži na javnom profilu uz dozvolu člana tima"/></label>
