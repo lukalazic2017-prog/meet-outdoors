@@ -1,3 +1,4 @@
+import {createMapRefreshGroup} from "../utils/mapRefreshGroup";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -207,26 +208,19 @@ function getPlaceImage(place) {
   );
 }
 
+const SIMPLE_PLACE_MARKER = L.divIcon({
+  className: "moSimplePlaceMarkerShell",
+  html: '<div class="moSimplePlaceMarker"><span></span><i></i></div>',
+  iconSize: [34,42], iconAnchor: [17,38],
+});
+
 function makePlaceMarker(place, active) {
+  if (!active) return SIMPLE_PLACE_MARKER;
   const image = escapeHtml(getPlaceImage(place));
   const name = escapeHtml(place.name || "Outdoor mesto");
   const category = escapeHtml(
     place.place_categories?.name || "Outdoor"
   );
-
-  if (!active) {
-    return L.divIcon({
-      className: "moSimplePlaceMarkerShell",
-      html: `
-        <div class="moSimplePlaceMarker">
-          <span></span>
-          <i></i>
-        </div>
-      `,
-      iconSize: [34, 42],
-      iconAnchor: [17, 38],
-    });
-  }
 
   return L.divIcon({
     className: "moActivePlaceMarkerShell",
@@ -291,6 +285,20 @@ const USER_MARKER = L.divIcon({
   iconAnchor: [17, 17],
 });
 
+// Each marker updates only when its data or selected state changes.
+const ExplorePlaceMarker = React.memo(function ExplorePlaceMarker({place,selected,onSelect}) {
+  const position=useMemo(()=>[Number(place.latitude),Number(place.longitude)],[place.latitude,place.longitude]);
+  const icon=useMemo(()=>makePlaceMarker(place,selected),[place,selected]);
+  const eventHandlers=useMemo(()=>({click:()=>onSelect(place.id)}),[onSelect,place.id]);
+  return <Marker position={position} icon={icon} zIndexOffset={selected?1000:0} eventHandlers={eventHandlers}/>;
+});
+const ExploreHostMarker = React.memo(function ExploreHostMarker({host,selected,onSelect}) {
+  const position=useMemo(()=>[Number(host.latitude),Number(host.longitude)],[host.latitude,host.longitude]);
+  const icon=useMemo(()=>makeHostMarker(host,selected),[host,selected]);
+  const eventHandlers=useMemo(()=>({click:()=>onSelect(host.id)}),[onSelect,host.id]);
+  return <Marker position={position} icon={icon} zIndexOffset={selected?1200:400} eventHandlers={eventHandlers}/>;
+});
+
 function AutoLocateController({
   requestId,
   onStart,
@@ -309,8 +317,10 @@ function AutoLocateController({
       return;
     }
 
+    let active=true;
     navigator.geolocation.getCurrentPosition(
       (position) => {
+        if(!active)return;
         const result = {
           latitude: position.coords.latitude,
           longitude: position.coords.longitude,
@@ -329,6 +339,7 @@ function AutoLocateController({
         onSuccess(result);
       },
       (error) => {
+        if(!active)return;
         const messages = {
           1: "Lokacija nije dozvoljena.",
           2: "Lokacija trenutno nije dostupna.",
@@ -346,6 +357,7 @@ function AutoLocateController({
         maximumAge: 30000,
       }
     );
+    return()=>{active=false;};
   }, [map, onError, onStart, onSuccess, requestId]);
 
   return null;
@@ -354,18 +366,21 @@ function AutoLocateController({
 function FocusPlace({ place }) {
   const map = useMap();
 
+  const id=place?.id;
+  const latitude=place?.latitude;
+  const longitude=place?.longitude;
   useEffect(() => {
-    if (!place) return;
+    if (!id || latitude==null || longitude==null) return;
 
     map.flyTo(
-      [Number(place.latitude), Number(place.longitude)],
+      [Number(latitude), Number(longitude)],
       14,
       {
         duration: 0.75,
         easeLinearity: 0.22,
       }
     );
-  }, [map, place]);
+  }, [map, id, latitude, longitude]);
 
   return null;
 }
@@ -434,7 +449,7 @@ export default function ExploreMap() {
   const [userLocation, setUserLocation] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const loadPlaces = useCallback(async () => {
+  const loadPlaces = useCallback(async (signal) => {
     const { data, error } = await supabase
       .from("places")
       .select(`
@@ -464,8 +479,9 @@ export default function ExploreMap() {
       .eq("is_active", true)
       .order("visitors_count", { ascending: false })
       .order("created_at", { ascending: false })
-      .limit(1000);
+      .limit(1000).abortSignal(signal);
 
+    if(signal.aborted)return;
     if (error) {
       console.error("Explore places:", error);
       return;
@@ -478,15 +494,17 @@ export default function ExploreMap() {
       return;
     }
 
-    const placeIds = basePlaces.map((place) => place.id);
+    const placeIds = basePlaces.filter(place=>!place.cover_url).map(place=>place.id);
+    if(!placeIds.length){setPlaces(basePlaces);return;}
 
     const { data: photoRows, error: photoError } = await supabase
       .from("place_photos")
       .select("place_id, image_url, created_at")
       .in("place_id", placeIds)
       .eq("moderation_status", "approved")
-      .order("created_at", { ascending: true });
+      .order("created_at", { ascending: true }).abortSignal(signal);
 
+    if(signal.aborted)return;
     if (photoError) {
       console.warn(
         "Explore marker photo fallback:",
@@ -527,7 +545,7 @@ export default function ExploreMap() {
     );
   }, []);
 
-  const loadHosts = useCallback(async () => {
+  const loadHosts = useCallback(async (signal) => {
     const { data: hostRows, error: hostError } = await supabase
       .from("profiles")
       .select(`
@@ -543,8 +561,10 @@ export default function ExploreMap() {
       `)
       .eq("role", "host")
       .not("latitude", "is", null)
-      .not("longitude", "is", null);
+      .not("longitude", "is", null)
+      .eq("account_status","active").abortSignal(signal);
 
+    if(signal.aborted)return;
     if (hostError) {
       console.error("Explore hosts:", hostError);
       setHosts([]);
@@ -563,19 +583,20 @@ export default function ExploreMap() {
         supabase
           .from("events")
           .select("host_id, cover_url")
-          .in("host_id", hostIds),
+          .in("host_id", hostIds).eq("is_active",true).eq("status","active").abortSignal(signal),
         supabase
           .from("host_accommodations")
           .select("host_id, cover_url")
           .in("host_id", hostIds)
-          .eq("is_active", true),
+          .eq("is_active", true).abortSignal(signal),
         supabase
           .from("host_offers")
           .select("host_id, offer_type, category, cover_url")
           .in("host_id", hostIds)
-          .eq("is_active", true),
+          .eq("is_active", true).abortSignal(signal),
       ]);
 
+    if(signal.aborted)return;
     if (eventsResult.error) {
       console.warn("Explore host adventures:", eventsResult.error);
     }
@@ -675,112 +696,46 @@ export default function ExploreMap() {
     );
   }, []);
 
-  const loadCategories = useCallback(async () => {
+  const loadCategories = useCallback(async (signal) => {
     const { data, error } = await supabase
       .from("place_categories")
       .select("id, name, code, sort_order")
       .eq("is_active", true)
-      .order("sort_order", { ascending: true });
+      .order("sort_order", { ascending: true }).abortSignal(signal);
 
-    if (!error) setCategories(data || []);
+    if (!signal.aborted && !error) setCategories(data || []);
   }, []);
 
   useEffect(() => {
-    let active = true;
-
-    async function boot() {
-      setLoading(true);
-
-      await Promise.all([
-        loadPlaces(),
-        loadHosts(),
-        loadCategories(),
-      ]);
-
-      if (active) {
-        setLoading(false);
-      }
+    const controller=new AbortController();
+    const signal=controller.signal;
+    const group=load=>createMapRefreshGroup(load,{signal,onError:error=>console.warn("Explore refresh:",error)});
+    const placeGroup=group(loadPlaces),hostGroup=group(loadHosts),categoryGroup=group(loadCategories);
+    const channel=supabase.channel("explore-live");
+    for(const table of ["places","place_checkins","place_photos"]){
+      channel.on("postgres_changes",{event:"*",schema:"public",table},placeGroup.schedule);
     }
-
-    boot();
-
-    return () => {
-      active = false;
+    for(const table of ["profiles","events","host_accommodations","host_offers"]){
+      channel.on("postgres_changes",{event:"*",schema:"public",table},hostGroup.schedule);
+    }
+    channel.on("postgres_changes",{event:"*",schema:"public",table:"place_categories"},categoryGroup.schedule).subscribe();
+    setLoading(true);
+    Promise.all([placeGroup.run(),hostGroup.run(),categoryGroup.run()]).then(()=>{
+      if(!signal.aborted)setLoading(false);
+    });
+    return()=>{
+      controller.abort();
+      placeGroup.dispose();hostGroup.dispose();categoryGroup.dispose();
+      void supabase.removeChannel(channel);
     };
   }, [loadCategories, loadHosts, loadPlaces]);
 
-  useEffect(() => {
-    const channel = supabase
-      .channel("explore-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "places",
-        },
-        loadPlaces
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "place_checkins",
-        },
-        loadPlaces
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "place_photos",
-        },
-        loadPlaces
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "profiles",
-        },
-        loadHosts
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "events",
-        },
-        loadHosts
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "host_accommodations",
-        },
-        loadHosts
-      )
-      .on(
-        "postgres_changes",
-        {
-          event: "*",
-          schema: "public",
-          table: "host_offers",
-        },
-        loadHosts
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [loadHosts, loadPlaces]);
+  const selectPlaceMarker=useCallback(id=>{
+    setSelectedPlaceId(id);setSelectedHostId(null);setResultsOpen(false);
+  },[]);
+  const selectHostMarker=useCallback(id=>{
+    setSelectedHostId(id);setSelectedPlaceId(null);setResultsOpen(false);
+  },[]);
 
   const handleLocateStart = useCallback(() => {
     setLocateStatus("locating");
@@ -1117,55 +1072,11 @@ export default function ExploreMap() {
               </>
             )}
 
-            {activeFilters.includes("places") &&
-              filteredPlaces.map((place) => (
-              <Marker
-                key={place.id}
-                position={[
-                  Number(place.latitude),
-                  Number(place.longitude),
-                ]}
-                icon={makePlaceMarker(
-                  place,
-                  place.id === selectedPlaceId
-                )}
-                zIndexOffset={
-                  place.id === selectedPlaceId
-                    ? 1000
-                    : 0
-                }
-                eventHandlers={{
-                  click: () => {
-                    setSelectedPlaceId(place.id);
-                    setSelectedHostId(null);
-                    setResultsOpen(false);
-                  },
-                }}
-              />
+            {activeFilters.includes("places") && filteredPlaces.map(place=>(
+              <ExplorePlaceMarker key={place.id} place={place} selected={place.id===selectedPlaceId} onSelect={selectPlaceMarker}/>
             ))}
-
-            {filteredHosts.map((host) => (
-              <Marker
-                key={`host-${host.id}`}
-                position={[
-                  Number(host.latitude),
-                  Number(host.longitude),
-                ]}
-                icon={makeHostMarker(
-                  host,
-                  host.id === selectedHostId
-                )}
-                zIndexOffset={
-                  host.id === selectedHostId ? 1200 : 400
-                }
-                eventHandlers={{
-                  click: () => {
-                    setSelectedHostId(host.id);
-                    setSelectedPlaceId(null);
-                    setResultsOpen(false);
-                  },
-                }}
-              />
+            {filteredHosts.map(host=>(
+              <ExploreHostMarker key={`host-${host.id}`} host={host} selected={host.id===selectedHostId} onSelect={selectHostMarker}/>
             ))}
           </MapContainer>
 
