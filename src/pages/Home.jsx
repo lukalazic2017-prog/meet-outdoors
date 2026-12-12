@@ -970,35 +970,9 @@ function useHomeLiveData(profile) {
       }
 
       try {
-        const [eventsRes, staysRes] = await Promise.all([
-          supabase
-            .from("events")
-            .select("id", { count: "exact", head: true })
-            .eq("host_id", userId)
-            .eq("is_active", true),
-          supabase
-            .from("host_accommodations")
-            .select("id", { count: "exact", head: true })
-            .eq("host_id", userId)
-            .eq("is_active", true),
-        ]);
-
-        const firstError = eventsRes.error || staysRes.error;
-
-        if (firstError) {
-          console.error(
-            "Greška pri učitavanju host statistike:",
-            firstError
-          );
-          return;
-        }
-
-        if (!mounted) return;
-
-        setHostOwnStats({
-          events: eventsRes.count ?? 0,
-          stays: staysRes.count ?? 0,
-        });
+        const {data,error}=await supabase.rpc("get_my_home_host_counts");
+        if (error || !data) throw error || new Error("Host statistics unavailable");
+        if (mounted) setHostOwnStats({events:data.events,stays:data.stays});
       } catch (error) {
         console.error(
           "Greška pri učitavanju host statistike:",
