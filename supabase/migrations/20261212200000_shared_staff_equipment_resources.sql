@@ -384,3 +384,16 @@ revoke all on function private.free_resource_units(uuid,timestamptz,timestamptz)
 revoke all on function private.limit_by_shared_resources(uuid,timestamptz,timestamptz,integer) from public,anon,authenticated;
 revoke all on function private.sync_resource_allocations() from public,anon,authenticated;
 revoke all on function private.guard_team_resource_change() from public,anon,authenticated;
+
+-- Reveal only the assigned public-facing staff identity to the authenticated guest.
+create function public.get_my_booking_assigned_staff(p_booking_id uuid)
+returns jsonb language plpgsql stable security definer set search_path='' as $$
+declare u uuid:=auth.uid();
+begin
+ if u is null or not exists(select 1 from public.bookings b where b.id=p_booking_id and b.user_id=u and b.status in ('approved','confirmed')) then return '[]'::jsonb; end if;
+ return coalesce((select jsonb_agg(jsonb_build_object('id',m.id,'name',m.full_name,'role',m.role_name,'photo_path',case when m.public_visible then m.photo_path else null end) order by m.full_name)
+ from private.host_resource_allocations a join private.host_resource_units ru on ru.id=a.unit_id and ru.host_id=a.host_id join public.host_team_members m on m.id=ru.member_id and m.host_id=a.host_id
+ where a.booking_id=p_booking_id and a.booking_source='platform' and a.active),'[]'::jsonb);
+end; $$;
+revoke all on function public.get_my_booking_assigned_staff(uuid) from public,anon,authenticated;
+grant execute on function public.get_my_booking_assigned_staff(uuid) to authenticated;
