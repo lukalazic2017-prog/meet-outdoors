@@ -3,7 +3,8 @@ import { fetchCompleteHostIds, isCurrentAdventure } from "../utils/hostCompletio
 import "./HostDirectory.css";
 import OfferCatalog from "./OfferCatalog";
 import { Localized } from "../i18n";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot,PUBLIC_CACHE_FRESH_MS} from "../utils/publicSnapshotCache";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { hasPublicHostCard, hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
@@ -206,8 +207,10 @@ export default function Hosts() {
 function HostDirectory() {
   const location = useLocation();
   const destination = new URLSearchParams(location.search).get("destination");
-  const [hosts, setHosts] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [hosts, setHosts] = useState(()=>readPublicSnapshot("hosts")?.data || []);
+  const [loading, setLoading] = useState(()=>!readPublicSnapshot("hosts"));
+  const request=useRef(0);
+  const mounted=useRef(false);
   const [error, setError] = useState("");
 
   const [search, setSearch] = useState("");
@@ -220,9 +223,6 @@ function HostDirectory() {
   const [pageSize, setPageSize] = useState(9);
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  useEffect(() => {
-    loadHosts();
-  }, []);
 
   useEffect(() => {
     const queryOffer = new URLSearchParams(location.search).get("offer") || "";
@@ -253,8 +253,10 @@ function HostDirectory() {
     };
   }, []);
 
-  async function loadHosts() {
-    setLoading(true);
+  const loadHosts=useCallback(async function loadHosts() {
+    const seq=++request.current;
+    const active=()=>mounted.current&&seq===request.current;
+    if(!readPublicSnapshot("hosts"))setLoading(true);
     setError("");
 
     try {
@@ -329,22 +331,44 @@ function HostDirectory() {
         };
       });
 
+      if(!active())return;
       let completeHostIds = new Set();
+      let badgesOk=true;
       try { completeHostIds = await fetchCompleteHostIds(supabase,enrichedHosts.map(host=>host.id)); }
-      catch (badgeError) { console.warn("Host completion badges:",badgeError); }
-      setHosts(enrichedHosts.map(host=>({...host,profile_complete:completeHostIds.has(host.id)})));
+      catch (badgeError) { badgesOk=false; console.warn("Host completion badges:",badgeError); }
+      if(!active())return;
+      const rows=enrichedHosts.map(host=>({...host,profile_complete:completeHostIds.has(host.id)}));
+      if(badgesOk)writePublicSnapshot("hosts",rows);else invalidatePublicSnapshot("hosts");
+      setHosts(rows);
     } catch (err) {
+      if(!active())return;
+      invalidatePublicSnapshot("hosts");
       console.error("Greška pri učitavanju domaćina:", err);
-
       setHosts([]);
       setError(
         err.message ||
           "Domaćine trenutno nije moguće učitati."
       );
     } finally {
-      setLoading(false);
+      if(active())setLoading(false);
     }
-  }
+  }, []);
+
+  useEffect(()=>{
+    mounted.current=true;
+    let timer;
+    const snapshot=readPublicSnapshot("hosts");
+    if(snapshot?.fresh)timer=setTimeout(loadHosts,PUBLIC_CACHE_FRESH_MS);
+    else void loadHosts();
+    function onFocus(){
+      if(document.visibilityState==="visible"&&!readPublicSnapshot("hosts")?.fresh){
+        clearTimeout(timer);
+        void loadHosts();
+      }
+    }
+    window.addEventListener("focus",onFocus);
+    return()=>{mounted.current=false;++request.current;clearTimeout(timer);window.removeEventListener("focus",onFocus);};
+  },[loadHosts]);
 
   const locations = useMemo(() => {
     const uniqueLocations = new Set();
