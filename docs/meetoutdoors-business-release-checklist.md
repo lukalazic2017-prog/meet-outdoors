@@ -1,0 +1,35 @@
+# MeetOutdoors Business — release contract
+
+All four categories are first-class: adventures, accommodation, services and rentals. No category may be omitted in the release tests. This is a development checklist, not a claim that each item has shipped.
+
+## Onboarding
+- [x] Staged: common host business entity/specialty classification (ordinary and Google signup converge on EditProfile; invitation path must be tested).
+- [x] Staged: type and specialty displayed on public host profile; no type grants administrative rights.
+- [ ] Dedicated category-specific onboarding fields and per-category validation: guide/instructor disciplines and qualifications, ski school and association details, accommodation units, adventure requirements, rental stock and pickup/return rules. Separate public info from private billing/legal data.
+- [ ] Test role selection, consent, email verification, returning Google users, invitation activation, existing profiles and profile editing in SR/EN/DE.
+- [ ] Completion badge automatically reflects server checklist; actual identity/business/licence verification is a separate verified status, never automatically inferred. Review existing active-offer criterion.
+
+## Reservations and communication
+- [x] Staged: immutable unique confirmation code for all categories and both direct and Marketplace booking paths.
+- [ ] Test pending, instant, manual acceptance, rejection, cancellation, expiry, reschedule; one code throughout, non-authorizing.
+- [ ] Reliable transactional email outbox with idempotent delivery and retry; guest confirmation and host notification, clear pending vs confirmed, contact and meeting point, timezone, price/payment status, rules, manage-booking link; never leak unrelated data. Test with explicit test recipient.
+- [ ] Contact unlock on confirmed/approved (existing), improve immediate success screen. Manual check-in and optional QR. Completion and commission integrity independent of QR.
+- [ ] Guest UX: accurate search, available date/time/quantity, quote, one confirmation step with prefilled profile, accessible responsive layout.
+- [ ] Marketplace: short request, compare offers, accept/book without re-entering data; shared reservation engine.
+
+## Host Business
+- [x] Staged: team directory CRUD (add/edit/archive/reactivate), optimized portrait, opt-in public cards; no employee login or assignment yet.
+- [ ] Staff roles/invitations and access isolation; skills, languages, qualification, schedule, leave, individual calendars, services and team assignments.
+- [ ] Resource model: equipment/assets, serialised or pooled stock, room units, capacity, maintenance, pickup/return, deposits, buffers, multi-resource reservation and atomic cross-offer collision prevention. No double booking.
+- [ ] Manual external reservations, guest/contact records, edit/cancel, payment ledger (received/partial/refund/expense), no automatic platform commission on external bookings. Preserve financial history.
+- [ ] Tariff and calendar-block direct editing; category CRUD, archive/restore, no destructive loss of historical reservations.
+- [ ] Central dashboard and permissions; daily operations, calendar, offers, teams, resources, customers, invoices, exports for accountant.
+- [ ] Analytics: views and conversion (privacy-safe), search/interest aggregated, offer performance, revenue vs received payments, cancellations, expenses and profitability only from actual recorded transactions. CSV exports and monthly summaries; do not label booking value as profit.
+- [ ] Media: host experiences gallery, compressed thumbnails, short opt-in video, no autoplay, deferred fetch, CRUD, consent and moderation.
+
+## Release gate
+- [ ] Review and test migrations against isolated staging before applying production. Existing hosts re-onboard where needed; no invented classifications or booking durations.
+- [ ] Full matrix: four categories × individual/organization/association where applicable × email/Google × instant/request × create/edit/archive/restore.
+- [ ] Test concurrent reservations with shared capacity/team/equipment, timezone/DST, failure and retry, permission boundaries, guest privacy and storage cleanup.
+- [ ] Verify invoices/commission, cancellation, QR optional path, email idempotency, and accounting exports.
+- [ ] Test mobile and desktop, accessibility, localization, real measured performance, production smoke tests and rollback plan. No main merge until prerequisites pass.
