@@ -1,3 +1,4 @@
+import { responsivePhoto } from "../utils/responsivePhoto";
 import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -107,7 +108,7 @@ function StayCard({ item, onInquiry }) {
   return (
     <article className="stayDiscoveryCard">
       <Link className="stayDiscoveryMedia" to={`/accommodation/${item.id}`} aria-label={`Pogledaj ${item.title || "smeštaj"}`}>
-        <img loading="lazy" decoding="async" src={item.cover_url || FALLBACK} alt={item.title || "Smeštaj"} />
+        <img loading="lazy" decoding="async" {...responsivePhoto(item.cover_url || FALLBACK)} alt={item.title || "Smeštaj"} />
         <div className="stayDiscoveryShade" />
 
         <span className="stayDiscoveryType">
@@ -136,7 +137,7 @@ function StayCard({ item, onInquiry }) {
             <Link to={`/h/${host.username}`} className="stayDiscoveryHost">
               <span className="stayHostAvatar">
                 {host.avatar_url ? (
-                  <img loading="lazy" decoding="async" src={host.avatar_url} alt="" />
+                  <img loading="lazy" decoding="async" {...responsivePhoto(host.avatar_url,[64,96,160],"48px")} alt="" />
                 ) : (
                   (host.full_name || host.username || "H").slice(0, 1).toUpperCase()
                 )}
