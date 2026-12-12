@@ -85,7 +85,7 @@ AS $function$
             )
         )
     );
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION host_badges_private.checklist(p_host_id uuid)
  RETURNS jsonb
@@ -115,5 +115,4 @@ AS $function$
   LEFT JOIN auth.users u ON u.id=p.id
   LEFT JOIN public.profile_private_contacts c ON c.profile_id=p.id
   WHERE p.id=p_host_id AND p.role='host' AND p.account_status='active' AND p.onboarding_required IS NOT TRUE;
-$function$
-
+$function$;
