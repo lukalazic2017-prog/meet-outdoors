@@ -21,8 +21,10 @@ All four categories are first-class: adventures, accommodation, services and ren
 
 ## Host Business
 - [x] Staged: team directory CRUD (add/edit/archive/reactivate), optimized portrait, opt-in public cards; no employee login or assignment yet.
-- [ ] Staff roles/invitations and access isolation; skills, languages, qualification, schedule, leave, individual calendars, services and team assignments.
-- [ ] Resource model: equipment/assets, serialised or pooled stock, room units, capacity, maintenance, pickup/return, deposits, buffers, multi-resource reservation and atomic cross-offer collision prevention. No double booking.
+- [x] Staged: resource pools, individually linked team members, weekly single-shift hours (Europe/Belgrade), leave/maintenance blocks, per-unit schedule, automatic allocation and host reassignment within a pool; confirmed guest can see assigned staff identity.
+- [ ] Staff invitations/login, role-specific access, skills/languages/qualification validation, multi-shift and multi-timezone scheduling, guest selection of staff, meeting-point and assigned-staff contact/update notices.
+- [x] Staged: individually tracked equipment, vehicles and spaces in interchangeable pools; multiple required pools per package; fixed or per-unit needs; shared availability cap and atomic allocation for both booking sources, release on cancellation, owner reassign.
+- [ ] Verify cross-offer concurrency, rollback on missing resource, cancellation, manual edit, archive and schedule locks. Bulk stock entry, pickup/return, deposits, buffers, and integrated rental lifecycle still pending.
 - [x] Staged: owner-only manual client cards, archive/reactivate, search and booking history; manual reservations with permanent confirmation code, source, agreed price, quantities, future edit/cancel/completion, shared capacity checks and calendar. External rows stay outside platform commission and account-based bookings.
 - [ ] Verify manual reservation concurrency, all category rules, existing source/variant capacity changes, client data retention, payment linkage and unified reporting. Online guest CRM and automated external confirmations are not yet integrated.
 - [x] Staged: atomic replacement of tariff and calendar-block, with existing ownership/overlap checks.
@@ -40,4 +42,11 @@ All four categories are first-class: adventures, accommodation, services and ren
 - [ ] Test mobile and desktop, accessibility, localization, real measured performance, production smoke tests and rollback plan. No main merge until prerequisites pass.
 
 ## Current release blockers
-No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual booking/CRM core is staged, but requires database migration and concurrency tests. Shared staff/resource capacity, staff access, online guest CRM, external payment linkage, full analytics, media and Marketplace simplification remain incomplete. No claim of end-to-end readiness.
+No isolated Supabase branch exists; migrations and the email worker are not applied or deployed. Preview frontend cannot be used against the unmodified production database for new flows. Do not merge until migration and role tests pass. The worker must be scheduled securely and verified with a test recipient before automatic delivery. Manual booking/CRM core is staged, but requires database migration and concurrency tests. Shared staff/resource capacity is staged but untested; staff access, online guest CRM, external payment linkage, full analytics, media and Marketplace simplification remain incomplete. No claim of end-to-end readiness.
+
+## Resource acceptance scenarios
+- Ski school: 10 members in one pool; private and group lessons share that pool; eleventh overlapping request is rejected when all ten are allocated. Pending bookings hold capacity. Reassignment must reject an occupied member.
+- Quad tour: require one guide per booking and one quad per adventure participant; rental and tour offers reference same quad pool. Booking with missing guide or quad rolls back entirely. Adjacent half-open intervals may reuse an asset.
+- Rental: one unit per requested quantity; service/maintenance blocks suppress availability; cancellation releases the same unit. Cross-host reads and updates denied.
+- Accommodation: shared spaces may be assigned 24/7; room counts and whole-property overlap rules remain in the existing capacity system. Do not claim pickup/return or deposit tracking until implemented.
+- Weekly shifts are currently a single same-day window in Europe/Belgrade. Multi-day use requires unrestricted resource hours. Existing future bookings must be resolved before changing requirement rules. Test these limits explicitly.
