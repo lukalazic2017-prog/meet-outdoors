@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const readRpc=new Set(['get_public_marketplace_cards','search_available_bookings']);
 test.beforeEach(async({context})=>{
- await context.addInitScript(()=>localStorage.setItem('meetoutdoors-language','sr'));
+ await context.addInitScript(()=>{if(!localStorage.getItem('meetoutdoors-language'))localStorage.setItem('meetoutdoors-language','sr')});
  await context.route('**/*',async route=>{
   const req=route.request(), url=new URL(req.url());
   if(['GET','HEAD','OPTIONS'].includes(req.method()))return route.continue();
@@ -75,12 +75,17 @@ test('login language persists across reload',async({page})=>{
  await select.selectOption('de');
  await expect(page.locator('.moLogin h1')).toHaveText('Die Natur wartet auf dich.');
  await expect(page.locator('html')).toHaveAttribute('lang','de');
- // init script selects sr on reload; inspect persisted preference before reload.
  expect(await page.evaluate(()=>localStorage.getItem('meetoutdoors-language'))).toBe('de');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await expect(page.locator('.moLogin h1')).toHaveText('Die Natur wartet auf dich.');
 });
 test('cookie rejection persists and disables optional consent',async({page})=>{
- await open(page,'/','.premiumGuest h1');
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await expect(page.locator('.premiumGuest h1')).toBeVisible();
+ await page.getByRole('button',{name:'Odbij neobavezne',exact:true}).click();
+ await expect(page.locator('.cookiePanel')).toHaveCount(0);
  const consent=await page.evaluate(()=>JSON.parse(localStorage.getItem('meetoutdoors_cookie_consent')));
+ expect(consent).not.toBeNull();
  expect(consent.preferences).toEqual({necessary:true,analytics:false,marketing:false});
  await page.reload({waitUntil:'domcontentloaded'});
  await expect(page.locator('.premiumGuest h1')).toBeVisible();
