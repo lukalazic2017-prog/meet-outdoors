@@ -353,7 +353,7 @@ function LoadingState() {
     <>
       <HostProfileStyles />
 
-      <main className="hostProfilePage">
+      <main className="hostProfilePage hostEditorialProfile">
         <div className="stateCard">
           <span className="stateLoader" />
           <h1>Učitavanje profila</h1>
@@ -3099,25 +3099,10 @@ export default function HostProfile() {
       return;
     }
 
-    // Posetilac: kartica otvara prvu javnu stavku te kategorije.
-    if (tab.id === "adventures" && activeEvents[0]?.id) {
-      navigate(`/event/${activeEvents[0].id}`);
-      return;
-    }
-
-    if (tab.id === "accommodation" && accommodations[0]?.id) {
-      navigate(`/accommodation/${accommodations[0].id}`);
-      return;
-    }
-
-    if (tab.id === "services" && serviceOffers[0]?.id) {
-      navigate(`/service/${serviceOffers[0].id}`);
-      return;
-    }
-
-    if (tab.id === "rentals" && rentalOffers[0]?.id) {
-      navigate(`/rental/${rentalOffers[0].id}`);
-    }
+    // Public category navigation goes to the full category rather than just its first item.
+    const sectionIds={adventures:"events",accommodation:"accommodation",services:"services",rentals:"rentals"};
+    const target=document.getElementById(sectionIds[tab.id]);
+    if(target)target.scrollIntoView({behavior:"auto",block:"start"});
   };
 
   return (
@@ -3181,16 +3166,16 @@ export default function HostProfile() {
             />
 
             <div className="coverOverlay" />
-            <div className="premiumHostSignature">MEETOUTDOORS / LOKALNI DOMAĆINI</div>
+            <div className="premiumHostSignature">MEETOUTDOORS / LOCAL EXPERIENCES</div>
             <div className="heroGlow" />
 
             {isOwnProfile && (
               <Link
-                to="/edit-profile"
+                to="/dashboard?section=profile"
                 className="heroEditButton heroEditFloating"
               >
                 <Icon name="edit" size={15} />
-                <Localized text="Uredi profil" />
+                <Localized text="Moj profil i galerija" />
               </Link>
             )}
 
@@ -3300,13 +3285,197 @@ export default function HostProfile() {
         </section>
 
         <nav className="publicProfileNav" aria-label="Sadržaj profila">
-          <a href="#host-offers">Ponude</a><a href="#host-about">O domaćinu</a>
-          {hasGallery && <a href="#host-gallery">Galerija</a>}
-          <a href="#host-reviews">Recenzije</a>
+          <a href="#host-about"><Localized text="O domaćinu"/></a><a href="#host-gallery"><Localized text="Galerija"/></a><a href="#host-offers"><Localized text="Ponude"/></a><a href="#host-reviews"><Localized text="Recenzije"/></a>{hasMapContent&&<a href="#host-map"><Localized text="Lokacija"/></a>}
         </nav>
+        {isOwnProfile && <div className="hpOwnerTools"><span><Icon name="edit" size={17}/> <Localized text="Vlasničke opcije"/></span><Link to="/dashboard?section=profile"><Localized text="Uredi profil"/></Link><Link to="/dashboard?section=gallery"><Icon name="camera" size={17}/><Localized text="Dodaj fotografije i snimke"/></Link><Link to="/dashboard?section=listings"><Localized text="Moje ponude"/></Link></div>}
         {isOwnProfile && <HostListingArchive hostId={profile.id} onRestored={loadProfile} onRevision={events.length+offers.length+accommodations.length} />}
+        <div className="hpEditorialIntro">
+            <div className="mainGrid" id="host-about">
+              <div className="mainColumn">
+                <section className="contentCard aboutCard">
+                  <div className="sectionHeading">
+                    <div>
+                      <span className="sectionKicker">
+                        O domaćinu
+                      </span>
+
+                      <h2>
+                        Upoznajte domaćina.
+                      </h2>
+                    </div>
+
+                    <span className="sectionIcon">
+                      <Icon
+                        name="compass"
+                        size={21}
+                      />
+                    </span>
+                  </div>
+
+                  <p className="hostBio">
+                    {profile.bio ||
+                      "Ovaj domaćin još nije dodao opis. Uskoro će ovde biti više informacija o iskustvu, pristupu organizaciji i avanturama koje nudi."}
+                  </p>
+
+                  {(hasAdventures || hostCheckins.length > 0 || hasOffers) && (
+                    <div className="hostStoryStats">
+                      {hasAdventures && (
+                        <article>
+                          <span>{activeEvents.length}</span>
+                          <small>avantura</small>
+                        </article>
+                      )}
+
+                      {hostCheckins.length > 0 && (
+                        <article>
+                          <span>{hostCheckins.length}</span>
+                          <small>GPS check-inova</small>
+                        </article>
+                      )}
+
+                      {hasOffers && (
+                        <article>
+                          <span>{offers.length}</span>
+                          <small>aktivnih ponuda</small>
+                        </article>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="profilePresence">
+                    <span className="profilePresenceDot" />
+                    <span>
+                      {hasAdventures || hasAccommodation || hasOffers
+                        ? "Aktivan MeetOutdoors domaćin"
+                        : "MeetOutdoors profil domaćina"}
+                    </span>
+                  </div>
+
+                  <div className="trustMessage">
+                    <span>
+                      <Icon
+                        name="shield"
+                        size={18}
+                      />
+                    </span>
+
+                    <div>
+                      <strong>
+                        Profil domaćina
+                      </strong>
+
+                      <p>
+                        Upoznaj domaćina, njegove ponude, lokacije i utiske zajednice pre nego što ga kontaktiraš.
+                      </p>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="contentCard">
+                  <div className="sectionHeading">
+                    <div>
+                      <span className="sectionKicker">
+                        Outdoor aktivnosti
+                      </span>
+
+                      <h2>
+                        Aktivnosti i iskustva.
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="activityList">
+                    {activities.length > 0 ? (
+                      activities.map(
+                        (activity) => (
+                          <span
+                            key={activity}
+                            className="activityChip"
+                          >
+                            <Icon
+                              name="check"
+                              size={14}
+                            />
+                            {activity}
+                          </span>
+                        )
+                      )
+                    ) : (
+                      <div className="emptyInline">
+                        Aktivnosti još nisu dodate.
+                      </div>
+                    )}
+                  </div>
+                </section>
+              </div>
+
+              <aside className="sideColumn">
+                <section className="contentCard contactCard">
+                  <div className="sectionHeading compact">
+                    <div>
+                      <span className="sectionKicker">
+                        <Localized text="Kontakt" />
+                      </span>
+
+                      <h2>
+                        Kontakt i predstavljanje.
+                      </h2>
+                    </div>
+                  </div>
+
+                  <div className="contactList">
+                    <p>Kontakt podaci dostupni su nakon odobrenja zahteva.</p>
+
+                    <ContactItem
+                      icon="video"
+                      title="Promo video"
+                      value={
+                        profile.promo_video_url
+                          ? "Pogledaj promo video"
+                          : ""
+                      }
+                      href={
+                        profile.promo_video_url
+                      }
+                      mutedText="Promo video nije dodat"
+                    />
+                  </div>
+                </section>
+
+                <section className="verifiedCard">
+                  <span className="verifiedIcon">
+                    <Icon
+                      name="shield"
+                      size={23}
+                    />
+                  </span>
+
+                  <div>
+                    <span className="verifiedLabel">
+                      MeetOutdoors sigurnost
+                    </span>
+
+                    <h3>
+                      Upoznaj domaćina pre kontakta.
+                    </h3>
+
+                    <p>
+                      Na jednom mestu vidiš šta domaćin nudi,
+                      gde se nalazi i kako da ga
+                      kontaktiraš direktno.
+                    </p>
+                  </div>
+                </section>
+              </aside>
+            </div>
+
+
+
+
+          <div id="host-gallery"><HostPublicExperiences key={profile.id} hostId={profile.id} initiallyOpen/></div>
+        </div>
         {hasMultipleContentSections && (
-          <section className="hostCategoryShowcase" aria-label="Šta domaćin nudi">
+          <section className="hostCategoryShowcase" id="host-offers" aria-label="Šta domaćin nudi">
             <div className="hostCategoryShowcaseHead">
               <div>
                 <span>{isOwnProfile ? "UPRAVLJAJ PONUDOM" : "ŠTA OVAJ DOMAĆIN NUDI"}</span>
@@ -3315,7 +3484,7 @@ export default function HostProfile() {
               <p>
                 {isOwnProfile
                   ? "Izaberi kategoriju i odmah započni kreiranje."
-                  : "Izaberi kategoriju i pogledaj sve ponude."}
+                  : "Izaberi kategoriju i pogledaj sve objavljene ponude."}
               </p>
             </div>
 
@@ -3370,11 +3539,11 @@ export default function HostProfile() {
         )}
 
           <div className={`profileContent ${singleContentSection ? "singlePurposeProfile" : ""}`}>
-            <section className="hostOffersPriority" id="host-offers">
+            <section className="hostOffersPriority" id={hasMultipleContentSections?undefined:"host-offers"}>
               <div className="priorityHeading">
                 <span>GLAVNA PONUDA</span>
                 <h2>Šta domaćin nudi</h2>
-                <p>Avanture, smeštaj, usluge i iznajmljivanje — sve najvažnije odmah na početku profila.</p>
+                <p>Pronađi iskustvo koje ti odgovara i pogledaj detalje ponude.</p>
               </div>
             </section>
 
@@ -3693,191 +3862,10 @@ export default function HostProfile() {
               </section>
             )}
 
-            <div className="mainGrid" id="host-about">
-              <div className="mainColumn">
-                <section className="contentCard aboutCard">
-                  <div className="sectionHeading">
-                    <div>
-                      <span className="sectionKicker">
-                        O domaćinu
-                      </span>
-
-                      <h2>
-                        Iskustvo iza avanture.
-                      </h2>
-                    </div>
-
-                    <span className="sectionIcon">
-                      <Icon
-                        name="compass"
-                        size={21}
-                      />
-                    </span>
-                  </div>
-
-                  <p className="hostBio">
-                    {profile.bio ||
-                      "Ovaj domaćin još nije dodao opis. Uskoro će ovde biti više informacija o iskustvu, pristupu organizaciji i avanturama koje nudi."}
-                  </p>
-
-                  {(hasAdventures || hostCheckins.length > 0 || hasOffers) && (
-                    <div className="hostStoryStats">
-                      {hasAdventures && (
-                        <article>
-                          <span>{activeEvents.length}</span>
-                          <small>avantura</small>
-                        </article>
-                      )}
-
-                      {hostCheckins.length > 0 && (
-                        <article>
-                          <span>{hostCheckins.length}</span>
-                          <small>GPS check-inova</small>
-                        </article>
-                      )}
-
-                      {hasOffers && (
-                        <article>
-                          <span>{offers.length}</span>
-                          <small>aktivnih ponuda</small>
-                        </article>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="profilePresence">
-                    <span className="profilePresenceDot" />
-                    <span>
-                      {hasAdventures || hasAccommodation || hasOffers
-                        ? "Aktivan MeetOutdoors domaćin"
-                        : "MeetOutdoors profil domaćina"}
-                    </span>
-                  </div>
-
-                  <div className="trustMessage">
-                    <span>
-                      <Icon
-                        name="shield"
-                        size={18}
-                      />
-                    </span>
-
-                    <div>
-                      <strong>
-                        Profil domaćina
-                      </strong>
-
-                      <p>
-                        Upoznaj domaćina, njegove ponude, lokacije i utiske zajednice pre nego što ga kontaktiraš.
-                      </p>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="contentCard">
-                  <div className="sectionHeading">
-                    <div>
-                      <span className="sectionKicker">
-                        Outdoor aktivnosti
-                      </span>
-
-                      <h2>
-                        Avanture koje organizuje.
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="activityList">
-                    {activities.length > 0 ? (
-                      activities.map(
-                        (activity) => (
-                          <span
-                            key={activity}
-                            className="activityChip"
-                          >
-                            <Icon
-                              name="check"
-                              size={14}
-                            />
-                            {activity}
-                          </span>
-                        )
-                      )
-                    ) : (
-                      <div className="emptyInline">
-                        Aktivnosti još nisu dodate.
-                      </div>
-                    )}
-                  </div>
-                </section>
-              </div>
-
-              <aside className="sideColumn">
-                <section className="contentCard contactCard">
-                  <div className="sectionHeading compact">
-                    <div>
-                      <span className="sectionKicker">
-                        <Localized text="Kontakt" />
-                      </span>
-
-                      <h2>
-                        Poveži se sa domaćinom.
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="contactList">
-                    <p>Telefon, Instagram i veb-sajt dostupni su nakon odobrenja zahteva.</p>
-
-                    <ContactItem
-                      icon="video"
-                      title="Promo video"
-                      value={
-                        profile.promo_video_url
-                          ? "Pogledaj promo video"
-                          : ""
-                      }
-                      href={
-                        profile.promo_video_url
-                      }
-                      mutedText="Promo video nije dodat"
-                    />
-                  </div>
-                </section>
-
-                <section className="verifiedCard">
-                  <span className="verifiedIcon">
-                    <Icon
-                      name="shield"
-                      size={23}
-                    />
-                  </span>
-
-                  <div>
-                    <span className="verifiedLabel">
-                      MeetOutdoors sigurnost
-                    </span>
-
-                    <h3>
-                      Upoznaj domaćina pre kontakta.
-                    </h3>
-
-                    <p>
-                      Na jednom mestu vidiš šta domaćin nudi,
-                      gde se nalazi i kako da ga
-                      kontaktiraš direktno.
-                    </p>
-                  </div>
-                </section>
-              </aside>
-            </div>
-
-
-
             <HostPublicTeam hostId={profile.id} />
-            <HostPublicExperiences key={profile.id} hostId={profile.id} />
+
             {hasGallery && (
-            <section className="hostGallerySection" id="host-gallery">
+            <section className="hostGallerySection" id="host-community-gallery">
               <div className="listingHeader">
                 <div>
                   <span className="sectionKicker">
@@ -8973,6 +8961,47 @@ function HostProfileStyles() {
 
     
 body .hostProfilePage{background:#f8faf8!important;padding-top:100px!important}body .hostProfilePage .profileHero{height:460px!important;min-height:460px!important;border-radius:24px!important;overflow:hidden;position:relative}body .hostProfilePage .coverImage{width:100%;height:100%;object-fit:cover}body .hostProfilePage .premiumHostSignature{position:absolute;bottom:30px;left:30px;color:white;font-size:11px;font-weight:800;letter-spacing:.16em;text-shadow:0 1px 8px #000;pointer-events:none}body .hostProfilePage .profileIdentityCard{background:white!important;border:1px solid #dce5e1!important;border-radius:22px!important;padding:26px!important}body .hostProfilePage .identityAvatar{width:116px!important;height:116px!important;object-fit:cover;border-radius:50%!important;flex-shrink:0!important}body .hostProfilePage .identityCopy h1{font-family:Georgia,serif!important;font-size:clamp(32px,5vw,58px)!important;color:#153d3c!important;overflow-wrap:anywhere}body .hostProfilePage .identityVerified,body .hostProfilePage .identityType,body .hostProfilePage .identityActivities span{background:#eaf5f2!important;color:#087e82!important;border-color:#dce5e1!important}body .hostProfilePage .identityContactButton{background:#153d3c!important;color:white!important;min-height:48px!important;font-size:14px!important;border-radius:12px!important}body .hostProfilePage .hostCategoryShowcase,body .hostProfilePage .listingSection{border-radius:22px!important;border-color:#dce5e1!important}body .hostProfilePage .hostCategoryCard{border-radius:18px!important;min-height:180px!important}body .hostProfilePage .listingHeader h2,body .hostProfilePage .priorityHeading h2,body .hostProfilePage .hostCategoryShowcaseHead h2{font-family:Georgia,serif!important;font-size:clamp(26px,4vw,44px)!important;color:#153d3c!important}body .hostProfilePage .sectionKicker{color:#087e82!important}body .hostProfilePage .hostListingCard,body .hostProfilePage .stayCard,body .hostProfilePage .offerCard{border-radius:18px!important;border-color:#dce5e1!important} @media(max-width:760px){body .hostProfilePage{padding-top:76px!important}body .hostProfilePage .profileHero{height:290px!important;min-height:290px!important;border-radius:18px!important}body .hostProfilePage .premiumHostSignature{bottom:18px;left:16px;font-size:9px}body .hostProfilePage .profileIdentityCard{padding:18px!important}body .hostProfilePage .identityAvatar{width:80px!important;height:80px!important}body .hostProfilePage .identityCopy h1{font-size:28px!important}body .hostProfilePage .identityActions{flex-wrap:wrap!important}body .hostProfilePage .identityContactButton{flex:1 1 auto!important}body .hostProfilePage .hostCategoryCard{min-height:150px!important}}
+
+/* Editorial public profile, scoped to the profile page. */
+body .hostEditorialProfile .profileShell{max-width:1180px!important;margin-inline:auto!important;min-width:0}
+body .hostEditorialProfile .profileHero{height:clamp(260px,36vw,410px)!important;min-height:0!important;border-radius:22px 22px 0 0!important}
+body .hostEditorialProfile .coverOverlay{background:linear-gradient(0deg,#102c237a,transparent 50%)!important}
+body .hostEditorialProfile .premiumHostSignature{bottom:20px;left:22px;letter-spacing:.14em}
+body .hostEditorialProfile .heroGlow{display:none!important}
+body .hostEditorialProfile .profileIdentityCard{margin:0!important;position:relative!important;border-radius:0 0 22px 22px!important;padding:24px 28px!important;box-shadow:0 8px 28px #173d3609!important;transform:none!important}
+body .hostEditorialProfile .identityMain{align-items:center!important;min-width:0;gap:20px!important}
+body .hostEditorialProfile .identityAvatar{width:100px!important;height:100px!important;border:3px solid white;box-shadow:0 0 0 1px #dce5df}
+body .hostEditorialProfile .identityCopy h1{font-size:clamp(28px,4.5vw,48px)!important;line-height:1.1!important;margin:8px 0!important}
+body .hostEditorialProfile .identityMeta{font-size:13px!important}
+body .hostEditorialProfile .identityEyebrow{gap:5px!important}
+body .hostEditorialProfile .identityType,body .hostEditorialProfile .identityActivities span{font-size:11px!important;border-radius:6px!important;padding:4px 7px!important;background:#eef3ed!important;color:#345951!important}
+body .hostEditorialProfile .identityVerified{font-size:11px!important;color:#176367!important;padding:5px 8px!important;border-radius:6px!important}
+body .hostEditorialProfile .identityContactButton,body .hostEditorialProfile .identityShareButton{min-height:44px!important;border-radius:10px!important}
+body .hostEditorialProfile .publicProfileNav{display:flex!important;align-items:center;justify-content:flex-start!important;gap:0!important;overflow:auto;scrollbar-width:thin;background:white!important;border:1px solid #dce5df!important;border-radius:14px!important;padding:4px 10px!important;margin:16px 0!important;position:sticky;top:80px;z-index:8}
+body .hostEditorialProfile .publicProfileNav a{flex:0 0 auto;min-height:44px;display:flex;align-items:center;padding:10px 16px!important;white-space:nowrap;border:none!important;background:transparent!important;color:#173d36!important;font-size:13px!important;font-weight:750;border-radius:9px}
+body .hostEditorialProfile .publicProfileNav a:hover{background:#edf4ed!important}
+body .hostEditorialProfile :is(#host-about,#host-gallery,#host-offers,#host-reviews,#host-map,#events,#accommodation,#services,#rentals){scroll-margin-top:150px}
+.hpOwnerTools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 16px;background:#eef4ed;border:1px solid #dce5df;border-radius:14px;margin:0 0 16px}.hpOwnerTools>span{display:flex;align-items:center;gap:7px;color:#527768;font-size:12px;font-weight:750;margin-right:auto}.hpOwnerTools>a{display:flex;align-items:center;gap:7px;padding:9px 12px;min-height:40px;border:1px solid #dce5df;border-radius:9px;background:white;color:#173d36!important;font-size:13px;font-weight:750;text-decoration:none}
+body .hostEditorialProfile .hpEditorialIntro{display:grid;gap:18px;margin:18px 0 24px}
+body .hostEditorialProfile .hpEditorialIntro .mainGrid{margin:0!important;gap:16px!important;align-items:start}
+body .hostEditorialProfile .hpEditorialIntro .mainColumn,body .hostEditorialProfile .hpEditorialIntro .sideColumn{gap:12px!important}
+body .hostEditorialProfile .contentCard,body .hostEditorialProfile .verifiedCard{background:#fff!important;border:1px solid #dce5df!important;border-radius:16px!important;box-shadow:none!important;padding:22px!important}
+body .hostEditorialProfile .sectionHeading h2,body .hostEditorialProfile .mo-experiences h2,body .hostEditorialProfile .listingHeader h2{font-family:Georgia,serif!important;font-weight:700!important;font-size:clamp(24px,3.2vw,34px)!important;color:#173d36!important;letter-spacing:-.035em!important}
+body .hostEditorialProfile .hostBio{font-size:15px!important;line-height:1.75!important;white-space:pre-wrap;overflow-wrap:anywhere}
+body .hostEditorialProfile .hostStoryStats{display:flex!important;flex-wrap:wrap;gap:8px!important}
+body .hostEditorialProfile .hostStoryStats article{border:1px solid #dce5df!important;background:#f5f8f3!important;border-radius:10px!important;padding:12px!important}
+body .hostEditorialProfile .trustMessage{display:none!important}
+body .hostEditorialProfile .hpEditorialIntro .mo-experiences{margin:0!important;border-radius:18px!important;padding:22px!important;max-width:none!important}
+body .hostEditorialProfile .hpEditorialIntro .mo-experience-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+body .hostEditorialProfile .hpEditorialIntro .mo-experience-card{padding:0;background:#fff;border-radius:13px}
+body .hostEditorialProfile .hpEditorialIntro .mo-experience-card img,body .hostEditorialProfile .hpEditorialIntro .mo-experience-card video,body .hostEditorialProfile .hpEditorialIntro .mo-experience-play{border-radius:0!important;aspect-ratio:4/3}
+body .hostEditorialProfile .hpEditorialIntro .mo-experience-card p,body .hostEditorialProfile .hpEditorialIntro .mo-experience-card>a{padding:8px 12px;display:block;margin:0;font-size:13px}
+body .hostEditorialProfile .hostCategoryShowcase{background:transparent!important;box-shadow:none!important;padding:0!important;border:0!important;margin:20px 0!important}
+body .hostEditorialProfile .hostCategoryShowcaseHead h2{font-size:clamp(25px,3.2vw,34px)!important}
+body .hostEditorialProfile .hostCategoryCard{min-height:140px!important;border-radius:14px!important}
+body .hostEditorialProfile .listingSection{padding:22px!important;background:white!important;border-radius:18px!important;box-shadow:none!important;margin-top:14px!important}
+body .hostEditorialProfile .priorityHeading h2{font-size:clamp(26px,3.2vw,36px)!important}
+@media(max-width:760px){body .hostEditorialProfile .profileHero{height:240px!important;min-height:0!important;border-radius:16px 16px 0 0!important}body .hostEditorialProfile .premiumHostSignature{bottom:14px;left:14px;font-size:9px}body .hostEditorialProfile .profileIdentityCard{padding:16px!important;border-radius:0 0 16px 16px!important}body .hostEditorialProfile .identityMain{align-items:flex-start!important;gap:12px!important}body .hostEditorialProfile .identityAvatar{width:68px!important;height:68px!important}body .hostEditorialProfile .identityCopy h1{font-size:25px!important}body .hostEditorialProfile .identityEyebrow{flex-wrap:wrap!important}body .hostEditorialProfile .identityType{font-size:10px!important}body .hostEditorialProfile .publicProfileNav{top:68px;margin:12px 0!important;padding:3px 4px!important}body .hostEditorialProfile .publicProfileNav a{padding:9px 10px!important;font-size:12px!important}body .hostEditorialProfile .hpEditorialIntro{gap:12px;margin:12px 0 20px}body .hostEditorialProfile .hpEditorialIntro .mainGrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}body .hostEditorialProfile .contentCard,body .hostEditorialProfile .verifiedCard,body .hostEditorialProfile .listingSection,body .hostEditorialProfile .hpEditorialIntro .mo-experiences{padding:15px!important}body .hostEditorialProfile .hpEditorialIntro .mo-experience-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}body .hostEditorialProfile .hpEditorialIntro .mo-experience-card p,body .hostEditorialProfile .hpEditorialIntro .mo-experience-card>a{padding:7px;font-size:11px}.hpOwnerTools{padding:10px;gap:6px}.hpOwnerTools>span{width:100%}.hpOwnerTools>a{font-size:12px;padding:8px}.hpOwnerTools>a svg{width:15px}}
 `}
 
 
