@@ -18,6 +18,7 @@ import {
 } from "./context/AuthContext";
 
 import Navbar from "./components/Navbar";
+import CookieConsent from "./components/CookieConsent";
 import { supabase } from "./supabaseClient";
 import { useLanguage } from "./i18n";
 import { clearAdminLinkRequest, hasAdminLinkRequest } from "./utils/adminEmailLogin";
@@ -520,6 +521,7 @@ function App() {
     <AuthProvider>
       <BrowserRouter>
         <AppRoutes />
+        <CookieConsent />
       </BrowserRouter>
     </AuthProvider>
   );
