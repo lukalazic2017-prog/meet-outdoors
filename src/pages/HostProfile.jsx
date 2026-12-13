@@ -2773,7 +2773,7 @@ export default function HostProfile() {
 
       <HostProfileStyles />
 
-      <main className="hostProfilePage">
+      <main className="hostProfilePage hostEditorialProfile hostCompactProfile">
 
         <section className="profileShell">
           <div className="hpCompactHero">
@@ -2827,7 +2827,7 @@ export default function HostProfile() {
                 {canShow("rentals")&&rentalOffers.map(item=><OfferCard key={"rental-"+item.id} item={item} isOwner={isOwnProfile} onEdit={openEditOffer} onDelete={deleteOffer} onContact={()=>setContactModalOpen(true)}/>)}
               </div>
               {(currentFilter==="all"?totalOffers===0:!availableTabs.find(t=>t.id===currentFilter)?.count)&&<div className="hpCompactEmpty"><Icon name="compass" size={30}/><h3><Localized text="Trenutno nema aktivnih ponuda."/></h3><p><Localized text="Nove ponude će se pojaviti ovde."/></p></div>}
-              {isOwnProfile&&<HostListingArchive hostId={profile.id} onRestored={loadProfile} onRevision={events.length+offers.length+accommodations.length}/>}
+              {isOwnProfile&&<details className="hpArchive"><summary><Localized text="Arhiva ponuda"/></summary><HostListingArchive hostId={profile.id} onRestored={loadProfile} onRevision={events.length+offers.length+accommodations.length}/></details>}
             </section>}
             {currentTab==="gallery"&&<section id="host-gallery" className="hpCompactGallery">
               {isOwnProfile&&<Link className="hpSmallLink" to="/dashboard?section=gallery"><Icon name="plus" size={16}/><Localized text="Dodaj fotografije i snimke"/></Link>}
@@ -7990,6 +7990,7 @@ body .hostCompactProfile .profileShell{max-width:1120px!important;display:block!
 @media(max-width:900px){.hpCompactGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hpCompactIdentity{grid-template-columns:88px minmax(0,1fr);gap:12px}.hpCompactAvatar{width:88px;height:88px}.hpCompactActions{grid-column:1/-1;justify-content:flex-end}}
 @media(max-width:760px){body .hostCompactProfile{padding:72px 10px 30px!important}.hpCompactHero{height:174px;border-radius:15px 15px 0 0}.hpCompactBrand{left:12px;top:12px;font-size:9px}.hpCompactEdit{right:9px;top:9px;padding:7px 9px;font-size:11px}.hpCompactIdentity{padding:12px;grid-template-columns:62px minmax(0,1fr);gap:9px}.hpCompactAvatar{width:62px;height:62px;border-width:2px}.hpCompactName h1{font-size:25px}.hpCompactBadge{font-size:10px}.hpCompactMeta{font-size:11px;gap:5px}.hpCompactBio{font-size:12px;margin-top:5px}.hpCompactActions{justify-content:flex-start;gap:6px}.hpCompactActions .identityContactButton{flex:1 1 auto}.hpCompactFacts{padding:4px 5px}.hpCompactFacts button{flex-direction:column;gap:2px;min-height:51px;padding:3px}.hpCompactFacts button svg{display:none}.hpCompactFacts strong{font-size:17px}.hpCompactFacts span{font-size:10px}.hpCompactTabs{top:65px;margin:10px 0 8px;gap:3px;padding:4px;border-radius:11px}.hpCompactTabs button{padding:8px 10px;min-height:40px;font-size:12px;gap:5px}.hpCompactTabs button svg{width:15px;height:15px}.hpCompactPanel{padding:12px;border-radius:13px}.hpCompactPanelHead{margin-bottom:9px}.hpCompactPanelHead h2{font-size:24px}.hpCompactGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hpCompactGrid :is(.hostListingImage,.offerCardMedia,.stayCardMedia){height:125px!important}.hpCompactGrid :is(.adventureCardImageCopy,.offerCardHeroCopy,.stayHeroCopy) h3{font-size:14px!important}.hpCompactGrid :is(.hostListingBody,.offerCardBody,.stayCardBody){padding:8px!important}.hpCompactGrid :is(.hostListingDescription,.offerCardBody>p,.stayCardBody>p){-webkit-line-clamp:1;font-size:11px!important}.hpCompactGrid :is(.offerCardBottom,.stayMeta,.adventureCardMeta){flex-wrap:wrap!important;font-size:11px!important}.hpCompactGrid :is(.offerCategoryBadge,.stayTypeBadge,.hostListingType,.listingDateBadge,.stayPhotoCountBadge){font-size:9px!important;padding:4px 5px!important}.hpCompactGrid .adventureCardState{display:none!important}.hpCompactGrid .adventureOwnerActions{display:flex!important;flex-wrap:wrap!important}.hpCompactGrid .adventureOwnerActions button{font-size:10px!important;padding:6px!important;min-width:0!important}.hpCompactPanel .hostLeaflet{height:260px!important}}
 @media(max-width:350px){.hpCompactGrid{grid-template-columns:1fr}.hpCompactHero{height:145px}}
+.hpArchive{margin-top:14px;border-top:1px solid #e0e7de;padding-top:10px}.hpArchive>summary{font-size:13px;font-weight:750;color:#345951;cursor:pointer;padding:8px}.hpCompactTabs button:focus-visible,.hpCompactFilters button:focus-visible,.hpCompactFacts button:focus-visible,.hpSmallLink:focus-visible{outline:2px solid #5b8264;outline-offset:2px}.hpCompactGrid .offerContactButton,.hpCompactGrid .stayContactButton{width:100%!important;min-width:0!important;white-space:normal!important}.hpCompactGrid .offerCardBottom{display:flex!important;flex-wrap:wrap!important}.hpCompactGrid .offerDetailsLink{max-width:100%;white-space:normal!important}.hpCompactGrid .offerOwnerActions button{max-width:100%;min-width:0!important}.hpCompactGrid .offerOwnerActions .danger span{display:none!important}.hpCompactPanel [id]{scroll-margin-top:145px}
 `}
 
 
