@@ -1,7 +1,7 @@
 import { responsivePhoto } from "../utils/responsivePhoto";
 import {PromotionMessage} from "../components/MonetizationControl";
 import { Localized, useLanguage } from "../i18n";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
@@ -40,6 +40,7 @@ function Icon({
         <circle cx="12" cy="10" r="2.5" />
       </>
     ),
+    home: (<><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></>),
     compass: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -1307,7 +1308,7 @@ function HomeDiscoveryStatus({ unavailable }) {
   return <div className="liveHomeEmpty" role="status"><p>{message}</p></div>;
 }
 
-function HomeDiscoveryShowcase({ discovery }) {
+function HomeDiscoveryShowcase({ discovery, directStays = false }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
   const hosts = discovery?.hosts || [];
@@ -1431,7 +1432,7 @@ function HomeDiscoveryShowcase({ discovery }) {
               return (
                 <Link
                   key={item.id}
-                  to="/stays"
+                  to={directStays ? "/accommodation/"+item.id : "/stays"}
                   className="homePackageCard"
                 >
                   <div className="homePackageImage">
@@ -1706,7 +1707,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
  ];
  return <main className="home userHome roleHome rhUser">
   <div className="rhWrap">
-   <header className="rhWelcome"><div><span className="rhEyebrow">MEETOUTDOORS / EXPLORE</span><p>{t("Dobrodošao nazad","Welcome back","Willkommen zurück")}{firstName?", "+firstName:""}.</p></div><div className="rhAccountLinks"><Link to="/my-bookings"><Icon name="booking" size={19}/><span>{t("Rezervacije","Bookings","Buchungen")}</span></Link><Link to="/my-events"><Icon name="heart" size={19}/><span>{t("Sačuvano","Saved","Gespeichert")}</span></Link><Link to="/notifications" aria-label={t("Obaveštenja","Notifications","Mitteilungen")}><Icon name="bell" size={19}/>{unread>0&&<b>{unread}</b>}</Link></div></header>
+   <header className="rhWelcome"><div><span className="rhEyebrow">MEETOUTDOORS / EXPLORE</span><p>{t("Dobrodošao nazad","Welcome back","Willkommen zurück")}{firstName?", "+firstName:""}.</p></div><div className="rhAccountLinks"><Link to="/my-bookings" aria-label={t("Rezervacije","Bookings","Buchungen")}><Icon name="booking" size={19}/><span>{t("Rezervacije","Bookings","Buchungen")}</span></Link><Link to="/my-events" aria-label={t("Sačuvano","Saved","Gespeichert")}><Icon name="heart" size={19}/><span>{t("Sačuvano","Saved","Gespeichert")}</span></Link><Link to="/notifications" aria-label={t("Obaveštenja","Notifications","Mitteilungen")}><Icon name="bell" size={19}/>{unread>0&&<b>{unread}</b>}</Link></div></header>
    <section className="rhUserHero">
     <div className="rhHeroText"><span className="rhHeroTag"><Icon name="compass" size={15}/> {t("Vreme je za prirodu","Time for the outdoors","Zeit für die Natur")}</span><h1>{t("Svet te čeka.","The world is waiting.","Die Welt wartet.")}<em>{t("Samo kreni.","Just go.","Geh einfach los.")}</em></h1><p>{t("Pronađi avanture, autentične domaćine i mesta na kojima ćeš stvoriti uspomene.","Find adventures, authentic hosts and places to make memories.","Finde Abenteuer, authentische Gastgeber und Orte für bleibende Erinnerungen.")}</p><Link to="/explore" className="rhHeroLink">{t("Istraži destinacije","Explore destinations","Entdecke Reiseziele")} <Icon name="arrowRight" size={17}/></Link></div>
     <div className="rhSearch"><AdventureSearch compact firstName={firstName}/></div>
@@ -1714,7 +1715,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
    <section className="rhSection"><div className="rhSectionTitle"><div><span className="rhEyebrow">01 / EXPLORE</span><h2>{t("Šta želiš da doživiš?","What will you experience?","Was möchtest du erleben?")}</h2></div></div><div className="rhExploreGrid">{explore.map(item=><Link key={item.to} to={item.to} className="rhExploreCard"><img loading="lazy" decoding="async" src={"https://images.unsplash.com/"+item.image+"?auto=format&fit=crop&w=600&q=78"} alt=""/><div className="rhExploreShade"/><div className="rhExploreText"><span><Icon name={item.icon} size={20}/></span><h3>{item.title}</h3><p>{item.sub}</p><Icon name="arrowRight" size={18}/></div></Link>)}</div></section>
    <section className="rhSection rhTripStrip"><div><span className="rhEyebrow">{t("Tvoje putovanje","Your journey","Deine Reise")}</span><h2>{t("Planiraj bez komplikacija.","Plan without the hassle.","Plane ganz unkompliziert.")}</h2></div><RoleHomeLink to="/booking-search" icon="calendar" title={t("Slobodni termini","Available dates","Freie Termine")} description={t("Pronađi i rezerviši","Find and book","Finden und buchen")}/><RoleHomeLink to="/my-requests" icon="sparkles" title={t("Moje potražnje","My requests","Meine Anfragen")} description={t("Prati ponude domaćina","Track host offers","Verfolge Gastgeberangebote")}/><RoleHomeLink to="/agent" icon="compass" title={t("Objavi potražnju","Post a request","Anfrage erstellen")} description={t("Neka domaćini pronađu tebe","Let hosts find you","Lass Gastgeber dich finden")}/></section>
    <section className="featuredSection pageContainer rhFeatured"><SectionHeader kicker={tr("Najnoviji događaji")} title={t("Tvoja sledeća avantura.","Your next adventure.","Dein nächstes Abenteuer.")} description={tr("Najnoviji aktivni događaji koje su domaćini upravo objavili.")} linkTo="/events" linkLabel={tr("Sve avanture")}/><EventCards events={discovery.events} pending={discovery.pending?.events} unavailable={discovery.errors?.events}/></section>
-   <HomeDiscoveryShowcase discovery={discovery}/>
+   <HomeDiscoveryShowcase discovery={discovery} directStays/>
    <HomeNotifications notifications={notifications} onRead={onRead}/>
   </div>
  </main>;
@@ -1734,7 +1735,7 @@ function HostHome({profile,notifications,onRead,hostOwnStats}){
   {to:"/notifications",icon:"bell",label:t("Obaveštenja","Notifications","Mitteilungen"),value:unread,sub:t("Nepročitano u poslednjih 20","Unread in latest 20","Ungelesen unter den letzten 20")}
  ];
  return <main className="home hostHome roleHome rhHost"><div className="rhWrap">
-  <header className="rhWelcome"><div><span className="rhEyebrow">MEETOUTDOORS / BUSINESS</span><p>{t("Dobrodošao nazad","Welcome back","Willkommen zurück")}{firstName?", "+firstName:""}.</p></div><div className="rhAccountLinks"><Link to={publicProfile}><Icon name="eye" size={19}/><span>{t("Javni profil","Public profile","Öffentliches Profil")}</span></Link><Link to="/notifications" aria-label={t("Obaveštenja","Notifications","Mitteilungen")}><Icon name="bell" size={19}/>{unread>0&&<b>{unread}</b>}</Link></div></header>
+  <header className="rhWelcome"><div><span className="rhEyebrow">MEETOUTDOORS / BUSINESS</span><p>{t("Dobrodošao nazad","Welcome back","Willkommen zurück")}{firstName?", "+firstName:""}.</p></div><div className="rhAccountLinks"><Link to={publicProfile} aria-label={t("Javni profil","Public profile","Öffentliches Profil")}><Icon name="eye" size={19}/><span>{t("Javni profil","Public profile","Öffentliches Profil")}</span></Link><Link to="/notifications" aria-label={t("Obaveštenja","Notifications","Mitteilungen")}><Icon name="bell" size={19}/>{unread>0&&<b>{unread}</b>}</Link></div></header>
   <section className="rhHostHero"><div className="rhHeroText"><span className="rhHeroTag"><Icon name="dashboard" size={15}/> HOST BUSINESS</span><h1>{t("Tvoja strast.","Your passion.","Deine Leidenschaft.")}<em>{t("Tvoj posao.","Your business.","Dein Business.")}</em></h1><p>{t("Upravljaj ponudama, rezervacijama i poslovanjem. Sve što ti treba, na jednom mestu.","Manage listings, bookings and your business. Everything you need, in one place.","Verwalte Angebote, Buchungen und dein Geschäft. Alles an einem Ort.")}</p><div className="rhHeroButtons"><Link className="rhHeroLink" to="/dashboard"><Icon name="dashboard" size={18}/>{t("Poslovni centar","Business workspace","Geschäftsbereich")}<Icon name="arrowRight" size={17}/></Link><Link className="rhHeroSecondary" to="/dashboard?section=listings"><Icon name="plus" size={18}/>{t("Nova ponuda","New listing","Neues Angebot")}</Link></div></div><div className="rhHostFocus"><span className="rhEyebrow">{t("Tvoj sledeći korak","Your next step","Dein nächster Schritt")}</span><h2>{bookingAlerts>0?t("Proveri rezervacije","Review bookings","Prüfe Buchungen"):unread>0?t("Pogledaj novosti","Review updates","Neuigkeiten ansehen"):t("Spreman za nove prilike?","Ready for new opportunities?","Bereit für neue Chancen?")}</h2><p>{bookingAlerts>0?t("Imaš nepročitana obaveštenja o rezervacijama.","You have unread booking notifications.","Du hast ungelesene Buchungsmitteilungen."):unread>0?t("Proveri poslednje aktivnosti na nalogu.","Review recent account activity.","Prüfe die letzten Kontoaktivitäten."):t("Pronađi potražnje korisnika ili unapredi svoju ponudu.","Find customer requests or improve your listings.","Finde Kundenanfragen oder verbessere deine Angebote.")}</p><Link to={bookingAlerts>0?"/host-bookings":unread>0?"/notifications":"/marketplace"}>{t("Otvori","Open","Öffnen")} <Icon name="arrowRight" size={18}/></Link></div></section>
   <div className="rhHostStats">{stats.map(stat=><Link key={stat.label} to={stat.to} className="rhStat"><div className="rhStatTop"><span className="rhActionIcon"><Icon name={stat.icon} size={20}/></span><Icon name="arrowRight" size={16}/></div><strong>{stat.value??"—"}</strong><span>{stat.label}</span><small>{stat.sub}</small></Link>)}</div>
   <section className="rhSection"><div className="rhSectionTitle"><div><span className="rhEyebrow">01 / BUSINESS</span><h2>{t("Upravljaj poslovanjem.","Manage your business.","Verwalte dein Geschäft.")}</h2></div><Link to="/dashboard">{t("Sve funkcije","All tools","Alle Funktionen")} <Icon name="arrowRight" size={16}/></Link></div><div className="rhBusinessGrid">
