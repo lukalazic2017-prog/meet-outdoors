@@ -1,4 +1,5 @@
 import {readMarketplaceDraft} from "../utils/marketplaceDraft";
+import {consumeBookingReturn} from "../utils/bookingReturn";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -833,10 +834,11 @@ export default function EditProfile() {
 
       await reloadAuth();
 
+      const bookingReturn=consumeBookingReturn();
       navigate(
-        readMarketplaceDraft()?"/create-request":isHost
+        bookingReturn||(readMarketplaceDraft()?"/create-request":isHost
           ? `/h/${cleanUsername}`
-          : `/u/${cleanUsername}`,
+          : `/u/${cleanUsername}`),
         {
           replace: true,
         }
