@@ -111,3 +111,34 @@ test('home cold-navigation measurement',async({page},testInfo)=>{
  await testInfo.attach('navigation-metrics',{body:JSON.stringify(metrics,null,2),contentType:'application/json'});
  expect(metrics.dom_content_loaded_ms).toBeGreaterThan(0);
 });
+
+test('signup requires consent and translates both account types',async({page})=>{
+ await open(page,'/signup','.moSignup form');
+ const select=page.locator('.moSignup select[aria-label=Language]');
+ await select.selectOption('en');
+ await expect(page.locator('.moSignup h2')).toHaveText('Create your account.');
+ await page.locator('.roleSwitch button').nth(1).click();
+ await expect(page.locator('.moSignup h1')).toHaveText('Share your passion.');
+ await page.locator('.moSignup input[type=email]').fill('qa@example.invalid');
+ await page.locator('.moSignup input[type=password]').fill('QA-only-password');
+ let writes=0;await page.route('**/auth/v1/signup',async r=>{writes++;await r.abort('blockedbyclient')});
+ await page.locator('.moSignup button[type=submit]').click();
+ await expect(page.locator('.moSignup [role=alert]')).toContainText('Accept the Terms of Use');
+ expect(writes).toBe(0);
+ await select.selectOption('de');
+ await expect(page.locator('.moSignup h1')).toHaveText('Teile deine Leidenschaft.');
+});
+test('cookie choices can be changed after initial rejection',async({page})=>{
+ await page.goto('/',{waitUntil:'domcontentloaded'});
+ await page.getByRole('button',{name:'Odbij neobavezne',exact:true}).click();
+ await expect(page.locator('.cookiePanel')).toHaveCount(0);
+ await page.locator('.homeCookieSettings').click();
+ await expect(page.locator('.cookiePanel')).toBeVisible();
+ const analytics=page.getByRole('switch',{name:'Analitički kolačići'});
+ await expect(analytics).toHaveAttribute('aria-checked','false');
+ await analytics.click();
+ await page.getByRole('button',{name:'Sačuvaj izbor',exact:true}).click();
+ await expect(page.locator('.cookiePanel')).toHaveCount(0);
+ const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('meetoutdoors_cookie_consent')).preferences);
+ expect(prefs).toEqual({necessary:true,analytics:true,marketing:false});
+});
