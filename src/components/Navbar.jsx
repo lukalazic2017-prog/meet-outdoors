@@ -466,7 +466,7 @@ export default function Navbar() {
 
   const links = [
 
-    { to: "/", label: labels[0], icon: "compass" },
+    { to: profile?.role==="host"?"/dashboard":"/", label: profile?.role==="host"?(language==="de"?"Geschäftsbereich":language==="en"?"Business":"Poslovni centar"):labels[0], icon: profile?.role==="host"?"dashboard":"compass" },
 
     { to: "/agent", label: "Agent", icon: "sparkle" },
     { to: "/marketplace", label: t("marketplace"), icon: "calendar" },
@@ -574,7 +574,7 @@ export default function Navbar() {
 
 
 
-        <Link to="/" className="moBrand" aria-label="MeetOutdoors početna">
+        <Link to={profile?.role==="host"?"/dashboard":"/"} className="moBrand" aria-label="MeetOutdoors početna">
 
           <span className="moBrandMark" aria-hidden="true">
 
@@ -809,17 +809,7 @@ export default function Navbar() {
                   </Link>
                 )}
 
-                {profile.role === "host" && (
-
-                  <Link to="/dashboard">
-
-                    <Icon name="dashboard" size={17} />
-
-                    Host studio
-
-                  </Link>
-
-                )}
+                
 
 
 

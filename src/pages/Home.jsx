@@ -1,7 +1,7 @@
 import { responsivePhoto } from "../utils/responsivePhoto";
 import {PromotionMessage} from "../components/MonetizationControl";
 import { Localized, useLanguage } from "../i18n";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { supabase } from "../supabaseClient";
@@ -40,6 +40,7 @@ function Icon({
         <circle cx="12" cy="10" r="2.5" />
       </>
     ),
+    home: (<><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></>),
     compass: (
       <>
         <circle cx="12" cy="12" r="9" />
@@ -857,7 +858,6 @@ function useHomeLiveData(profile) {
     users: null, hosts: null, events: null, stays: null,
   });
   const [notifications, setNotifications] = useState([]);
-  const [hostOwnStats, setHostOwnStats] = useState({events: 0, stays: 0});
   const [homeDiscovery, setHomeDiscovery] = useState(() => {
     const cached=readPublicSnapshot("home")?.data.discovery;
     return cached ? {...cached,pending:{hosts:false,events:false,stays:false},errors:{}} : {
@@ -955,7 +955,6 @@ function useHomeLiveData(profile) {
 
     if (!userId) {
       setNotifications([]);
-      setHostOwnStats({ events: 0, stays: 0 });
 
       return () => {
         mounted = false;
@@ -987,28 +986,8 @@ function useHomeLiveData(profile) {
       }
     }
 
-    async function loadHostOwnStats() {
-      if (role !== "host") {
-        if (mounted) {
-          setHostOwnStats({ events: 0, stays: 0 });
-        }
-        return;
-      }
-
-      try {
-        const {data,error}=await supabase.rpc("get_my_home_host_counts");
-        if (error || !data) throw error || new Error("Host statistics unavailable");
-        if (mounted) setHostOwnStats({events:data.events,stays:data.stays});
-      } catch (error) {
-        console.error(
-          "Greška pri učitavanju host statistike:",
-          error
-        );
-      }
-    }
-
+    setNotifications([]);
     void loadNotifications();
-    void loadHostOwnStats();
 
     const notificationChannel = supabase
       .channel(`home-notifications-${userId}`)
@@ -1024,40 +1003,9 @@ function useHomeLiveData(profile) {
       )
       .subscribe();
 
-    const hostChannel =
-      role === "host"
-        ? supabase
-            .channel(`home-host-content-${userId}`)
-            .on(
-              "postgres_changes",
-              {
-                event: "*",
-                schema: "public",
-                table: "events",
-                filter: `host_id=eq.${userId}`,
-              },
-              () => void loadHostOwnStats()
-            )
-            .on(
-              "postgres_changes",
-              {
-                event: "*",
-                schema: "public",
-                table: "host_accommodations",
-                filter: `host_id=eq.${userId}`,
-              },
-              () => void loadHostOwnStats()
-            )
-            .subscribe()
-        : null;
-
     return () => {
       mounted = false;
       void supabase.removeChannel(notificationChannel);
-
-      if (hostChannel) {
-        void supabase.removeChannel(hostChannel);
-      }
     };
   }, [role, userId]);
 
@@ -1108,7 +1056,6 @@ function useHomeLiveData(profile) {
   return {
     platformStats,
     notifications,
-    hostOwnStats,
     homeDiscovery,
     markRead,
   };
@@ -1305,7 +1252,7 @@ function HomeDiscoveryStatus({ unavailable }) {
   return <div className="liveHomeEmpty" role="status"><p>{message}</p></div>;
 }
 
-function HomeDiscoveryShowcase({ discovery }) {
+function HomeDiscoveryShowcase({ discovery, directStays = false }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
   const hosts = discovery?.hosts || [];
@@ -1429,7 +1376,7 @@ function HomeDiscoveryShowcase({ discovery }) {
               return (
                 <Link
                   key={item.id}
-                  to="/stays"
+                  to={directStays ? "/accommodation/"+item.id : "/stays"}
                   className="homePackageCard"
                 >
                   <div className="homePackageImage">
@@ -1685,477 +1632,38 @@ function GuestHome({ platformStats, discovery }) {
    USER HOME
 ========================================================= */
 
+
+function RoleHomeLink({to,icon,title,description,primary=false}){
+ return <Link to={to} className={"rhAction"+(primary?" rhActionPrimary":"")}><span className="rhActionIcon"><Icon name={icon} size={22}/></span><div><strong>{title}</strong>{description&&<small>{description}</small>}</div><Icon name="arrowRight" size={18}/></Link>;
+}
+
 function UserHome({ profile, notifications, onRead, discovery }) {
-  const { language } = useLanguage();
-  const tr = (key) => homeText(language, key);
-  const firstName = useMemo(() => {
-    if (!profile?.full_name) return "";
-    return profile.full_name.trim().split(" ")[0];
-  }, [profile]);
-
-  return (
-    <main className="home userHome">
-      <section className="userTop pageContainer">
-        <div className="userGreeting">
-          <span className="dashboardKicker">
-            <span />
-            {tr("Dobrodošao nazad")}
-          </span>
-
-          <h1>
-            {firstName ? `${firstName}, ` : ""}
-            šta ti treba od vikenda?
-          </h1>
-
-          <p>
-            {tr("Izaberi pravac, pronađi događaj i rezerviši mesto bez nepotrebnog skrolovanja.")}
-          </p>
-        </div>
-
-        <div className="userTopActions">
-          <Link to="/my-bookings">
-            <Icon name="booking" size={18} />
-            <Localized text="Moje rezervacije" />
-          </Link>
-
-          <Link to="/my-events">
-            <Icon name="heart" size={18} />
-            {tr("Sačuvano")}
-          </Link>
-        </div>
-      </section>
-
-      <HomeNotifications notifications={notifications} onRead={onRead} />
-
-      <section className="userSearchStage pageContainer">
-        <div className="userSearchImage" />
-        <div className="userSearchOverlay" />
-
-        <div className="userSearchCopy">
-          <span>{tr("Brza pretraga")}</span>
-          <h2>{tr("Nađi avanturu za manje od jednog minuta.")}</h2>
-          <p>
-            {tr("Lokacija, aktivnost i jedan klik. Ostalo ćemo skratiti koliko možemo.")}
-          </p>
-        </div>
-
-        <AdventureSearch compact firstName={firstName} />
-      </section>
-
-      <section className="quickLinks pageContainer">
-        <Link to="/events">
-          <span>
-            <Icon name="compass" />
-          </span>
-          <div>
-            <strong>{tr("Istraži avanture")}</strong>
-            <small>{tr("Termin ili dogovor, jednodnevno ili višednevno")}</small>
-          </div>
-          <Icon name="arrowRight" />
-        </Link>
-
-        <Link to="/stays">
-          <span>
-            <Icon name="home" />
-          </span>
-          <div>
-            <strong>{tr("Smeštaj u prirodi")}</strong>
-            <small>{tr("Vikendice, kampovi i outdoor boravak")}</small>
-          </div>
-          <Icon name="arrowRight" />
-        </Link>
-
-        <Link to="/hosts">
-          <span>
-            <Icon name="users" />
-          </span>
-          <div>
-            <strong>{tr("Pronađi domaćina")}</strong>
-            <small>{tr("Upoznaj lokalne eksperte")}</small>
-          </div>
-          <Icon name="arrowRight" />
-        </Link>
-      </section>
-
-      <section className="featuredSection pageContainer">
-        <SectionHeader
-          kicker={tr("Najnoviji događaji")}
-          title={tr("Tvoj sledeći vikend može početi ovde.")}
-          description={tr("Najnoviji aktivni događaji koje su domaćini upravo objavili.")}
-          linkTo="/events"
-          linkLabel={tr("Sve avanture")}
-        />
-
-        <EventCards events={discovery.events} pending={discovery.pending?.events} unavailable={discovery.errors?.events} />
-      </section>
-
-      <HomeDiscoveryShowcase discovery={discovery} />
-
-      <section className="userDashboardGrid pageContainer">
-        <div className="upcomingCard">
-          <div className="miniHeader">
-            <div>
-              <span>{tr("Novo na platformi")}</span>
-              <h3>{tr("Sveže objavljeno.")}</h3>
-            </div>
-
-            <Link to="/events">
-              <Localized text="Sve" />
-              <Icon name="arrowRight" size={16} />
-            </Link>
-          </div>
-
-          <div className="upcomingList">
-            {[
-              ...discovery.events.slice(0, 2).map((event) => ({
-                id: `event-${event.id}`,
-                title: event.title,
-                date: formatHomeDate(event.start_date, language),
-                status: tr("Događaj"),
-                icon: "calendar",
-                to: `/event/${event.id}`,
-              })),
-              ...discovery.stays.slice(0, 2).map((item) => ({
-                id: `stay-${item.id}`,
-                title: item.title,
-                date: item.location || tr("Smeštaj u prirodi"),
-                status: tr("Smeštaj"),
-                icon: "home",
-                to: "/stays",
-              })),
-            ]
-              .slice(0, 4)
-              .map((entry) => (
-                <Link to={entry.to} key={entry.id}>
-                  <span className="upcomingIcon">
-                    <Icon name={entry.icon} size={19} />
-                  </span>
-
-                  <div>
-                    <strong>{entry.title}</strong>
-                    <small>{entry.date}</small>
-                  </div>
-
-                  <span className="tripStatus confirmed">
-                    {entry.status}
-                  </span>
-                </Link>
-              ))}
-
-            {discovery.events.length === 0 &&
-              discovery.stays.length === 0 && (
-                <div className="homeMiniEmpty">
-                  {tr("Nove avanture i smeštaji će se pojaviti ovde.")}
-                </div>
-              )}
-          </div>
-        </div>
-
-        <div className="userSidePromo">
-          <div className="userSidePromoImage" />
-          <div className="userSidePromoOverlay" />
-
-          <div>
-            <span>
-              <Icon name="sparkles" size={16} />
-              {tr("Izađi iz rutine")}
-            </span>
-
-            <h3>{tr("Ne čekaj savršen trenutak. Napravi ga.")}</h3>
-
-            <Link to="/events">
-              {tr("Pronađi avanturu")}
-              <Icon name="arrowRight" size={16} />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </main>
-  );
+ const {language}=useLanguage();
+ const tr=key=>homeText(language,key);
+ const t=(sr,en,de)=>language==="de"?de:language==="en"?en:sr;
+ const firstName=(profile?.full_name||"").trim().split(" ")[0];
+ const unread=notifications.filter(isUnread).length;
+ const explore=[
+  {to:"/events",icon:"compass",title:t("Avanture","Adventures","Abenteuer"),sub:t("Doživi nešto novo","Experience something new","Erlebe etwas Neues"),image:"photo-1551632811-561732d1e306"},
+  {to:"/stays",icon:"home",title:t("Smeštaj","Stays","Unterkünfte"),sub:t("Probudi se u prirodi","Wake up in nature","Wache in der Natur auf"),image:"photo-1449158743715-0a90ebb6d2d8"},
+  {to:"/hosts",icon:"users",title:t("Domaćini","Hosts","Gastgeber"),sub:t("Pronađi lokalne eksperte","Find local experts","Finde lokale Experten"),image:"photo-1522163182402-834f871fd851"},
+  {to:"/explore",icon:"mapPin",title:t("Istraži mapu","Explore the map","Karte entdecken"),sub:t("Otkrij sledeću destinaciju","Discover your next destination","Entdecke dein nächstes Ziel"),image:"photo-1472396961693-142e6e269027"}
+ ];
+ return <main className="home userHome roleHome rhUser">
+  <div className="rhWrap">
+   <header className="rhWelcome"><div><span className="rhEyebrow">MEETOUTDOORS / EXPLORE</span><p>{t("Dobrodošao nazad","Welcome back","Willkommen zurück")}{firstName?", "+firstName:""}.</p></div><div className="rhAccountLinks"><Link to="/my-bookings" aria-label={t("Rezervacije","Bookings","Buchungen")}><Icon name="booking" size={19}/><span>{t("Rezervacije","Bookings","Buchungen")}</span></Link><Link to="/my-events" aria-label={t("Sačuvano","Saved","Gespeichert")}><Icon name="heart" size={19}/><span>{t("Sačuvano","Saved","Gespeichert")}</span></Link><Link to="/notifications" aria-label={t("Obaveštenja","Notifications","Mitteilungen")}><Icon name="bell" size={19}/>{unread>0&&<b>{unread}</b>}</Link></div></header>
+   <section className="rhUserHero">
+    <div className="rhHeroText"><span className="rhHeroTag"><Icon name="compass" size={15}/> {t("Vreme je za prirodu","Time for the outdoors","Zeit für die Natur")}</span><h1>{t("Svet te čeka.","The world is waiting.","Die Welt wartet.")}<em>{t("Samo kreni.","Just go.","Geh einfach los.")}</em></h1><p>{t("Pronađi avanture, autentične domaćine i mesta na kojima ćeš stvoriti uspomene.","Find adventures, authentic hosts and places to make memories.","Finde Abenteuer, authentische Gastgeber und Orte für bleibende Erinnerungen.")}</p><Link to="/explore" className="rhHeroLink">{t("Istraži destinacije","Explore destinations","Entdecke Reiseziele")} <Icon name="arrowRight" size={17}/></Link></div>
+    <div className="rhSearch"><AdventureSearch compact firstName={firstName}/></div>
+   </section>
+   <section className="rhSection"><div className="rhSectionTitle"><div><span className="rhEyebrow">01 / EXPLORE</span><h2>{t("Šta želiš da doživiš?","What will you experience?","Was möchtest du erleben?")}</h2></div></div><div className="rhExploreGrid">{explore.map(item=><Link key={item.to} to={item.to} className="rhExploreCard"><img loading="lazy" decoding="async" src={"https://images.unsplash.com/"+item.image+"?auto=format&fit=crop&w=600&q=78"} alt=""/><div className="rhExploreShade"/><div className="rhExploreText"><span><Icon name={item.icon} size={20}/></span><h3>{item.title}</h3><p>{item.sub}</p><Icon name="arrowRight" size={18}/></div></Link>)}</div></section>
+   <section className="rhSection rhTripStrip"><div><span className="rhEyebrow">{t("Tvoje putovanje","Your journey","Deine Reise")}</span><h2>{t("Planiraj bez komplikacija.","Plan without the hassle.","Plane ganz unkompliziert.")}</h2></div><RoleHomeLink to="/booking-search" icon="calendar" title={t("Slobodni termini","Available dates","Freie Termine")} description={t("Pronađi i rezerviši","Find and book","Finden und buchen")}/><RoleHomeLink to="/my-requests" icon="sparkles" title={t("Moje potražnje","My requests","Meine Anfragen")} description={t("Prati ponude domaćina","Track host offers","Verfolge Gastgeberangebote")}/><RoleHomeLink to="/agent" icon="compass" title={t("Objavi potražnju","Post a request","Anfrage erstellen")} description={t("Neka domaćini pronađu tebe","Let hosts find you","Lass Gastgeber dich finden")}/></section>
+   <section className="featuredSection pageContainer rhFeatured"><SectionHeader kicker={tr("Najnoviji događaji")} title={t("Tvoja sledeća avantura.","Your next adventure.","Dein nächstes Abenteuer.")} description={tr("Najnoviji aktivni događaji koje su domaćini upravo objavili.")} linkTo="/events" linkLabel={tr("Sve avanture")}/><EventCards events={discovery.events} pending={discovery.pending?.events} unavailable={discovery.errors?.events}/></section>
+   <HomeDiscoveryShowcase discovery={discovery} directStays/>
+   <HomeNotifications notifications={notifications} onRead={onRead}/>
+  </div>
+ </main>;
 }
-
-/* =========================================================
-   HOST HOME
-========================================================= */
-
-function HostHome({ profile, notifications, onRead, hostOwnStats }) {
-  const { language } = useLanguage();
-  const tr = (key) => homeText(language, key);
-  const firstName = useMemo(() => {
-    if (!profile?.full_name) return "Domaćine";
-    return profile.full_name.trim().split(" ")[0];
-  }, [profile]);
-
-  const unreadCount = notifications.filter(isUnread).length;
-  const bookingAlerts = notifications.filter(
-    (notification) => isUnread(notification) && isBookingNotification(notification)
-  ).length;
-
-  const liveStats = [
-    {
-      label: tr("Aktivne avanture"),
-      value: hostOwnStats.events,
-      description: tr("Objavljeno i aktivno"),
-      icon: "calendar",
-    },
-    {
-      label: tr("Aktivni smeštaji"),
-      value: hostOwnStats.stays,
-      description: tr("Smeštaji na tvom profilu"),
-      icon: "home",
-    },
-    {
-      label: tr("Nove rezervacije"),
-      value: bookingAlerts,
-      description: tr("Traže tvoju pažnju"),
-      icon: "booking",
-    },
-    {
-      label: tr("Nepročitano"),
-      value: unreadCount,
-      description: tr("Nova obaveštenja"),
-      icon: "bell",
-    },
-  ];
-
-  return (
-    <main className="home hostHome">
-      <section className="hostTop pageContainer">
-        <div>
-          <span className="dashboardKicker">
-            <span />
-            {tr("Host studio uživo")}
-          </span>
-
-          <h1>Dobrodošao nazad, {firstName}.</h1>
-
-          <p>
-            {tr("Rezervacije, obaveštenja i tvoje objave su na jednom mestu. Ono što traži odgovor ide prvo.")}
-          </p>
-        </div>
-
-        <div className="hostTopActions hostTopActionsTriple">
-          <Link to="/create-event" className="hostPrimaryAction">
-            <Icon name="plus" size={18} />
-            {tr("Nova avantura")}
-          </Link>
-
-          <Link to="/stays" className="hostSecondaryAction">
-            <Icon name="home" size={18} />
-            <Localized text="Smeštaj" />
-          </Link>
-
-          <Link to="/dashboard" className="hostSecondaryAction">
-            <Icon name="dashboard" size={18} />
-            {tr("Dashboard")}
-          </Link>
-        </div>
-      </section>
-
-      <section className="hostOverview pageContainer">
-        <div className="hostOverviewHero">
-          <div className="hostOverviewImage" />
-          <div className="hostOverviewOverlay" />
-
-          <div className="hostOverviewCopy">
-            <span>{tr("Današnji fokus")}</span>
-            <h2>
-              {bookingAlerts > 0
-                ? `${bookingAlerts} ${bookingAlerts === 1 ? "nova rezervacija čeka" : "nove rezervacije čekaju"} odgovor.`
-                : unreadCount > 0
-                  ? `${unreadCount} ${unreadCount === 1 ? "novo obaveštenje čeka" : "nova obaveštenja čekaju"}.`
-                  : tr("Sve je pod kontrolom.")}
-            </h2>
-            <p>
-              {bookingAlerts > 0
-                ? tr("Odgovori gostima dok je interesovanje sveže. Nove aktivnosti stižu ovde u realnom vremenu.")
-                : tr("Nema hitnih zahteva. Možeš da se fokusiraš na nove avanture i smeštaj.")}
-            </p>
-
-            <Link to={bookingAlerts > 0 ? "/host-bookings" : "/notifications"} className="lightButton">
-              {bookingAlerts > 0 ? tr("Otvori rezervacije") : tr("Otvori obaveštenja")}
-              <Icon name="arrowRight" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="hostTodayCard">
-          <div className="hostTodayTop">
-            <div>
-              <span>{tr("Pregled uživo")}</span>
-              <strong>{tr("Tvoj host studio")}</strong>
-            </div>
-
-            <div className="onlineBadge">
-              <span />
-              {tr("Realtime")}
-            </div>
-          </div>
-
-          <div className="hostTodayStats">
-            <article>
-              <Icon name="booking" />
-              <div>
-                <strong>{bookingAlerts}</strong>
-                <span>{tr("Nove rezervacije")}</span>
-              </div>
-            </article>
-
-            <article>
-              <Icon name="calendar" />
-              <div>
-                <strong>{hostOwnStats.events}</strong>
-                <span>{tr("Aktivne avanture")}</span>
-              </div>
-            </article>
-
-            <article>
-              <Icon name="home" />
-              <div>
-                <strong>{hostOwnStats.stays}</strong>
-                <span>{tr("Aktivni smeštaji")}</span>
-              </div>
-            </article>
-          </div>
-
-          <Link to="/dashboard">
-            {tr("Pogledaj kompletan pregled")}
-            <Icon name="arrowRight" />
-          </Link>
-        </div>
-      </section>
-
-      <section className="hostStats pageContainer">
-        {liveStats.map((stat) => (
-          <article key={stat.label}>
-            <div className="hostStatIcon">
-              <Icon name={stat.icon} />
-            </div>
-
-            <div className="hostStatTop">
-              <span>{stat.label}</span>
-              <Icon name="trend" size={17} />
-            </div>
-
-            <strong>{stat.value}</strong>
-            <small>{stat.description}</small>
-          </article>
-        ))}
-      </section>
-
-      <HomeNotifications
-        notifications={notifications}
-        onRead={onRead}
-        hostMode
-      />
-
-      <section className="hostWorkspace pageContainer hostWorkspaceLive">
-        <div className="hostMainColumn">
-          <div className="hostSectionHeader">
-            <div>
-              <span>{tr("Tvoj sadržaj")}</span>
-              <h2>{tr("Objavljuj bez gubljenja vremena.")}</h2>
-            </div>
-
-            <Link to="/dashboard">
-              {tr("Host studio")}
-              <Icon name="arrowRight" size={17} />
-            </Link>
-          </div>
-
-          <div className="hostCreationGrid">
-            <Link to="/create-event" className="hostCreationCard eventCreation">
-              <span><Icon name="calendar" size={24} /></span>
-              <small>{tr("Jednodnevno ili višednevno")}</small>
-              <h3>{tr("Kreiraj novu avanturu.")}</h3>
-              <p>{tr("Dodaj termin ili ostavi „po dogovoru“, lokaciju, kapacitet, cenu i fotografije.")}</p>
-              <strong>{tr("Pokreni kreiranje")} <Icon name="arrowRight" size={18} /></strong>
-            </Link>
-
-            <Link to="/stays" className="hostCreationCard packageCreation">
-              <span><Icon name="home" size={24} /></span>
-              <small>{tr("Smeštaj u prirodi")}</small>
-              <h3>{tr("Upravljaj smeštajem.")}</h3>
-              <p>{tr("Predstavi vikendicu, kamp ili drugi outdoor smeštaj i primaj upite.")}</p>
-              <strong>{tr("Otvori smeštaj")} <Icon name="arrowRight" size={18} /></strong>
-            </Link>
-          </div>
-        </div>
-
-        <aside className="hostSideColumn">
-          <div className="quickCreateCard liveSummaryCard">
-            <span className="hostCardKicker">{tr("Tvoj profil uživo")}</span>
-            <h3>{tr("Šta je trenutno aktivno?")}</h3>
-
-            <Link to={`/h/${profile.username}`}>
-              <span><Icon name="eye" /></span>
-              <div>
-                <strong>{tr("Pogledaj javni profil")}</strong>
-                <small>{tr("Proveri kako gost vidi tvoju ponudu")}</small>
-              </div>
-              <Icon name="arrowRight" />
-            </Link>
-
-            <Link to="/notifications">
-              <span><Icon name="bell" /></span>
-              <div>
-                <strong>{unreadCount} nepročitanih</strong>
-                <small>{tr("Rezervacije i promene naloga")}</small>
-              </div>
-              <Icon name="arrowRight" />
-            </Link>
-          </div>
-
-          <div className="profileProgressCard">
-            <div className="progressTop">
-              <span>{tr("Host profil")}</span>
-              <strong>{tr("Aktivan")}</strong>
-            </div>
-
-            <div className="progressBar"><span /></div>
-            <h3>{tr("Neka profil prodaje iskustvo umesto tebe.")}</h3>
-            <p>
-              {tr("Fotografije, opis i jasna ponuda povećavaju poverenje pre nego što gost pošalje rezervaciju.")}
-            </p>
-
-            <Link to="/edit-profile">
-              <Localized text="Uredi profil" />
-              <Icon name="arrowRight" size={17} />
-            </Link>
-          </div>
-        </aside>
-      </section>
-
-      <section className="hostMotivation pageContainer">
-        <div className="hostMotivationImage" />
-        <div className="hostMotivationOverlay" />
-
-        <div className="hostMotivationContent">
-          <span>{tr("Tvoja zajednica raste")}</span>
-          <h2>
-            {tr("Ne organizuješ samo događaje.")}
-            <em>{tr("Stvaraš uspomene.")}</em>
-          </h2>
-          <p>
-            {tr("Svaka nova avantura ili smeštaj je prilika da neko otkrije novo mesto, upozna nove ljude i ponese priču koju će dugo pamtiti.")}
-          </p>
-
-          <div className="hostMotivationActions">
-            <Link to="/create-event" className="lightButton">
-              {tr("Kreiraj avanturu")}
-              <Icon name="arrowRight" />
-            </Link>
-            <Link to="/stays" className="glassButton">
-              {tr("Upravljaj smeštajem")}
-              <Icon name="arrowRight" />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </main>
-  );
-}
-
 
 function HomeContactForm() {
   const { language } = useLanguage();
@@ -2302,7 +1810,6 @@ export default function Home() {
   const {
     platformStats,
     notifications,
-    hostOwnStats,
     homeDiscovery,
     markRead,
   } = useHomeLiveData(profile);
@@ -2334,14 +1841,6 @@ export default function Home() {
           notifications={notifications}
           onRead={markRead}
           discovery={homeDiscovery}
-        />
-      )}
-      {isHost && (
-        <HostHome
-          profile={profile}
-          notifications={notifications}
-          onRead={markRead}
-          hostOwnStats={hostOwnStats}
         />
       )}
       <HomeContactForm />
@@ -6403,6 +5902,28 @@ function HomeStyles() {
         .premiumGuest .guestFinal{min-height:400px}
       }
       @media(prefers-reduced-motion:reduce){.premiumGuest .eventCardCleanMedia img,.premiumGuest .homeHostCover>img,.premiumGuest .homePackageImage>img,.premiumGuest .roleImage{transition:none}}
+
+/* Role home redesign: editorial discovery and focused business entry. */
+body .home.roleHome{background:#f5f7f3!important;color:#173d36;font-family:Manrope,Arial,sans-serif;min-height:75vh;padding-bottom:48px}
+.roleHome .rhWrap{width:min(1240px,calc(100% - 48px));margin:0 auto;display:grid;gap:28px;min-width:0}
+.roleHome a{text-decoration:none}.roleHome .rhWelcome{display:flex;justify-content:space-between;align-items:center;gap:12px}.rhWelcome p{font-size:18px;font-weight:750;margin:5px 0 0;overflow-wrap:anywhere}.rhEyebrow{font-size:11px;letter-spacing:.13em;font-weight:850;color:#46776b;display:block}
+.rhAccountLinks{display:flex;gap:8px;flex-shrink:0}.rhAccountLinks a{display:flex;gap:7px;align-items:center;justify-content:center;min-height:44px;padding:9px 13px;border-radius:12px;background:#fff;border:1px solid #dce5df;color:#173d36;font-size:13px;font-weight:750}.rhAccountLinks b{font-size:11px;color:#087e82}
+.rhUserHero,.rhHostHero{position:relative;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:end;gap:30px;padding:48px;border-radius:26px;overflow:hidden;isolation:isolate;color:#fff;min-height:430px;background:#173d36}
+.rhUserHero{background:linear-gradient(90deg,#102c23e8 0%,#102c2385 60%,#102c2340),url("https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1600&q=80") center 53%/cover}
+.rhHostHero{background:linear-gradient(90deg,#102c23ed 0%,#102c23c4 57%,#102c2366),url("https://images.unsplash.com/photo-1551632811-561732d1e306?auto=format&fit=crop&w=1600&q=80") center 45%/cover;min-height:345px}
+.rhHeroText{min-width:0;align-self:center}.rhHeroTag{display:inline-flex;align-items:center;gap:8px;color:#f2f8e9;background:#ffffff19;border:1px solid #ffffff38;border-radius:999px;padding:8px 13px;font-size:12px;font-weight:750}.rhHeroText h1{font:700 clamp(42px,5.7vw,76px)/.99 Georgia,serif;letter-spacing:-.045em;margin:24px 0 18px;color:white!important;overflow-wrap:anywhere}.rhHeroText h1 em{font-style:normal;color:#cfe5ae;display:block}.rhHeroText p{max-width:490px;font-size:16px;line-height:1.7;color:#f4f7f0;margin:0 0 24px}.rhHeroLink,.rhHeroSecondary{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 17px;min-height:46px;border-radius:11px;font-size:14px;font-weight:800;color:#173d36!important;background:#e5efce}.rhHeroSecondary{background:#ffffff17;border:1px solid #ffffff55;color:white!important}.rhHeroButtons{display:flex;gap:9px;flex-wrap:wrap}
+.roleHome .rhSearch{min-width:0;width:100%;align-self:end}.roleHome .rhSearch .searchCard.compact{width:100%!important;max-width:none!important;min-width:0!important;margin:0!important;position:relative!important;transform:none!important;border-radius:18px;padding:20px;background:white!important;color:#173d36!important;box-shadow:0 15px 44px #09251b3b}.roleHome .rhSearch .searchMainRow{min-width:0;gap:8px}.roleHome .rhSearch .searchInput{min-width:0}.roleHome .rhSearch .searchInput input{min-width:0;width:100%}.roleHome .rhSearch .categoryRow{gap:6px;flex-wrap:wrap}.roleHome .rhSearch .primarySearchButton,.roleHome .rhSearch .categoryRow button.active{background:#173d36!important;color:white!important}
+.rhSection{min-width:0}.rhSectionTitle{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-bottom:16px}.rhSectionTitle h2,.rhTripStrip h2,.rhHostGrowth h2{font:700 clamp(26px,3.3vw,40px)/1.12 Georgia,serif;color:#173d36;margin:7px 0 0;letter-spacing:-.035em}.rhSectionTitle>a{display:flex;gap:7px;align-items:center;font-size:13px;color:#176367;font-weight:800}
+.rhExploreGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.rhExploreCard{position:relative;display:block;min-height:238px;aspect-ratio:1.1;overflow:hidden;border-radius:16px;background:#173d36;color:white!important;isolation:isolate}.rhExploreCard img,.rhExploreShade{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}.rhExploreShade{background:linear-gradient(0deg,#10271de8,transparent 94%);z-index:-1}.rhExploreText{position:absolute;bottom:0;left:0;right:0;padding:18px;min-width:0}.rhExploreText>span{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#ffffff26}.rhExploreText h3{font-size:20px;line-height:1.1;margin:10px 0 4px;color:white}.rhExploreText p{font-size:12px;line-height:1.4;color:#f2f6ee;margin:0 23px 0 0}.rhExploreText>svg{position:absolute;right:16px;bottom:20px}
+.rhTripStrip,.rhHostGrowth{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,.85fr));align-items:center;gap:10px;background:#e6eee3;padding:22px;border-radius:18px}.rhTripStrip h2{font-size:25px}.rhAction{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;gap:12px;align-items:center;padding:17px;min-height:88px;background:#fff;border:1px solid #dce5df;border-radius:14px;color:#173d36!important;min-width:0}.rhAction strong,.rhAction small{display:block;overflow-wrap:anywhere}.rhAction strong{font-size:15px;line-height:1.3}.rhAction small{font-size:12px;line-height:1.5;color:#58736a;margin-top:5px}.rhActionIcon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#e6f0e8;color:#176367}.rhActionPrimary{background:#173d36;color:white!important}.rhAction:hover,.rhStat:hover{border-color:#84a99a}
+.roleHome .rhWrap>.pageContainer{width:100%!important;max-width:100%!important;margin:0!important;padding:0!important}.roleHome .rhWrap>.homeNotifications{padding:22px!important;background:white;border:1px solid #dce5df;border-radius:18px}.roleHome .sectionHeading{border:0!important;padding-top:0!important;margin:0 0 18px!important}.roleHome .sectionHeading h2,.roleHome .homeDiscoveryIntro h2{font-family:Georgia,serif!important;letter-spacing:-.035em;color:#173d36!important;font-size:clamp(26px,3.3vw,40px)!important}.roleHome .sectionHeading p,.roleHome .homeDiscoveryIntro p{font-size:14px!important;line-height:1.6}.roleHome .homeDiscoveryIntro{display:none}.roleHome .homeDiscoveryBlock+.homeDiscoveryBlock{margin-top:34px}.roleHome .eventCardClean,.roleHome .homeHostCard,.roleHome .homePackageCard{border-radius:16px!important;border:1px solid #dce5df!important;box-shadow:0 6px 24px #173d3609!important;background:white!important}.roleHome .eventCardCleanBody h3,.roleHome .homePackageBody h3{font-size:18px!important;line-height:1.3}
+.rhHostFocus{align-self:end;background:#f8faf5;border:1px solid #e2e9dc;color:#173d36;padding:24px;border-radius:17px}.rhHostFocus h2{font:700 clamp(24px,3vw,35px)/1.15 Georgia,serif;margin:12px 0;color:#173d36}.rhHostFocus p{color:#526e61;font-size:14px;line-height:1.6;margin:0 0 16px}.rhHostFocus a{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #dce5df;padding-top:13px;color:#176367;font-size:14px;font-weight:800}
+.rhHostStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.rhStat{display:grid;align-content:start;gap:7px;background:white;border:1px solid #dce5df;border-radius:16px;padding:17px;color:#173d36!important;min-width:0}.rhStatTop{display:flex;align-items:center;justify-content:space-between;color:#46776b}.rhStat>strong{font-size:32px;line-height:1.15;font-variant-numeric:tabular-nums}.rhStat>span{font-size:14px;font-weight:750;overflow-wrap:anywhere}.rhStat>small{font-size:12px;color:#58736a;line-height:1.4}
+.rhBusinessGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rhHostGrowth{grid-template-columns:1fr 1fr;background:#e6eee3;padding:26px}.rhHostGrowth p{font-size:14px;color:#48685b;line-height:1.6;max-width:440px}.rhGrowthActions{display:grid;gap:8px}.rhGrowthActions .rhAction{min-height:64px;padding:10px 14px}
+.roleHome :is(a,button,input):focus-visible{outline:2px solid #087e82;outline-offset:3px}
+@media(max-width:1050px){.rhUserHero,.rhHostHero{padding:32px;gap:20px}.rhExploreGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.rhExploreCard{min-height:200px;aspect-ratio:1.75}.rhTripStrip{grid-template-columns:repeat(3,minmax(0,1fr))}.rhTripStrip>div:first-child{grid-column:1/-1}.rhBusinessGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.roleHome .rhWrap{width:calc(100% - 24px);gap:23px}.rhWelcome p{font-size:15px}.rhWelcome .rhEyebrow{font-size:9px}.rhAccountLinks{gap:5px}.rhAccountLinks a{padding:8px;min-width:40px;min-height:42px}.rhAccountLinks a>span{display:none}.rhUserHero,.rhHostHero{grid-template-columns:minmax(0,1fr);padding:22px 16px 16px;border-radius:19px;gap:20px;min-height:0}.rhHeroText h1{font-size:clamp(37px,10vw,54px);margin:18px 0 12px}.rhHeroText p{font-size:14px;line-height:1.55;margin-bottom:17px}.rhHeroLink,.rhHeroSecondary{font-size:13px;padding:11px 12px;min-height:44px}.roleHome .rhSearch .searchCard.compact{padding:14px;border-radius:13px}.roleHome .rhSearch .searchMainRow{display:grid;grid-template-columns:minmax(0,1fr)}.roleHome .rhSearch .primarySearchButton{min-height:44px}.rhExploreGrid{gap:8px}.rhExploreCard{aspect-ratio:1.03;min-height:157px;border-radius:13px}.rhExploreText{padding:11px}.rhExploreText>span{width:32px;height:32px}.rhExploreText h3{font-size:17px;margin:7px 0 3px}.rhExploreText p{font-size:11px;margin-right:16px}.rhExploreText>svg{width:15px;right:10px;bottom:12px}.rhTripStrip,.rhHostGrowth{grid-template-columns:1fr;padding:14px;gap:9px;border-radius:15px}.rhTripStrip>div:first-child{grid-column:auto;padding:4px 0}.rhAction{padding:12px;min-height:68px;grid-template-columns:38px minmax(0,1fr) 16px;gap:8px}.rhActionIcon{width:38px;height:38px}.rhAction strong{font-size:14px}.rhAction small{font-size:11px}.rhHostFocus{padding:16px}.rhHostStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rhStat{padding:12px;border-radius:13px}.rhStat>strong{font-size:27px}.rhStat>span{font-size:13px}.rhStat>small{font-size:11px}.rhBusinessGrid{grid-template-columns:minmax(0,1fr);gap:8px}.roleHome .rhWrap>.homeNotifications{padding:14px!important}.rhSectionTitle{align-items:start}.rhSectionTitle>a{font-size:12px;white-space:normal;text-align:right}.rhHostGrowth{padding:18px}.rhHostGrowth h2{font-size:29px}}
+@media(prefers-reduced-motion:reduce){.roleHome *{scroll-behavior:auto!important}}
     `}</style>
   );
 }
