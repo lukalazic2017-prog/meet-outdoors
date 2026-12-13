@@ -12,7 +12,7 @@ export default function PrivacyPolicy() {
             <span>Pravna dokumentacija</span>
             <h1>Politika privatnosti</h1>
             <p>Ova Politika objašnjava koje podatke MeetOutdoors obrađuje i kako ih koristimo radi rada platforme.</p>
-            <small>Poslednje ažuriranje: 16. septembar 2026.</small>
+            <small>Poslednje ažuriranje: 13. decembar 2026.</small>
           </header>
 
           <div className="legalNotice">
@@ -43,7 +43,7 @@ export default function PrivacyPolicy() {
 
             <section><h2>5. Pravni osnov</h2><p>Pravni osnov zavisi od svrhe obrade i može uključivati izvršenje ugovornog odnosa ili radnje na zahtev korisnika, zakonsku obavezu, legitimni interes kada su ispunjeni zakonski uslovi ili saglasnost. Kada se obrada zasniva na saglasnosti, ona se može povući u skladu sa primenljivim propisima.</p></section>
 
-            <section><h2>6. Javni profil i javne ponude</h2><p>Podaci koje korisnik ili domaćin objavi na javnom profilu ili javnoj ponudi mogu biti dostupni drugim korisnicima i posetiocima. Domaćin može dobrovoljno objaviti kontakt i javnu lokaciju; preciznost prikaza lokacije zavisi od podataka koje domaćin unese.</p></section>
+            <section><h2>6. Javni profil i javne ponude</h2><p>Podaci koje korisnik ili domaćin objavi na javnom profilu ili javnoj ponudi mogu biti dostupni drugim korisnicima i posetiocima. Domaćin može izabrati javnu lokaciju; preciznost prikaza zavisi od podataka koje unese. Fotografije, snimci i drugi sadržaji namenjeni javnom profilu mogu biti dostupni i izvan aplikacije, uključujući putem direktnih linkova. Privatni kontakti namenjeni rezervacijama obrađuju se prema odeljku 7. Ne objavljuj tuđe lične podatke ili snimke bez odgovarajućeg pravnog osnova.</p></section>
 
             <section><h2>7. Rezervacije i privatni kontakti</h2><p>MeetOutdoors obrađuje podatke potrebne za zahteve za rezervaciju, termine, cenu, status, potvrdu realizacije, check-in i rešavanje sporova. Privatni kontakt podaci dele se sa ovlašćenim učesnicima nakon odobrenja rezervacije. Ovlašćena administracija može pristupiti potrebnim podacima radi rešavanja sporova i zaštite korisnika. Platforma evidentira provizije, fakture i uplate domaćina, ali ne obrađuje direktna plaćanja usluge između korisnika i domaćina.</p></section>
 
@@ -57,9 +57,9 @@ export default function PrivacyPolicy() {
 
             <section><h2>12. Brisanje naloga</h2><p>Korisnik može trajno obrisati nalog direktno u MeetOutdoors aplikaciji preko opcije „Uredi profil” → „Obriši nalog”. Informacije o brisanju i alternativnom zahtevu dostupne su na <Link to="/delete-account">stranici za brisanje naloga</Link>. Za zahtev se može koristiti i <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a>.</p><p>Brisanjem naloga uklanjaju se nalog, profil i povezani podaci koji više nisu potrebni, osim podataka koje je potrebno ili dozvoljeno zadržati zbog zakonskih obaveza, bezbednosti, sprečavanja zloupotrebe ili ostvarivanja i odbrane pravnih zahteva.</p></section>
 
-            <section><h2>13. Tvoja prava</h2><p>U skladu sa primenljivim propisima možeš imati pravo na pristup, ispravku, dopunu, brisanje, ograničenje obrade, prenosivost i prigovor. Za ostvarivanje prava piši na <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a>. Takođe može postojati pravo na pritužbu nadležnom organu za zaštitu podataka.</p></section>
+            <section><h2>13. Tvoja prava</h2><p>U skladu sa primenljivim propisima možeš imati pravo na pristup, ispravku, dopunu, brisanje, ograničenje obrade, prenosivost i prigovor. Za ostvarivanje prava piši na <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a>. Ako smatraš da obrada krši tvoja prava, možeš podneti pritužbu Povereniku za informacije od javnog značaja i zaštitu podataka o ličnosti. Informacije o ostvarivanju prava i postupku pritužbe dostupne su na <a href="https://poverenik.rs/" target="_blank" rel="noopener noreferrer">poverenik.rs</a>. Na zahtev odgovaramo bez nepotrebnog odlaganja, po pravilu u roku od 30 dana; kada zakon dopušta produženje, obavestićemo te o tome i razlozima. Povlačenje saglasnosti ne utiče na zakonitost prethodne obrade.</p></section>
 
-            <section><h2>14. Bezbednost</h2><p>Primenjujemo tehničke i organizacione mere namenjene zaštiti podataka od neovlašćenog pristupa, gubitka, izmene, otkrivanja i zloupotrebe. Nijedan informacioni sistem ne može garantovati apsolutnu bezbednost.</p></section>
+            <section><h2>14. Bezbednost</h2><p>Primenjujemo tehničke i organizacione mere namenjene zaštiti podataka od neovlašćenog pristupa, gubitka, izmene, otkrivanja i zloupotrebe. Nijedan informacioni sistem ne može garantovati apsolutnu bezbednost. Ako sumnjaš na neovlašćen pristup nalogu ili otkrivanje podataka, prijavi problem na naš kontakt za privatnost; nemoj slati lozinke, kodove za prijavu ili druge tajne podatke. U slučaju povrede podataka postupa se prema primenljivim zakonskim obavezama obaveštavanja nadležnog organa i pogođenih lica.</p></section>
 
             <section><h2>15. Kolačići i slične tehnologije</h2><p>Možemo koristiti neophodne tehnologije za autentifikaciju, bezbednost i funkcionisanje platforme. Neobavezne tehnologije koristimo samo kada za njih postoji odgovarajući pravni osnov.</p><div className="legalLinks"><Link to="/cookies">Politika kolačića</Link></div></section>
 
