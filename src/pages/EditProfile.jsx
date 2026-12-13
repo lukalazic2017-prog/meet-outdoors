@@ -1,3 +1,5 @@
+import {readMarketplaceDraft} from "../utils/marketplaceDraft";
+import {consumeBookingReturn} from "../utils/bookingReturn";
 import { Localized } from "../i18n";
 import React, {
   useCallback,
@@ -9,6 +11,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { uploadProfileFile } from "../utils/profileUpload";
+import HostBusinessFields, { classificationValid } from "../components/HostBusinessFields";
 
 const ACTIVITIES = [
   "Hiking",
@@ -471,6 +474,9 @@ export default function EditProfile() {
     promo_video_url: "",
     activities: [],
     host_purposes: [],
+    host_entity_type: "",
+    host_specialties: [],
+    host_business_details: {},
   });
 
   const loadProfileFromContext =
@@ -508,6 +514,9 @@ export default function EditProfile() {
         )
           ? profile.activities
           : [],
+        host_business_details: profile.host_business_details || {},
+        host_entity_type: profile.host_entity_type || "",
+        host_specialties: Array.isArray(profile.host_specialties) ? profile.host_specialties : [],
         host_purposes: Array.isArray(profile.host_purposes)
           ? profile.host_purposes
           : [],
@@ -617,6 +626,7 @@ export default function EditProfile() {
 
   function validateHostProfile() {
     if (form.role !== "host") return null;
+    if (!classificationValid(form)) return "Izaberi oblik poslovanja, popuni podatke za sve delatnosti i uskladi kategorije ponuda.";
     if (!form.full_name.trim()) return "Unesi naziv organizatora ili ime hosta.";
     if (form.bio.trim().length < 80) return "Opis hosta mora imati najmanje 80 karaktera.";
     if (!form.city.trim() || !form.country.trim()) return "Grad i država su obavezni.";
@@ -752,6 +762,9 @@ export default function EditProfile() {
           publicLocationData?.latitude ?? null;
         updatePayload.longitude =
           publicLocationData?.longitude ?? null;
+        updatePayload.host_entity_type = form.host_entity_type;
+        updatePayload.host_specialties = form.host_specialties;
+        updatePayload.host_business_details = Object.fromEntries(form.host_specialties.map(id=>[id,{focus:String(form.host_business_details?.[id]?.focus||'').trim(),practice:String(form.host_business_details?.[id]?.practice||'').trim()}]));
         updatePayload.host_purposes = Array.isArray(form.host_purposes)
           ? form.host_purposes
           : [];
@@ -821,10 +834,11 @@ export default function EditProfile() {
 
       await reloadAuth();
 
+      const bookingReturn=consumeBookingReturn();
       navigate(
-        isHost
+        bookingReturn||(readMarketplaceDraft()?"/create-request":isHost
           ? `/h/${cleanUsername}`
-          : `/u/${cleanUsername}`,
+          : `/u/${cleanUsername}`),
         {
           replace: true,
         }
@@ -1106,7 +1120,7 @@ export default function EditProfile() {
               <p role="note" style={{ marginBottom: 20, color: "#46624a", fontWeight: 650, fontSize: 13, lineHeight: 1.6 }}>
                 Za aktivan host profil obavezni su naziv, opis od najmanje 80 karaktera,
                 avatar, naslovna fotografija, grad, država, javna lokacija na mapi,
-                kontakt telefon i vrsta usluge. Aktivnosti su obavezne ako nudiš avanture.
+                kontakt telefon, oblik poslovanja, delatnosti i vrste ponuda. Aktivnosti su obavezne ako nudiš avanture.
               </p>
             )}
 
@@ -1306,6 +1320,8 @@ export default function EditProfile() {
                   />
                 </div>
               </section>
+
+              {isHost && <HostBusinessFields form={form} setForm={setForm} />}
 
               {isHost && (
                 <section className="formSection hostPurposeSection">

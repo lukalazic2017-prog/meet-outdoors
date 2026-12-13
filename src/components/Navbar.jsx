@@ -801,6 +801,7 @@ export default function Navbar() {
 
 
 
+                <Link to="/staff"><Icon name="calendar" size={17} />Radni raspored</Link>
                 {profile.role === "user" && (
                   <Link to="/my-requests">
                     <Icon name="calendar" size={17} />

@@ -1,3 +1,5 @@
+import ListingViewSignal from "../components/ListingViewSignal";
+import BookingReceipt from "../components/BookingReceipt";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import {useMarketplaceBooking,marketplacePriceMatches,MarketplaceBookingNotice} from "../components/MarketplaceBookingContext";
 import BookingTimeSlots from "../components/BookingTimeSlots";
@@ -85,7 +87,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   return <section id="event-booking" className="eventPanel eventBookingPanel">
     <span className="eventPanelKicker">REZERVACIJA</span>
     <h2>{details?.booking_enabled?"Rezerviši avanturu":"Dostupnost rezervacije"}</h2>
-    {done?<p role="status">{done.status==="approved"||done.status==="confirmed"?"Rezervacija je potvrđena.":"Zahtev je poslat. Čeka se potvrda domaćina."} {done.response_deadline_at&&<>Rok potvrde: {new Date(done.response_deadline_at).toLocaleString("sr-RS")}. </>}<Link to="/my-bookings">Moje rezervacije</Link></p>
+    {done?<BookingReceipt booking={done}/>
     :loading?<p role="status">Proveravamo dostupnost rezervacije…</p>
     :loadError?<div role="alert"><p>Nismo uspeli da proverimo dostupnost. Pokušaj ponovo.</p><button type="button" onClick={onRefresh}>Proveri ponovo</button></div>
     :!details?.booking_enabled?<p>Ova avantura je objavljena, ali rezervacije još nisu otvorene. Vrati se kasnije i proveri dostupnost.</p>
@@ -884,7 +886,8 @@ export default function EventDetails() {
                   <span key={activity}>{ACTIVITY_LABELS[activity] || activity}</span>
                 )) : <span>Avantura</span>}
               </div>
-              <h1>{event.title}</h1>
+              <ListingViewSignal category="adventure" listingId={event.id}/>
+<h1>{event.title}</h1>
               <p className="eventHeroLocation"><Icon name="mapPin" size={18}/>{location}</p>
             </div>
             <ShareSheet

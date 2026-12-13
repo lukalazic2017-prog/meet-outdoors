@@ -1,3 +1,4 @@
+import {clearMarketplaceDraft} from "../utils/marketplaceDraft";
 import React, {
   createContext,
   useContext,
@@ -152,6 +153,7 @@ export function AuthProvider({ children }) {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
       clearGoogleSignupRole();
+      clearMarketplaceDraft();
       currentAccount.current = null;
       setUser(null);
       setProfile(null);

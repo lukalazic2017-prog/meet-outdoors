@@ -1,3 +1,4 @@
+import ListingViewSignal from "../components/ListingViewSignal";
 import SkiLessonFields, { SkiLessonSummary } from "../components/SkiLessonFields";
 import { isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
 import PublicOfferGallery from "./PublicOfferGallery";
@@ -713,7 +714,8 @@ export default function OfferDetailsBase({ kind }) {
           </Link>
 
           <PublicOfferGallery photos={galleryPhotos} title={offer.title} category={offer.category || meta.eyebrow} location={offer.location} summary={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
-          <ShareSheet type={kind} title={offer.title} image={galleryPhotos[0]} location={offer.location} subtitle={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} url={`https://www.meetoutdoors.app/${kind}/${offer.id}`} />
+          <ListingViewSignal category={kind} listingId={offer.id}/>
+<ShareSheet type={kind} title={offer.title} image={galleryPhotos[0]} location={offer.location} subtitle={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} url={`https://www.meetoutdoors.app/${kind}/${offer.id}`} />
           {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
 
           <div className="offerGrid">

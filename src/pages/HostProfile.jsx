@@ -1,7 +1,10 @@
+import {HostPublicExperiences} from "../components/HostExperiences";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import SkiLessonFields from "../components/SkiLessonFields";
 import { SKI_CATEGORY, isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
 import HostCompletionBadge from "../components/HostCompletionBadge";
+import { HostPublicTeam } from "../components/HostTeamDirectory";
+import { HOST_ENTITIES, HOST_SPECIALTIES } from "../components/HostBusinessFields";
 import { fetchCompleteHostIds } from "../utils/hostCompletion";
 import "./HostCreation.css";
 import { listingPricePayload } from "../utils/hostCreation";
@@ -1868,7 +1871,7 @@ export default function HostProfile() {
         error: hostError,
       } = await supabase
         .from("profiles")
-        .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,host_purposes,latitude,longitude,public_location,is_verified,promo_video_url")
+        .select("id,username,full_name,avatar_url,cover_url,city,country,bio,activities,role,host_purposes,host_entity_type,host_specialties,latitude,longitude,public_location,is_verified,promo_video_url")
         .eq("username", username)
         .eq("role", "host")
         .single();
@@ -3212,6 +3215,8 @@ export default function HostProfile() {
                     : "MeetOutdoors domaćin"}
                 </span>
                 {completedHostId === profile.id && <HostCompletionBadge/>}
+                {HOST_ENTITIES.filter(([id])=>id===profile.host_entity_type).map(([id,title])=><span key={id} className="identityType"><Localized text={title}/></span>)}
+                {HOST_SPECIALTIES.filter(([id])=>(profile.host_specialties||[]).includes(id)).map(([id,title])=><span key={id} className="identityType"><Localized text={title}/></span>)}
 
                 {hasAccommodation && (
                   <span className="identityType">
@@ -3869,6 +3874,8 @@ export default function HostProfile() {
 
 
 
+            <HostPublicTeam hostId={profile.id} />
+            <HostPublicExperiences key={profile.id} hostId={profile.id} />
             {hasGallery && (
             <section className="hostGallerySection" id="host-gallery">
               <div className="listingHeader">

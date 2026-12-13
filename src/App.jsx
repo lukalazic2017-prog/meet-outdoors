@@ -1,3 +1,4 @@
+import {readMarketplaceDraft} from "./utils/marketplaceDraft";
 import {consumeBookingReturn} from "./utils/bookingReturn";
 import "./pages/PublicRedesign.css";
 import { lazy, Suspense, useState, useEffect } from "react";
@@ -69,6 +70,7 @@ const ServiceDetails = lazy(() => import("./pages/ServiceDetails"));
 const RentalDetails = lazy(() => import("./pages/RentalDetails"));
 
 const HostDashboard = lazy(() => import("./pages/HostDashboard"));
+const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace"));
 const EditPackageGallery = lazy(() => import("./pages/EditPackageGallery"));
 const HostBookings = lazy(() => import("./pages/HostBookings"));
 const ListingBookingSettings = lazy(() => import("./pages/ListingBookingSettings"));
@@ -89,7 +91,7 @@ function BookingReturnHome(){
  useEffect(()=>{
   if(loading||authError||!profile||profile.onboarding_required)return;
   const path=consumeBookingReturn();
-  if(path&&!isAdmin&&!isBanned&&!isSuspended)navigate(path,{replace:true});
+  if(!isAdmin&&!isBanned&&!isSuspended){if(path)navigate(path,{replace:true});else if(readMarketplaceDraft())navigate("/create-request",{replace:true});}
  },[profile,loading,authError,isAdmin,isBanned,isSuspended,navigate]);
  return <Home/>;
 }
@@ -476,6 +478,7 @@ body .hostsPage .hostCardBody,body .staysPage .stayDiscoveryBody{padding:12px!im
         {/* NOVO - IZNAJMLJIVANJE */}
         <Route path="/rental/:id" element={<RentalDetails />} />
         <Route path="/dashboard" element={<HostDashboard />} />
+        <Route path="/staff" element={<StaffWorkspace />} />
         <Route path="/host-dashboard" element={<Navigate to="/dashboard" replace />} />
         <Route path="/packages" element={<Navigate to="/events" replace />} />
         <Route path="/privacy-policy" element={<Navigate to="/privacy" replace />} />

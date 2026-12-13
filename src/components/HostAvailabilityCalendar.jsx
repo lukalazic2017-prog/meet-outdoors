@@ -22,6 +22,7 @@ export default function HostAvailabilityCalendar({hostId,refreshKey,packageId}){
  const [notice,setNotice]=useState("");
  const [selectedDay,setSelectedDay]=useState("");
  const [removeId,setRemoveId]=useState(null);
+ const [editId,setEditId]=useState(null);
  const seq=useRef(0);
  const load=useCallback(async()=>{
   const id=++seq.current;setLoading(true);setError("");
@@ -46,15 +47,16 @@ export default function HostAvailabilityCalendar({hostId,refreshKey,packageId}){
  const onDay=(row,d)=>key(new Date(row.starts_at))<=d&&key(new Date(new Date(row.ends_at).getTime()-1))>=d;
  const visible=rows.filter(r=>selectedDay?onDay(r,selectedDay):days.some(d=>onDay(r,d)));
  const selected=data.packages.find(p=>p.id===form.packageId);
+ function edit(row){const p=data.packages.find(p=>p.id===row.package_id);if(!p)return;const fmt=new Intl.DateTimeFormat("en-CA",{timeZone:p.timezone||zone,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});const local=v=>{const x=Object.fromEntries(fmt.formatToParts(new Date(v)).map(x=>[x.type,x.value]));return x.year+"-"+x.month+"-"+x.day+"T"+x.hour+":"+x.minute;};setForm({packageId:p.id,start:local(row.starts_at),end:local(row.ends_at),reason:row.reason});setEditId(row.id);setRemoveId(null);setError("");setNotice("");}
  function shift(n){setSelectedDay("");setMonth(m=>new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+n,1)));}
  async function add(e){
   e.preventDefault();if(busy||!selected)return;
   setBusy(true);setError("");setNotice("");
   try{
-   const {error:err}=await supabase.rpc("add_my_availability_block",{p_package_id:form.packageId,p_start_local:form.start,p_end_local:form.end,p_reason:form.reason});
+   const {error:err}=await supabase.rpc(editId?"replace_my_availability_block":"add_my_availability_block",{...(editId?{p_block_id:editId}:{p_package_id:form.packageId}),p_start_local:form.start,p_end_local:form.end,p_reason:form.reason});
    if(err)throw err;
    setNotice("Termin je blokiran. Nove rezervacije u tom periodu nisu moguće.");
-   setForm(f=>({...blank,packageId:f.packageId}));await load();
+   setEditId(null);setForm(f=>({...blank,packageId:f.packageId}));await load();
   }catch(err){setError(err.message||"Blokiranje nije uspelo.");}finally{setBusy(false);}
  }
  async function remove(id){
@@ -79,17 +81,17 @@ export default function HostAvailabilityCalendar({hostId,refreshKey,packageId}){
   {notice&&<p role="status">{notice}</p>}
   <div className="mo-av-body">
    <form onSubmit={add}>
-    <h3>Blokiraj termin</h3>
-    <label>Ponuda<select required value={form.packageId} disabled={busy||loading} onChange={e=>setForm(f=>({...f,packageId:e.target.value}))}><option value="">Izaberite ponudu</option>{data.packages.map(p=><option key={p.id} value={p.id}>{label[p.category]} — {p.title}</option>)}</select></label>
+    <h3>{editId?"Izmeni blokirani termin":"Blokiraj termin"}</h3>
+    <label>Ponuda<select required value={form.packageId} disabled={busy||loading||!!editId} onChange={e=>setForm(f=>({...f,packageId:e.target.value}))}><option value="">Izaberite ponudu</option>{data.packages.map(p=><option key={p.id} value={p.id}>{label[p.category]} — {p.title}</option>)}</select></label>
     <p className="mo-av-muted">Blokira ceo izabrani resurs, uključujući povezane ponude koje dele kapacitet. Vreme unosa: {selected?.timezone||zone}.</p>
     <label>Od<input type="datetime-local" required value={form.start} onChange={e=>setForm(f=>({...f,start:e.target.value}))}/></label>
     <label>Do<input type="datetime-local" required value={form.end} min={form.start||undefined} onChange={e=>setForm(f=>({...f,end:e.target.value}))}/></label>
     <label>Razlog (privatno)<input required maxLength={200} value={form.reason} onChange={e=>setForm(f=>({...f,reason:e.target.value}))}/></label>
-    <button className="mo-av-primary" type="submit" disabled={busy||loading||!selected}>{busy?"Obrada…":"Blokiraj ceo kapacitet"}</button>
+    <button className="mo-av-primary" type="submit" disabled={busy||loading||!selected}>{busy?"Obrada…":editId?"Sačuvaj izmenu":"Blokiraj ceo kapacitet"}</button>{editId&&<button type="button" disabled={busy} onClick={()=>{setEditId(null);setForm(f=>({...blank,packageId:f.packageId}));}}>Odustani od izmene</button>}
     {!loading&&!data.packages.length&&<p className="mo-av-muted">Dodajte aktivnu ponudu da biste mogli da upravljate terminima.</p>}
    </form>
    <div className="mo-av-list"><h3>{selectedDay||"Termini ovog meseca"}</h3>{selectedDay&&<button type="button" onClick={()=>setSelectedDay("")}>Prikaži ceo mesec</button>}
-    {loading?<p>Učitavanje…</p>:!visible.length?<p className="mo-av-muted">Nema evidentiranih termina za ovaj period.</p>:visible.map(row=><article key={row.kind+row.id}><strong>{row.title}</strong><small>{format.format(new Date(row.starts_at))} – {format.format(new Date(row.ends_at))}</small><span>{row.kind==="block"?"Blokirano · "+row.reason:row.status==="pending"?"Rezervacija na čekanju":"Potvrđena rezervacija"}</span>{row.kind==="block"&&(removeId===row.id?<div className="mo-av-actions"><button type="button" disabled={busy} onClick={()=>void remove(row.id)}>Potvrdi uklanjanje</button><button type="button" disabled={busy} onClick={()=>setRemoveId(null)}>Odustani</button></div>:<button type="button" disabled={busy} onClick={()=>setRemoveId(row.id)}>Ukloni blokadu</button>)}</article>)}
+    {loading?<p>Učitavanje…</p>:!visible.length?<p className="mo-av-muted">Nema evidentiranih termina za ovaj period.</p>:visible.map(row=><article key={row.kind+row.id}><strong>{row.title}</strong><small>{format.format(new Date(row.starts_at))} – {format.format(new Date(row.ends_at))}</small><span>{row.kind==="block"?"Blokirano · "+row.reason:row.status==="pending"?"Rezervacija na čekanju":row.source&&row.source!=="platform"?"Ručna rezervacija":"Potvrđena rezervacija"}</span>{row.kind==="block"&&(removeId===row.id?<div className="mo-av-actions"><button type="button" disabled={busy} onClick={()=>void remove(row.id)}>Potvrdi uklanjanje</button><button type="button" disabled={busy} onClick={()=>setRemoveId(null)}>Odustani</button></div>:<div className="mo-av-actions"><button type="button" disabled={busy||!!editId||!data.packages.some(p=>p.id===row.package_id)} onClick={()=>edit(row)}>Izmeni</button><button type="button" disabled={busy||!!editId} onClick={()=>setRemoveId(row.id)}>Ukloni blokadu</button></div>)}</article>)}
    </div>
   </div>
  </section>;

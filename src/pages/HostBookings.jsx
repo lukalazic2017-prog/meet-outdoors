@@ -513,6 +513,7 @@ export default function HostBookings() {
           .from("bookings")
           .select(`
             id,
+            confirmation_code,
             host_id,
             package_id,
             user_id,
@@ -643,6 +644,7 @@ export default function HostBookings() {
   }, [hash]);
 
   useEffect(() => {
+    if(hash==="#booking-setup"&&!pageLoading){const frame=requestAnimationFrame(()=>document.getElementById("booking-setup")?.scrollIntoView({block:"start"}));return()=>cancelAnimationFrame(frame);}
     if (pageLoading || !bookings.length || statusFilter !== "all" || !hash.startsWith("#booking-")) return;
     const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({block:"center"}));
     return () => cancelAnimationFrame(frame);
@@ -1034,7 +1036,7 @@ export default function HostBookings() {
           </header>
 
           <HostBookingConfirmation hostId={profile.id}/>
-          <HostBookingPricing hostId={profile.id}/>
+          <div id="booking-setup" style={{scrollMarginTop:100}}><HostBookingPricing hostId={profile.id}/></div>
           <HostCancellationSettings hostId={profile.id}/>
           <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
           <HostCheckinScanner onSuccess={loadBookings} />
@@ -1258,8 +1260,7 @@ export default function HostBookings() {
                       <div className="hostBookingTop">
                         <div>
                           <span className="hostBookingKicker">
-                            Rezervacija #
-                            {String(booking.id).slice(0, 8)}
+                            <Localized text="Broj rezervacije" />: {booking.confirmation_code}
                           </span>
 
                           <h2>

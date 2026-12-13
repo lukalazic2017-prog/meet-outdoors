@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 
 const STORAGE_KEY = "meetoutdoors_cookie_consent";
-const CONSENT_VERSION = "1.0";
+const CONSENT_VERSION = "1.1";
 
 const DEFAULT_PREFERENCES = {
   necessary: true,

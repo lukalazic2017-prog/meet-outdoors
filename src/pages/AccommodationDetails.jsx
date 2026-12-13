@@ -1,3 +1,4 @@
+import ListingViewSignal from "../components/ListingViewSignal";
 import PublicOfferGallery from "./PublicOfferGallery";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
@@ -470,7 +471,8 @@ export default function AccommodationDetails() {
           </Link>
 
           <PublicOfferGallery photos={galleryPhotos} title={accommodation.title} category={accommodation.type || "Outdoor smeštaj"} location={accommodation.location} summary={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
-          <ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
+          <ListingViewSignal category="accommodation" listingId={accommodation.id}/>
+<ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
           {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
 
           <div className="detailsGrid">

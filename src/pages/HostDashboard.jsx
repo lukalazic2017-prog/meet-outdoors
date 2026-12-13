@@ -1,4 +1,13 @@
+import HostExperienceEditor from "../components/HostExperiences";
 import HostBusinessOverview from "../components/HostBusinessOverview";
+import HostTeamDirectory from "../components/HostTeamDirectory";
+import HostCashLedger from "../components/HostCashLedger";
+import HostMonthlyReport from "../components/HostMonthlyReport";
+import HostCRM from "../components/HostCRM";
+import HostListingAnalytics from "../components/HostListingAnalytics";
+import HostResourceWorkspace from "../components/HostResourceWorkspace";
+import HostStaffAccess from "../components/HostStaffAccess";
+import HostRentalOperations from "../components/HostRentalOperations";
 import HostCompletionBadge from "../components/HostCompletionBadge";
 import { completionProgress } from "../utils/hostCompletion";
 import {HostCommissionHistory} from "../components/FinanceOverview";
@@ -1326,12 +1335,27 @@ export default function HostDashboard() {
 
 
 
-        <HostBusinessOverview hostId={profile?.id} />
+        <nav aria-label="Poslovni centar" style={{maxWidth:1260,margin:"16px auto",padding:16,border:"1px solid #dce5e1",borderRadius:20,background:"#fff"}}>
+          <h2 style={{fontSize:20,margin:"0 0 12px"}}><Localized text="Poslovni centar"/></h2>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,145px),1fr))",gap:8}}>
+            {[["#business-overview","Pregled poslovanja"],["#listing-analytics","Interesovanje i analitika"],["/host-bookings","Rezervacije i kalendar"],["#business-listings","Ponude i resursi"],["#host-team","Tim i saradnici"],["#host-resources","Resursi i raspored"],["#staff-access","Pristup zaposlenih"],["#rental-operations","Iznajmljivanje i servis"],["#host-crm","Klijenti i ručne rezervacije"],["#experience-gallery","Galerija iskustava"],["#cash-ledger","Uplate i troškovi"],["#monthly-report","Mesečni izveštaji"],["#business-finances","Provizije i fakture"],["/host-bookings#booking-setup","Podešavanja rezervacija"],["/marketplace","Marketplace"],["/edit-profile","Uredi profil"]].map(([to,label])=>to.startsWith("#")?<a key={to} href={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></a>:<Link key={to} to={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></Link>)}
+          </div>
+        </nav>
+        <div id="business-overview" style={{scrollMarginTop:100}}><HostBusinessOverview hostId={profile?.id} /></div>
+        <HostListingAnalytics hostId={profile?.id} />
+        <HostTeamDirectory hostId={profile?.id} />
+        <HostResourceWorkspace hostId={profile?.id} />
+        <HostStaffAccess hostId={profile?.id} />
+        <HostRentalOperations hostId={profile?.id} />
+        <HostCRM hostId={profile?.id} />
+        <HostExperienceEditor key={profile?.id} hostId={profile?.id} />
         <HostBillingSetup username={profile?.username} />
-        <HostFinanceSummary />
+        <div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary /></div>
+        <HostCashLedger hostId={profile?.id} />
+        <HostMonthlyReport hostId={profile?.id} />
         <HostCommissionHistory />
         <HostInvoiceList />
-        <section className="hdMainGrid">
+        <section className="hdMainGrid" id="business-listings" style={{scrollMarginTop:100}}>
 
           <div className="hdMainColumn">
 
