@@ -644,6 +644,7 @@ export default function HostBookings() {
   }, [hash]);
 
   useEffect(() => {
+    if(hash==="#booking-setup"&&!pageLoading){const frame=requestAnimationFrame(()=>document.getElementById("booking-setup")?.scrollIntoView({block:"start"}));return()=>cancelAnimationFrame(frame);}
     if (pageLoading || !bookings.length || statusFilter !== "all" || !hash.startsWith("#booking-")) return;
     const frame = requestAnimationFrame(() => document.getElementById(hash.slice(1))?.scrollIntoView({block:"center"}));
     return () => cancelAnimationFrame(frame);
