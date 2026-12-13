@@ -1,3 +1,4 @@
+import {HostReportButton} from "../components/HostReports";
 import {HostPublicExperiences} from "../components/HostExperiences";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import SkiLessonFields from "../components/SkiLessonFields";
@@ -2805,6 +2806,7 @@ export default function HostProfile() {
               triggerEyebrow=""
               triggerLabel="Podeli"
             />
+              {!isOwnProfile&&<HostReportButton key={profile.id} hostId={profile.id} hostName={displayName} currentUserId={currentUserId}/>}
             </div>
           </header>
           <div className="hpCompactFacts">

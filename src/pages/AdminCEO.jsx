@@ -1,3 +1,4 @@
+import {AdminHostReports} from "../components/HostReports";
 import AdminBookingAutomation from "../components/AdminBookingAutomation";
 import AdminFinanceReconciliation from "../components/AdminFinanceReconciliation";
 
@@ -72,7 +73,8 @@ export default function AdminCEO(){
  const selectedMetricVisible=visible(metric);
  return <main className="ceoPage"><div className="ceoWrap">
  <header className="ceoHero"><div><span className="ceoKicker">MEETOUTDOORS / CEO CONTROL CENTER</span><h1>Poslovanje na dlanu.</h1><p>Stvarni podaci, trendovi, finansije i operativne odluke. Izaberi period, otvori svaki pokazatelj i pređi na upravljanje.</p></div><div><button className="ceoBtn" onClick={()=>setRefresh(x=>x+1)} disabled={loading}>Osveži podatke</button><button className="ceoBtn" onClick={logout} style={{marginLeft:8}}>Odjava</button></div></header>
- <nav className="ceoNav" aria-label="Administracija"><Link to="/admin/people">Imenik i kontakti</Link><Link to="/admin/explore">Upravljanje sistemom i finansijama</Link><Link to="/admin/marketplace">Marketplace</Link><Link to="/admin/host-invitations">Pozivi domaćinima</Link><Link to="/">Javni sajt</Link></nav>
+ <nav className="ceoNav" aria-label="Administracija"><a href="#ceo-host-reports">Prijave domaćina</a><Link to="/admin/people">Imenik i kontakti</Link><Link to="/admin/explore">Upravljanje sistemom i finansijama</Link><Link to="/admin/marketplace">Marketplace</Link><Link to="/admin/host-invitations">Pozivi domaćinima</Link><Link to="/">Javni sajt</Link></nav>
+ <AdminHostReports refresh={refresh}/>
  <AdminMonetization refresh={refresh}/>
  <AdminFinanceReconciliation refresh={refresh}/>
  <AdminBookingAutomation refresh={refresh}/>
