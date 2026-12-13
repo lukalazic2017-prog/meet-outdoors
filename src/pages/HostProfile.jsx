@@ -19,6 +19,7 @@ import React, {
 import {
   Link,
   useNavigate,
+  useLocation,
   useParams,
 } from "react-router-dom";
 import {
@@ -353,7 +354,7 @@ function LoadingState() {
     <>
       <HostProfileStyles />
 
-      <main className="hostProfilePage hostEditorialProfile">
+      <main className="hostProfilePage">
         <div className="stateCard">
           <span className="stateLoader" />
           <h1>Učitavanje profila</h1>
@@ -519,127 +520,6 @@ function EventCard({
   );
 }
 
-
-function SingleAdventureFeature({
-  event,
-  isOwner = false,
-  onEdit,
-  onDelete,
-  onContact,
-}) {
-  const location =
-    [event.location, event.country].filter(Boolean).join(", ") ||
-    "Lokacija nije navedena";
-
-  return (
-    <article className="singleFeature singleAdventureFeature">
-      <div className="singleFeatureVisual">
-        <img
-          className="singleFeatureMainImage"
-          src={event.cover_url || FALLBACK_COVER}
-          alt={event.title || "Avantura"}
-        />
-        <div className="singleFeatureShade" />
-
-        <span className="singleFeatureBadge">
-          <Icon name="route" size={13} />
-          Avantura
-        </span>
-
-        <span className="singleAdventureDate">
-          <Icon name="calendar" size={12} />
-          {formatDate(event.start_date)}
-        </span>
-
-        <div className="singleFeatureImageCopy">
-          <span>
-            <Icon name="mapPin" size={13} />
-            {location}
-          </span>
-          <h3>{event.title || "Outdoor avantura"}</h3>
-        </div>
-      </div>
-
-      <div className="singleFeatureContent">
-        <div className="singleFeatureTopline">
-          <span className="singleFeatureEyebrow">ISTAKNUTA AVANTURA</span>
-          <strong>{formatPrice(event.price,event.currency)}</strong>
-        </div>
-
-        {event.description && <p>{event.description}</p>}
-
-        <div className="singleFeatureFacts">
-          <span>
-            <Icon name="users" size={15} />
-            <b>{Number(event.capacity || 0) > 0 ? `${event.capacity} mesta` : "Otvorena grupa"}</b>
-          </span>
-          <span>
-            <Icon name="calendar" size={15} />
-            <b>{formatDate(event.start_date)}</b>
-          </span>
-          <span>
-            <Icon name="mapPin" size={15} />
-            <b>{location}</b>
-          </span>
-        </div>
-
-        <Link
-          to={`/event/${event.id}`}
-          className="singleFeatureDetailsLink adventureExploreLink"
-        >
-          <span className="adventureExploreIcon">
-            <Icon name="compass" size={17} />
-          </span>
-          <span className="adventureExploreCopy">
-            <small>OTKRIJ SVE DETALJE</small>
-            <strong>Istraži avanturu</strong>
-          </span>
-          <span className="adventureExploreArrow">
-            <Icon name="arrowRight" size={17} />
-          </span>
-        </Link>
-
-        {!isOwner ? (
-          <button
-            type="button"
-            className="singleFeatureCta"
-            onClick={() => onContact?.()}
-          >
-            Kontaktiraj domaćina
-            <Icon name="arrowRight" size={15} />
-          </button>
-        ) : (
-          <>
-            <div className="singleFeatureOwnerNote">
-              <Icon name="check" size={14} />
-              Ova avantura je javno prikazana na profilu.
-            </div>
-
-            <div className="singleAdventureBottomActions">
-              <button
-                type="button"
-                className="singleAdventureBottomEdit"
-                onClick={() => onEdit?.(event)}
-              >
-                <Icon name="edit" size={16} />
-                <span>Uredi avanturu</span>
-              </button>
-
-              <button
-                type="button"
-                className="singleAdventureBottomDelete"
-                onClick={() => onDelete?.(event)}
-              >
-                <Icon name="trash" size={15} />
-                <span><Localized text="Povuci iz ponude" /></span>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </article>
-  );
-}
 
 const SERVICE_CATEGORIES = [
   "Vodič",
@@ -1152,247 +1032,6 @@ function formatStayPrice(item) {
 }
 
 
-function SingleAccommodationFeature({
-  item,
-  isOwner = false,
-  onEdit,
-  onDelete,
-  onContact,
-}) {
-  const photos = [
-    item.cover_url,
-    ...(Array.isArray(item.gallery_urls) ? item.gallery_urls : []),
-  ].filter(Boolean);
-  const sidePhotos = photos.slice(1, 3);
-
-  return (
-    <article className="singleFeature singleStayFeature">
-      <div className="singleFeatureVisual">
-        <img
-          className="singleFeatureMainImage"
-          src={photos[0] || FALLBACK_COVER}
-          alt={item.title || "Smeštaj"}
-        />
-        <div className="singleFeatureShade" />
-
-        <span className="singleFeatureBadge">
-          <Icon name="home" size={13} />
-          {item.type || "Smeštaj"}
-        </span>
-
-        {photos.length > 1 && (
-          <span className="singleFeaturePhotoCount">
-            <Icon name="camera" size={12} />
-            {photos.length} fotografija
-          </span>
-        )}
-
-        {isOwner && (
-          <div className="offerOwnerActions singleFeatureOwnerActions">
-            <button type="button" onClick={() => onEdit?.(item)} aria-label="Izmeni smeštaj">
-              <Icon name="edit" size={14} />
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => onDelete?.(item)}
-              aria-label="Obriši smeštaj"
-            >
-              <Icon name="trash" size={14} />
-              <span><Localized text="Povuci iz ponude" /></span>
-            </button>
-          </div>
-        )}
-
-        <div className="singleFeatureImageCopy">
-          <span>
-            <Icon name="mapPin" size={13} />
-            {item.location || "Lokacija nije navedena"}
-          </span>
-          <h3>{item.title || "Smeštaj u prirodi"}</h3>
-        </div>
-      </div>
-
-      <div className="singleFeatureContent">
-        <div className="singleFeatureTopline">
-          <span className="singleFeatureEyebrow">ISTAKNUT SMEŠTAJ</span>
-          <strong>{formatStayPrice(item)}</strong>
-        </div>
-
-        {item.description && <p>{item.description}</p>}
-
-        <div className="singleFeatureFacts">
-          <span>
-            <Icon name="users" size={15} />
-            <b>
-              {Number(item.max_guests || 0) > 0
-                ? `Do ${item.max_guests} gostiju`
-                : "Broj gostiju po dogovoru"}
-            </b>
-          </span>
-          <span>
-            <Icon name="mapPin" size={15} />
-            <b>{item.location || "Lokacija po dogovoru"}</b>
-          </span>
-        </div>
-
-        {sidePhotos.length > 0 && (
-          <div className={`singleFeatureMiniGallery count-${sidePhotos.length}`}>
-            {sidePhotos.map((photo, index) => (
-              <img loading="lazy" decoding="async"
-                key={`${photo}-${index}`}
-                {...responsivePhoto(photo)}
-                alt={`${item.title || "Smeštaj"} ${index + 2}`}
-              />
-            ))}
-          </div>
-        )}
-
-        <Link
-          to={`/accommodation/${item.id}`}
-          className="singleFeatureDetailsLink"
-        >
-          Pogledaj smeštaj
-          <Icon name="arrowRight" size={15} />
-        </Link>
-
-        {!isOwner ? (
-          <button type="button" className="singleFeatureCta" onClick={() => onContact?.()}>
-            Kontaktiraj domaćina
-            <Icon name="arrowRight" size={15} />
-          </button>
-        ) : (
-          <div className="singleFeatureOwnerNote">
-            <Icon name="check" size={14} />
-            Ovaj smeštaj je javno prikazan na profilu.
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}
-
-function SingleOfferFeature({
-  item,
-  isOwner = false,
-  onEdit,
-  onDelete,
-  onContact,
-}) {
-  const offerPhotos = [
-    item.cover_url,
-    ...(Array.isArray(item.gallery_urls) ? item.gallery_urls : []),
-  ].filter(Boolean);
-  const offerSidePhotos = offerPhotos.slice(1, 3);
-
-  const type = inferOfferType(item);
-  const typeLabel =
-    type === "rental"
-      ? "Iznajmljivanje"
-      : type === "service"
-        ? "Usluga"
-        : "Ponuda";
-
-  return (
-    <article className="singleFeature singleOfferFeature">
-      <div className="singleFeatureVisual">
-        <img
-          className="singleFeatureMainImage"
-          src={offerPhotos[0] || FALLBACK_COVER}
-          alt={item.title || "Ponuda domaćina"}
-        />
-        <div className="singleFeatureShade" />
-
-        <span className="singleFeatureBadge">
-          <Icon name="sparkle" size={13} />
-          {typeLabel}{item.category ? ` · ${item.category}` : ""}
-        </span>
-
-        {isOwner && (
-          <div className="offerOwnerActions singleFeatureOwnerActions">
-            <button type="button" onClick={() => onEdit?.(item)} aria-label="Izmeni ponudu">
-              <Icon name="edit" size={14} />
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => onDelete?.(item)}
-              aria-label="Obriši ponudu"
-            >
-              <Icon name="trash" size={14} />
-              <span><Localized text="Povuci iz ponude" /></span>
-            </button>
-          </div>
-        )}
-
-        <div className="singleFeatureImageCopy">
-          <span>
-            <Icon name="mapPin" size={13} />
-            {item.location || "Lokacija po dogovoru"}
-          </span>
-          <h3>{item.title || "Outdoor ponuda"}</h3>
-        </div>
-      </div>
-
-      <div className="singleFeatureContent">
-        <div className="singleFeatureTopline">
-          <span className="singleFeatureEyebrow">
-            {type === "rental" ? "IZNAJMLJIVANJE" : "USLUGA DOMAĆINA"}
-          </span>
-          <strong>{formatOfferPrice(item)}</strong>
-        </div>
-
-        {item.description && <p>{item.description}</p>}
-
-        <div className="singleFeatureFacts">
-          <span>
-            <Icon name="sparkle" size={15} />
-            <b>{item.category || typeLabel}</b>
-          </span>
-          <span>
-            <Icon name="mapPin" size={15} />
-            <b>{item.location || "Lokacija po dogovoru"}</b>
-          </span>
-        </div>
-
-        {offerSidePhotos.length > 0 && (
-          <div className={`singleFeatureMiniGallery count-${offerSidePhotos.length}`}>
-            {offerSidePhotos.map((photo, index) => (
-              <img loading="lazy" decoding="async"
-                key={`${photo}-${index}`}
-                {...responsivePhoto(photo)}
-                alt={`${item.title || "Ponuda"} ${index + 2}`}
-              />
-            ))}
-          </div>
-        )}
-
-        {getOfferDetailsPath(item) && (
-          <Link
-            to={getOfferDetailsPath(item)}
-            className="singleFeatureDetailsLink"
-          >
-            Pogledaj detalje
-            <Icon name="arrowRight" size={15} />
-          </Link>
-        )}
-
-        {!isOwner ? (
-          <button type="button" className="singleFeatureCta" onClick={() => onContact?.()}>
-            Kontaktiraj domaćina
-            <Icon name="arrowRight" size={15} />
-          </button>
-        ) : (
-          <div className="singleFeatureOwnerNote">
-            <Icon name="check" size={14} />
-            Ova ponuda je javno prikazana na profilu.
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}
-
 function AccommodationCard({
   item,
   isOwner = false,
@@ -1749,7 +1388,7 @@ function HostReviewReply({ reviewId, onSaved }) {
 function VerifiedHostReviews({ hostId, isOwner }) {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
-  const limit = 20;
+  const limit = 6;
   const [revision, setRevision] = useState(0);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
@@ -1798,9 +1437,24 @@ function VerifiedHostReviews({ hostId, isOwner }) {
 export default function HostProfile() {
   const { username } = useParams();
   const navigate = useNavigate();
+  const routeLocation = useLocation();
+  const [profileTab,setProfileTab]=useState("offers");
+  const [offerFilter,setOfferFilter]=useState("all");
+  const [publicRating,setPublicRating]=useState(null);
+  useEffect(()=>{
+    const hashes={"#host-about":"about","#host-gallery":"gallery","#host-community-gallery":"gallery","#host-reviews":"reviews","#host-map":"location"};
+    setProfileTab(hashes[routeLocation.hash]||"offers");
+    setOfferFilter(({ "#events":"adventures","#accommodation":"accommodation","#services":"services","#rentals":"rentals"})[routeLocation.hash]||"all");
+  },[username,routeLocation.hash]);
 
   const [profile, setProfile] = useState(null);
   const [completedHostId,setCompletedHostId]=useState(null);
+  const ratingHostId=profile?.id;
+  useEffect(()=>{
+    let live=true;setPublicRating(null);
+    if(ratingHostId)supabase.rpc("get_host_review_summary",{p_host_id:ratingHostId}).then(({data,error})=>{if(live&&!error)setPublicRating({hostId:ratingHostId,row:data?.[0]||null});}).catch(()=>{});
+    return()=>{live=false;};
+  },[ratingHostId]);
   const [currentUserId, setCurrentUserId] =
     useState(null);
 
@@ -2957,8 +2611,6 @@ export default function HostProfile() {
   const isLegacyHost = hostPurposes.length === 0;
   const isAdventureHost = isLegacyHost || hostPurposes.includes("adventures");
   const isAccommodationHost = hostPurposes.includes("accommodation");
-  const isServiceHost = hostPurposes.includes("service");
-  const isRentalHost = hostPurposes.includes("rental");
 
   const activeEvents = events.filter(
     (item) =>
@@ -2974,14 +2626,13 @@ export default function HostProfile() {
     "Outdoor Host";
 
   const hasAccommodation = accommodations.length > 0;
-  const hasOffers = offers.length > 0;
   const hasAdventures = activeEvents.length > 0;
   const hasGallery = hostPhotos.length > 0;
 
   const hostLatitude = Number(profile.latitude);
   const hostLongitude = Number(profile.longitude);
   const hasPublicMapLocation =
-    Boolean(profile.public_location) &&
+    Boolean(profile.public_location) && profile.latitude!=null && profile.longitude!=null &&
     Number.isFinite(hostLatitude) &&
     Number.isFinite(hostLongitude);
 
@@ -3057,53 +2708,23 @@ export default function HostProfile() {
   const publicContentTabs = allContentTabs.filter((tab) => tab.count > 0);
 
   // Vlasnik vidi ono što je označio da nudi, posetilac samo stvarno objavljen sadržaj.
-  const contentTabs = isOwnProfile ? declaredContentTabs : publicContentTabs;
+  const contentTabs = isOwnProfile ? allContentTabs.filter(t=>t.count>0||declaredContentTabs.some(d=>d.id===t.id)) : publicContentTabs;
 
-  const hasMultipleContentSections = contentTabs.length > 1;
-  const singleContentSection =
-    contentTabs.length === 1 ? contentTabs[0].id : null;
-
-  // Kartice iznad služe kao direktne akcije / prečice.
-  // Sadržaj ispod se više NE menja klikom na karticu:
-  // prikazujemo sve kategorije koje host stvarno nudi / ima objavljene.
-  const showOverview = true;
-  const showAdventures = contentTabs.some((tab) => tab.id === "adventures");
-  const showAccommodation = contentTabs.some((tab) => tab.id === "accommodation");
-  const showServices = contentTabs.some((tab) => tab.id === "services");
-  const showRentals = contentTabs.some((tab) => tab.id === "rentals");
-
-  const handleCategoryCardClick = (tab) => {
-    if (!tab) return;
-
-    // Vlasnik: kartica je direktna prečica za kreiranje nove ponude.
-    if (isOwnProfile) {
-      if (tab.id === "adventures") {
-        navigate("/create-event");
-        return;
-      }
-
-      if (tab.id === "accommodation") {
-        openCreateStay();
-        return;
-      }
-
-      if (tab.id === "services") {
-        openCreateOffer("service");
-        return;
-      }
-
-      if (tab.id === "rentals") {
-        openCreateOffer("rental");
-      }
-
-      return;
-    }
-
-    // Public category navigation goes to the full category rather than just its first item.
-    const sectionIds={adventures:"events",accommodation:"accommodation",services:"services",rentals:"rentals"};
-    const target=document.getElementById(sectionIds[tab.id]);
-    if(target)target.scrollIntoView({behavior:"auto",block:"start"});
+  const tabOptions=[{id:"offers",label:"Ponude",icon:"package"},{id:"gallery",label:"Galerija",icon:"camera"},{id:"about",label:"O domaćinu",icon:"users"},{id:"reviews",label:"Recenzije",icon:"star"},...(hasMapContent?[{id:"location",label:"Lokacija",icon:"mapPin"}]:[])];
+  const currentTab=tabOptions.some(t=>t.id===profileTab)?profileTab:"offers";
+  const availableTabs=contentTabs.filter(t=>isOwnProfile||t.count>0);
+  const currentFilter=availableTabs.some(t=>t.id===offerFilter)?offerFilter:"all";
+  const totalOffers=publicContentTabs.reduce((sum,t)=>sum+t.count,0);
+  const rating=publicRating?.hostId===profile.id?publicRating.row:null;
+  const ratingCount=Number(rating?.total_reviews||0);
+  const canShow=t=>currentFilter==="all"||currentFilter===t;
+  const createListing=id=>{
+    if(id==="adventures")navigate("/create-event");
+    else if(id==="accommodation")openCreateStay();
+    else if(id==="services")openCreateOffer("service");
+    else if(id==="rentals")openCreateOffer("rental");
   };
+  const selectTab=id=>{setProfileTab(id);if(id==="offers")setOfferFilter("all");};
 
   return (
     <>
@@ -3152,123 +2773,26 @@ export default function HostProfile() {
 
       <HostProfileStyles />
 
-      <main className="hostProfilePage">
+      <main className="hostProfilePage hostEditorialProfile hostCompactProfile">
 
         <section className="profileShell">
-          <div className="profileHero">
-            <img
-              src={
-                profile.cover_url ||
-                FALLBACK_COVER
-              }
-              alt=""
-              className="coverImage"
-            />
-
-            <div className="coverOverlay" />
-            <div className="premiumHostSignature">MEETOUTDOORS / LOCAL EXPERIENCES</div>
-            <div className="heroGlow" />
-
-            {isOwnProfile && (
-              <Link
-                to="/dashboard?section=profile"
-                className="heroEditButton heroEditFloating"
-              >
-                <Icon name="edit" size={15} />
-                <Localized text="Moj profil i galerija" />
-              </Link>
-            )}
-
-
-
+          <div className="hpCompactHero">
+            <img className="hpCompactCover" src={profile.cover_url||FALLBACK_COVER} alt="" fetchPriority="high"/>
+            <div className="hpCompactCoverShade"/>
+            <span className="hpCompactBrand">MEETOUTDOORS <span> / </span> LOCAL EXPERIENCES</span>
+            {isOwnProfile&&<Link className="hpCompactEdit" to="/dashboard?section=profile"><Icon name="edit" size={16}/><Localized text="Uredi profil"/></Link>}
           </div>
-
-        <section className="profileIdentityCard">
-          <div className="identityMain">
-            <img
-              src={profile.avatar_url || FALLBACK_AVATAR}
-              alt={displayName}
-              className="identityAvatar"
-            />
-
-            <div className="identityCopy">
-              <div className="identityEyebrow">
-                <span className={profile.is_verified ? "identityVerified hostIdentityChecked" : "identityVerified"}>
-                  <Icon name={profile.is_verified ? "verified" : "shield"} size={13} />
-                  {profile.is_verified
-                    ? "Verifikovani MeetOutdoors domaćin"
-                    : "MeetOutdoors domaćin"}
-                </span>
-                {completedHostId === profile.id && <HostCompletionBadge/>}
-                {HOST_ENTITIES.filter(([id])=>id===profile.host_entity_type).map(([id,title])=><span key={id} className="identityType"><Localized text={title}/></span>)}
-                {HOST_SPECIALTIES.filter(([id])=>(profile.host_specialties||[]).includes(id)).map(([id,title])=><span key={id} className="identityType"><Localized text={title}/></span>)}
-
-                {hasAccommodation && (
-                  <span className="identityType">
-                    <Icon name="home" size={12} />
-                    <Localized text="Smeštaj" />
-                  </span>
-                )}
-
-                {hasAdventures && (
-                  <span className="identityType">
-                    <Icon name="calendar" size={12} />
-                    <Localized text="Avanture" />
-                  </span>
-                )}
-
-                {serviceOffers.length > 0 && (
-                  <span className="identityType">
-                    <Icon name="sparkle" size={12} />
-                    <Localized text="Usluge" />
-                  </span>
-                )}
-
-                {rentalOffers.length > 0 && (
-                  <span className="identityType">
-                    <Icon name="package" size={12} />
-                    Iznajmljivanje
-                  </span>
-                )}
-              </div>
-
+          <header className="hpCompactIdentity">
+            <img className="hpCompactAvatar" src={profile.avatar_url||FALLBACK_AVATAR} alt={displayName}/>
+            <div className="hpCompactName">
+              <div className="hpCompactBadge"><Icon name={profile.is_verified?"verified":"shield"} size={15}/><span><Localized text={profile.is_verified?"Verifikovani domaćin":"MeetOutdoors domaćin"}/></span>{completedHostId===profile.id&&<HostCompletionBadge/>}</div>
               <h1>{displayName}</h1>
-
-              <div className="identityMeta">
-                {profile.username && <span>@{profile.username}</span>}
-                {location && (
-                  <>
-                    <span className="identityDot">•</span>
-                    <span>
-                      <Icon name="mapPin" size={13} />
-                      {location}
-                    </span>
-                  </>
-                )}
-              </div>
-
-              {activities.length > 0 && (
-                <div className="identityActivities">
-                  {activities.slice(0, 6).map((activity) => (
-                    <span key={activity}>{activity}</span>
-                  ))}
-                </div>
-              )}
+              <div className="hpCompactMeta"><span>@{profile.username}</span><span><Icon name="mapPin" size={14}/>{location}</span></div>
+              {profile.bio&&<button type="button" className="hpCompactBio" onClick={()=>selectTab("about")}>{profile.bio}</button>}
             </div>
-          </div>
-
-          <div className="identityActions">
-            {!isOwnProfile && (
-              <button
-                type="button"
-                className="identityContactButton"
-                onClick={() => setContactModalOpen(true)}
-              >
-                <Icon name="phone" size={16} />
-                Kontaktiraj domaćina
-              </button>
-            )}
-
+            <div className="hpCompactActions">
+              {!isOwnProfile&&<button type="button" className="identityContactButton" onClick={()=>setContactModalOpen(true)}><Icon name="phone" size={16}/><Localized text="Kontaktiraj"/></button>}
+              {isOwnProfile&&<Link className="identityContactButton" to="/dashboard?section=gallery"><Icon name="camera" size={16}/><Localized text="Dodaj medije"/></Link>}
             <ShareSheet
               type="host"
               title={displayName}
@@ -3281,589 +2805,33 @@ export default function HostProfile() {
               triggerEyebrow=""
               triggerLabel="Podeli"
             />
+            </div>
+          </header>
+          <div className="hpCompactFacts">
+            <button type="button" onClick={()=>selectTab("offers")}><Icon name="package" size={18}/><strong>{totalOffers}</strong><span><Localized text="Aktivne ponude"/></span></button>
+            <button type="button" onClick={()=>selectTab("reviews")}><Icon name="star" size={18}/><strong>{ratingCount>0&&Number.isFinite(Number(rating?.average_rating))?Number(rating.average_rating).toFixed(1):"—"}</strong><span><Localized text="Ocena"/></span></button>
+            <button type="button" onClick={()=>selectTab("reviews")}><Icon name="users" size={18}/><strong>{rating?ratingCount:"—"}</strong><span><Localized text="Recenzije"/></span></button>
           </div>
-        </section>
-
-        <nav className="publicProfileNav" aria-label="Sadržaj profila">
-          <a href="#host-about"><Localized text="O domaćinu"/></a><a href="#host-gallery"><Localized text="Galerija"/></a><a href="#host-offers"><Localized text="Ponude"/></a><a href="#host-reviews"><Localized text="Recenzije"/></a>{hasMapContent&&<a href="#host-map"><Localized text="Lokacija"/></a>}
-        </nav>
-        {isOwnProfile && <div className="hpOwnerTools"><span><Icon name="edit" size={17}/> <Localized text="Vlasničke opcije"/></span><Link to="/dashboard?section=profile"><Localized text="Uredi profil"/></Link><Link to="/dashboard?section=gallery"><Icon name="camera" size={17}/><Localized text="Dodaj fotografije i snimke"/></Link><Link to="/dashboard?section=listings"><Localized text="Moje ponude"/></Link></div>}
-        {isOwnProfile && <HostListingArchive hostId={profile.id} onRestored={loadProfile} onRevision={events.length+offers.length+accommodations.length} />}
-        <div className="hpEditorialIntro">
-            <div className="mainGrid" id="host-about">
-              <div className="mainColumn">
-                <section className="contentCard aboutCard">
-                  <div className="sectionHeading">
-                    <div>
-                      <span className="sectionKicker">
-                        O domaćinu
-                      </span>
-
-                      <h2>
-                        Upoznajte domaćina.
-                      </h2>
-                    </div>
-
-                    <span className="sectionIcon">
-                      <Icon
-                        name="compass"
-                        size={21}
-                      />
-                    </span>
-                  </div>
-
-                  <p className="hostBio">
-                    {profile.bio ||
-                      "Ovaj domaćin još nije dodao opis. Uskoro će ovde biti više informacija o iskustvu, pristupu organizaciji i avanturama koje nudi."}
-                  </p>
-
-                  {(hasAdventures || hostCheckins.length > 0 || hasOffers) && (
-                    <div className="hostStoryStats">
-                      {hasAdventures && (
-                        <article>
-                          <span>{activeEvents.length}</span>
-                          <small>avantura</small>
-                        </article>
-                      )}
-
-                      {hostCheckins.length > 0 && (
-                        <article>
-                          <span>{hostCheckins.length}</span>
-                          <small>GPS check-inova</small>
-                        </article>
-                      )}
-
-                      {hasOffers && (
-                        <article>
-                          <span>{offers.length}</span>
-                          <small>aktivnih ponuda</small>
-                        </article>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="profilePresence">
-                    <span className="profilePresenceDot" />
-                    <span>
-                      {hasAdventures || hasAccommodation || hasOffers
-                        ? "Aktivan MeetOutdoors domaćin"
-                        : "MeetOutdoors profil domaćina"}
-                    </span>
-                  </div>
-
-                  <div className="trustMessage">
-                    <span>
-                      <Icon
-                        name="shield"
-                        size={18}
-                      />
-                    </span>
-
-                    <div>
-                      <strong>
-                        Profil domaćina
-                      </strong>
-
-                      <p>
-                        Upoznaj domaćina, njegove ponude, lokacije i utiske zajednice pre nego što ga kontaktiraš.
-                      </p>
-                    </div>
-                  </div>
-                </section>
-
-                <section className="contentCard">
-                  <div className="sectionHeading">
-                    <div>
-                      <span className="sectionKicker">
-                        Outdoor aktivnosti
-                      </span>
-
-                      <h2>
-                        Aktivnosti i iskustva.
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="activityList">
-                    {activities.length > 0 ? (
-                      activities.map(
-                        (activity) => (
-                          <span
-                            key={activity}
-                            className="activityChip"
-                          >
-                            <Icon
-                              name="check"
-                              size={14}
-                            />
-                            {activity}
-                          </span>
-                        )
-                      )
-                    ) : (
-                      <div className="emptyInline">
-                        Aktivnosti još nisu dodate.
-                      </div>
-                    )}
-                  </div>
-                </section>
+          <nav className="hpCompactTabs" aria-label="Sadržaj profila">
+            {tabOptions.map(t=><button type="button" key={t.id} className={currentTab===t.id?"active":""} aria-pressed={currentTab===t.id} onClick={()=>selectTab(t.id)}><Icon name={t.icon} size={18}/><Localized text={t.label}/></button>)}
+          </nav>
+          <div className="hpCompactPanel" key={currentTab}>
+            {currentTab==="offers"&&<section id="host-offers">
+              <header className="hpCompactPanelHead"><div><small>MEETOUTDOORS COLLECTION</small><h2><Localized text="Izaberi svoje iskustvo."/></h2></div>{isOwnProfile&&<Link className="hpSmallLink" to="/dashboard?section=listings"><Localized text="Moje ponude"/> <Icon name="arrowRight" size={15}/></Link>}</header>
+              {availableTabs.length>1&&<div className="hpCompactFilters" aria-label="Kategorije ponuda"><button type="button" aria-pressed={currentFilter==="all"} className={currentFilter==="all"?"active":""} onClick={()=>setOfferFilter("all")}><Localized text="Sve"/> <span>{totalOffers}</span></button>{availableTabs.map(t=><button key={t.id} type="button" aria-pressed={currentFilter===t.id} className={currentFilter===t.id?"active":""} onClick={()=>setOfferFilter(t.id)}><Localized text={t.label}/> <span>{t.count}</span></button>)}</div>}
+              {isOwnProfile&&<div className="hpCompactCreate">{availableTabs.filter(t=>canShow(t.id)).map(t=><button type="button" key={t.id} onClick={()=>createListing(t.id)}><Icon name="plus" size={15}/><Localized text={t.actionLabel}/></button>)}</div>}
+              <div className="hpCompactGrid">
+                {canShow("adventures")&&(isOwnProfile?isAdventureHost||hasAdventures:hasAdventures)&&activeEvents.map(event=><EventCard key={"event-"+event.id} event={event} isOwner={isOwnProfile} onEdit={item=>navigate("/edit-event/"+item.id)} onDelete={deleteEvent}/>)}
+                {canShow("accommodation")&&(isOwnProfile?isAccommodationHost||hasAccommodation:hasAccommodation)&&accommodations.map(item=><AccommodationCard key={"stay-"+item.id} item={item} isOwner={isOwnProfile} onEdit={openEditStay} onDelete={deleteStay} onContact={()=>setContactModalOpen(true)}/>)}
+                {canShow("services")&&serviceOffers.map(item=><OfferCard key={"service-"+item.id} item={item} isOwner={isOwnProfile} onEdit={openEditOffer} onDelete={deleteOffer} onContact={()=>setContactModalOpen(true)}/>)}
+                {canShow("rentals")&&rentalOffers.map(item=><OfferCard key={"rental-"+item.id} item={item} isOwner={isOwnProfile} onEdit={openEditOffer} onDelete={deleteOffer} onContact={()=>setContactModalOpen(true)}/>)}
               </div>
-
-              <aside className="sideColumn">
-                <section className="contentCard contactCard">
-                  <div className="sectionHeading compact">
-                    <div>
-                      <span className="sectionKicker">
-                        <Localized text="Kontakt" />
-                      </span>
-
-                      <h2>
-                        Kontakt i predstavljanje.
-                      </h2>
-                    </div>
-                  </div>
-
-                  <div className="contactList">
-                    <p>Kontakt podaci dostupni su nakon odobrenja zahteva.</p>
-
-                    <ContactItem
-                      icon="video"
-                      title="Promo video"
-                      value={
-                        profile.promo_video_url
-                          ? "Pogledaj promo video"
-                          : ""
-                      }
-                      href={
-                        profile.promo_video_url
-                      }
-                      mutedText="Promo video nije dodat"
-                    />
-                  </div>
-                </section>
-
-                <section className="verifiedCard">
-                  <span className="verifiedIcon">
-                    <Icon
-                      name="shield"
-                      size={23}
-                    />
-                  </span>
-
-                  <div>
-                    <span className="verifiedLabel">
-                      MeetOutdoors sigurnost
-                    </span>
-
-                    <h3>
-                      Upoznaj domaćina pre kontakta.
-                    </h3>
-
-                    <p>
-                      Na jednom mestu vidiš šta domaćin nudi,
-                      gde se nalazi i kako da ga
-                      kontaktiraš direktno.
-                    </p>
-                  </div>
-                </section>
-              </aside>
-            </div>
-
-
-
-
-          <div id="host-gallery"><HostPublicExperiences key={profile.id} hostId={profile.id} initiallyOpen/></div>
-        </div>
-        {hasMultipleContentSections && (
-          <section className="hostCategoryShowcase" id="host-offers" aria-label="Šta domaćin nudi">
-            <div className="hostCategoryShowcaseHead">
-              <div>
-                <span>{isOwnProfile ? "UPRAVLJAJ PONUDOM" : "ŠTA OVAJ DOMAĆIN NUDI"}</span>
-                <h2>{isOwnProfile ? "Dodaj novu ponudu" : "Izaberi deo ponude"}</h2>
-              </div>
-              <p>
-                {isOwnProfile
-                  ? "Izaberi kategoriju i odmah započni kreiranje."
-                  : "Izaberi kategoriju i pogledaj sve objavljene ponude."}
-              </p>
-            </div>
-
-            <div className="hostCategoryRail">
-              {contentTabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  className="hostCategoryCard"
-                  onClick={() => handleCategoryCardClick(tab)}
-                  aria-label={
-                    isOwnProfile
-                      ? tab.actionLabel
-                      : `Otvori ${tab.label.toLowerCase()}`
-                  }
-                >
-                  <img loading="lazy" decoding="async" {...responsivePhoto(tab.image)} alt="" />
-                  <span className="hostCategoryShade" />
-
-                  <span className="hostCategoryIcon">
-                    <Icon name={tab.icon} size={18} />
-                  </span>
-
-                  <span className="hostCategoryCopy">
-                    <small>{tab.eyebrow}</small>
-                    <strong>{tab.label}</strong>
-                    <em>
-                      {isOwnProfile
-                        ? tab.actionLabel
-                        : tab.count > 0
-                          ? `${tab.count} ${tab.count === 1 ? "ponuda" : "ponude"}`
-                          : ""}
-                    </em>
-                  </span>
-
-                  <span className="hostCategoryArrow">
-                    <Icon name="arrowRight" size={16} />
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <div className="hostCategorySwipeHint">
-              <span>
-                {isOwnProfile
-                  ? "Prevuci i izaberi šta želiš da dodaš"
-                  : "Prevuci za ostale kategorije"}
-              </span>
-              <Icon name="arrowRight" size={14} />
-            </div>
-          </section>
-        )}
-
-          <div className={`profileContent ${singleContentSection ? "singlePurposeProfile" : ""}`}>
-            <section className="hostOffersPriority" id={hasMultipleContentSections?undefined:"host-offers"}>
-              <div className="priorityHeading">
-                <span>GLAVNA PONUDA</span>
-                <h2>Šta domaćin nudi</h2>
-                <p>Pronađi iskustvo koje ti odgovara i pogledaj detalje ponude.</p>
-              </div>
-            </section>
-
-            {showAdventures && (hasAdventures || (isOwnProfile && isAdventureHost)) && (
-            <section
-              id="events"
-              className="listingSection adventureRailSection"
-            >
-              <div className="listingHeader">
-                <div>
-                  <span className="sectionKicker">
-                    Aktuelne avanture
-                  </span>
-
-                  <h2>
-                    Izaberi sledeće iskustvo
-                  </h2>
-
-                  <p>
-                    Prevuci kartice horizontalno i pogledaj šta ovaj domaćin trenutno organizuje.
-                  </p>
-                </div>
-
-                {isOwnProfile && isAdventureHost && (
-                  <Link
-                    to="/create-event"
-                    className="sectionAction"
-                  >
-                    Kreiraj avanturu
-                    <Icon
-                      name="arrowRight"
-                      size={17}
-                    />
-                  </Link>
-                )}
-              </div>
-
-              {activeEvents.length === 1 ? (
-                <SingleAdventureFeature
-                  event={activeEvents[0]}
-                  isOwner={isOwnProfile}
-                  onEdit={(event) => navigate(`/edit-event/${event.id}`)}
-                  onDelete={deleteEvent}
-                  onContact={() => setContactModalOpen(true)}
-                />
-              ) : activeEvents.length > 1 ? (
-                <div className={`adventureRailShell ${activeEvents.length === 2 ? "twoListingShell" : "multiListingShell"}`}>
-                  <div className={`adventureSwipeRail ${activeEvents.length === 2 ? "twoListingRail" : ""}`} aria-label="Aktuelne avanture">
-                    {activeEvents.map((event) => (
-                      <EventCard
-                        key={event.id}
-                        event={event}
-                        isOwner={isOwnProfile}
-                        onEdit={(item) => navigate(`/edit-event/${item.id}`)}
-                        onDelete={deleteEvent}
-                      />
-                    ))}
-                  </div>
-                  {activeEvents.length > 2 && (
-                    <div className="adventureSwipeHint">
-                      <span>Prevuci za još</span>
-                      <Icon name="arrowRight" size={14} />
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <div className="emptyListing">
-                  <span>
-                    <Icon
-                      name="calendar"
-                      size={27}
-                    />
-                  </span>
-
-                  <h3>
-                    Trenutno nema aktuelnih avantura.
-                  </h3>
-
-                  <p>
-                    Kada domaćin objavi novu avanturu, pojaviće se ovde.
-                  </p>
-
-                  {isOwnProfile && (
-                    <Link to="/create-event">
-                      Objavi prvu avanturu
-                      <Icon
-                        name="arrowRight"
-                        size={16}
-                      />
-                    </Link>
-                  )}
-                </div>
-              )}
-            </section>
-            )}
-
-            {showOverview && (
-              <>
-
-            {showAccommodation && (hasAccommodation || (isOwnProfile && isAccommodationHost)) && (
-              <section
-                id="accommodation"
-                className="listingSection accommodationSection"
-              >
-                <div className="listingHeader">
-                  <div>
-                    <span className="sectionKicker">Smeštaj u prirodi</span>
-                    <h2>Odmor koji počinje napolju</h2>
-                    <p>
-                      Pronađi smeštaj i kontaktiraj domaćina direktno za termin i detalje.
-                    </p>
-                  </div>
-
-                  {isOwnProfile && isAccommodationHost && (
-                    accommodations.length === 1 ? (
-                      <button
-                        type="button"
-                        className="sectionAction"
-                        onClick={() => openEditStay(accommodations[0])}
-                      >
-                        <Icon name="edit" size={16} />
-                        Uredi smeštaj
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="sectionAction"
-                        onClick={openCreateStay}
-                      >
-                        <Icon name="plus" size={16} />
-                        Dodaj smeštaj
-                      </button>
-                    )
-                  )}
-                </div>
-
-                {accommodations.length === 1 ? (
-                  <SingleAccommodationFeature
-                    item={accommodations[0]}
-                    isOwner={isOwnProfile}
-                    onEdit={openEditStay}
-                    onDelete={deleteStay}
-                    onContact={() => setContactModalOpen(true)}
-                  />
-                ) : accommodations.length > 1 ? (
-                  <div className={`stayRailShell ${accommodations.length === 2 ? "twoListingShell" : "multiListingShell"}`}>
-                    <div className={`staySwipeRail ${accommodations.length === 2 ? "twoListingRail" : ""}`} aria-label="Smeštaj domaćina">
-                      {accommodations.map((item) => (
-                        <AccommodationCard
-                          key={item.id}
-                          item={item}
-                          isOwner={isOwnProfile}
-                          onEdit={openEditStay}
-                          onDelete={deleteStay}
-                          onContact={() => setContactModalOpen(true)}
-                        />
-                      ))}
-                    </div>
-
-                    {accommodations.length > 2 && <div className="adventureSwipeHint">
-                      <span>Prevuci za još smeštaja</span>
-                      <Icon name="arrowRight" size={14} />
-                    </div>}
-                  </div>
-                ) : (
-                  isOwnProfile && isAccommodationHost ? (
-                    <div className="emptyListing compactEmpty">
-                      <span><Icon name="home" size={27} /></span>
-                      <h3>Dodaj prvi smeštaj.</h3>
-                      <p>
-                        Jedna dobra fotografija, kratak opis, broj gostiju i cena — dovoljno za početak.
-                      </p>
-                      <button type="button" onClick={openCreateStay}>
-                        <Icon name="plus" size={15} />
-                        Dodaj smeštaj
-                      </button>
-                    </div>
-                  ) : null
-                )}
-              </section>
-            )}
-
-            {showServices && (serviceOffers.length > 0 || (isOwnProfile && isServiceHost)) && (
-              <section
-                id="services"
-                className="listingSection offersSection"
-              >
-                <div className="listingHeader">
-                  <div>
-                    <span className="sectionKicker"><Localized text="Usluge" /></span>
-                    <h2>Usluge ovog domaćina</h2>
-                    <p>
-                      Pogledaj usluge koje domaćin nudi i dogovori detalje direktno.
-                    </p>
-                  </div>
-
-                  {isOwnProfile && isServiceHost && (
-                    <button
-                      type="button"
-                      className="sectionAction offerAddButton"
-                      onClick={() => openCreateOffer("service")}
-                    >
-                      <Icon name="plus" size={16} />
-                      Dodaj uslugu
-                    </button>
-                  )}
-                </div>
-
-                {serviceOffers.length === 1 ? (
-                  <SingleOfferFeature
-                    item={serviceOffers[0]}
-                    isOwner={isOwnProfile}
-                    onEdit={openEditOffer}
-                    onDelete={deleteOffer}
-                    onContact={() => setContactModalOpen(true)}
-                  />
-                ) : serviceOffers.length > 1 ? (
-                  <div className={`offerRailShell ${serviceOffers.length === 2 ? "twoListingShell" : "multiListingShell"}`}>
-                    <div className={`offerSwipeRail ${serviceOffers.length === 2 ? "twoListingRail" : ""}`} aria-label="Usluge domaćina">
-                      {serviceOffers.map((item) => (
-                        <OfferCard
-                          key={item.id}
-                          item={item}
-                          isOwner={isOwnProfile}
-                          onEdit={openEditOffer}
-                          onDelete={deleteOffer}
-                          onContact={() => setContactModalOpen(true)}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="adventureSwipeHint">
-                      <span>Prevuci za još usluga</span>
-                      <Icon name="arrowRight" size={14} />
-                    </div>
-                  </div>
-                ) : isOwnProfile && isServiceHost ? (
-                  <div className="emptyListing compactEmpty">
-                    <span><Icon name="sparkle" size={27} /></span>
-                    <h3>Dodaj prvu uslugu.</h3>
-                    <p>Predstavi uslugu koju ljudi mogu direktno da dogovore sa tobom.</p>
-                    <button type="button" onClick={() => openCreateOffer("service")}>
-                      <Icon name="plus" size={15} />
-                      Dodaj uslugu
-                    </button>
-                  </div>
-                ) : null}
-              </section>
-            )}
-
-            {showRentals && (rentalOffers.length > 0 || (isOwnProfile && isRentalHost)) && (
-              <section
-                id="rentals"
-                className="listingSection offersSection"
-              >
-                <div className="listingHeader">
-                  <div>
-                    <span className="sectionKicker">Iznajmljivanje</span>
-                    <h2>Oprema i vozila za iznajmljivanje</h2>
-                    <p>
-                      Pogledaj šta možeš da iznajmiš i kontaktiraj domaćina direktno.
-                    </p>
-                  </div>
-
-                  {isOwnProfile && isRentalHost && (
-                    <button
-                      type="button"
-                      className="sectionAction offerAddButton"
-                      onClick={() => openCreateOffer("rental")}
-                    >
-                      <Icon name="plus" size={16} />
-                      Dodaj iznajmljivanje
-                    </button>
-                  )}
-                </div>
-
-                {rentalOffers.length === 1 ? (
-                  <SingleOfferFeature
-                    item={rentalOffers[0]}
-                    isOwner={isOwnProfile}
-                    onEdit={openEditOffer}
-                    onDelete={deleteOffer}
-                    onContact={() => setContactModalOpen(true)}
-                  />
-                ) : rentalOffers.length > 1 ? (
-                  <div className={`offerRailShell ${rentalOffers.length === 2 ? "twoListingShell" : "multiListingShell"}`}>
-                    <div className={`offerSwipeRail ${rentalOffers.length === 2 ? "twoListingRail" : ""}`} aria-label="Iznajmljivanje domaćina">
-                      {rentalOffers.map((item) => (
-                        <OfferCard
-                          key={item.id}
-                          item={item}
-                          isOwner={isOwnProfile}
-                          onEdit={openEditOffer}
-                          onDelete={deleteOffer}
-                          onContact={() => setContactModalOpen(true)}
-                        />
-                      ))}
-                    </div>
-
-                    <div className="adventureSwipeHint">
-                      <span>Prevuci za još ponuda</span>
-                      <Icon name="arrowRight" size={14} />
-                    </div>
-                  </div>
-                ) : isOwnProfile && isRentalHost ? (
-                  <div className="emptyListing compactEmpty">
-                    <span><Icon name="package" size={27} /></span>
-                    <h3>Dodaj prvo iznajmljivanje.</h3>
-                    <p>Dodaj opremu ili vozilo koje korisnici mogu direktno da iznajme od tebe.</p>
-                    <button type="button" onClick={() => openCreateOffer("rental")}>
-                      <Icon name="plus" size={15} />
-                      Dodaj iznajmljivanje
-                    </button>
-                  </div>
-                ) : null}
-              </section>
-            )}
-
-            <HostPublicTeam hostId={profile.id} />
-
+              {(currentFilter==="all"?totalOffers===0:!availableTabs.find(t=>t.id===currentFilter)?.count)&&<div className="hpCompactEmpty"><Icon name="compass" size={30}/><h3><Localized text="Trenutno nema aktivnih ponuda."/></h3><p><Localized text="Nove ponude će se pojaviti ovde."/></p></div>}
+              {isOwnProfile&&<details className="hpArchive"><summary><Localized text="Arhiva ponuda"/></summary><HostListingArchive hostId={profile.id} onRestored={loadProfile} onRevision={events.length+offers.length+accommodations.length}/></details>}
+            </section>}
+            {currentTab==="gallery"&&<section id="host-gallery" className="hpCompactGallery">
+              {isOwnProfile&&<Link className="hpSmallLink" to="/dashboard?section=gallery"><Icon name="plus" size={16}/><Localized text="Dodaj fotografije i snimke"/></Link>}
+              <HostPublicExperiences key={profile.id} hostId={profile.id} initiallyOpen compact/>
             {hasGallery && (
             <section className="hostGallerySection" id="host-community-gallery">
               <div className="listingHeader">
@@ -3955,13 +2923,18 @@ export default function HostProfile() {
 
             )}
 
-              </>
-            )}
-
-
-
-            <VerifiedHostReviews key={profile.id + ":" + isOwnProfile} hostId={profile.id} isOwner={isOwnProfile} />
-
+            </section>}
+            {currentTab==="about"&&<section id="host-about" className="hpCompactAbout">
+              <header className="hpCompactPanelHead"><div><small>LOCAL HOST</small><h2><Localized text="Upoznajte domaćina."/></h2></div>{isOwnProfile&&<Link className="hpSmallLink" to="/edit-profile"><Localized text="Uredi opis"/></Link>}</header>
+              <p className="hpCompactFullBio">{profile.bio||"Domaćin još nije dodao opis."}</p>
+              <div className="hpCompactChips">{HOST_ENTITIES.filter(([id])=>id===profile.host_entity_type).map(([id,title])=><span key={id}><Localized text={title}/></span>)}{HOST_SPECIALTIES.filter(([id])=>(profile.host_specialties||[]).includes(id)).map(([id,title])=><span key={id}><Localized text={title}/></span>)}{activities.map(activity=><span key={activity}>{activity}</span>)}</div>
+              {profile.promo_video_url&&<ContactItem icon="video" title="Promo video" value="Pogledaj promo video" href={profile.promo_video_url} mutedText="Promo video nije dodat"/>}
+              <div className="hpCompactContactNote"><Icon name="shield" size={19}/><span><Localized text="Kontakt podaci dostupni su nakon odobrenja zahteva."/></span></div>
+              <HostPublicTeam hostId={profile.id}/>
+              {hostCheckins.length>0&&<button className="hpSmallLink" type="button" onClick={()=>selectTab(hasMapContent?"location":"gallery")}><Icon name="mapPin" size={16}/>{hostCheckins.length} GPS check-inova</button>}
+            </section>}
+            {currentTab==="reviews"&&<VerifiedHostReviews key={profile.id+":"+isOwnProfile} hostId={profile.id} isOwner={isOwnProfile}/>}
+            {currentTab==="location"&&<>
             {hasMapContent && (
             <section
               id="host-map"
@@ -4046,6 +3019,7 @@ export default function HostProfile() {
             </section>
             )}
 
+            </>}
           </div>
         </section>
 
@@ -9002,6 +7976,21 @@ body .hostEditorialProfile .hostCategoryCard{min-height:140px!important;border-r
 body .hostEditorialProfile .listingSection{padding:22px!important;background:white!important;border-radius:18px!important;box-shadow:none!important;margin-top:14px!important}
 body .hostEditorialProfile .priorityHeading h2{font-size:clamp(26px,3.2vw,36px)!important}
 @media(max-width:760px){body .hostEditorialProfile .profileHero{height:240px!important;min-height:0!important;border-radius:16px 16px 0 0!important}body .hostEditorialProfile .premiumHostSignature{bottom:14px;left:14px;font-size:9px}body .hostEditorialProfile .profileIdentityCard{padding:16px!important;border-radius:0 0 16px 16px!important}body .hostEditorialProfile .identityMain{align-items:flex-start!important;gap:12px!important}body .hostEditorialProfile .identityAvatar{width:68px!important;height:68px!important}body .hostEditorialProfile .identityCopy h1{font-size:25px!important}body .hostEditorialProfile .identityEyebrow{flex-wrap:wrap!important}body .hostEditorialProfile .identityType{font-size:10px!important}body .hostEditorialProfile .publicProfileNav{top:68px;margin:12px 0!important;padding:3px 4px!important}body .hostEditorialProfile .publicProfileNav a{padding:9px 10px!important;font-size:12px!important}body .hostEditorialProfile .hpEditorialIntro{gap:12px;margin:12px 0 20px}body .hostEditorialProfile .hpEditorialIntro .mainGrid{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}body .hostEditorialProfile .contentCard,body .hostEditorialProfile .verifiedCard,body .hostEditorialProfile .listingSection,body .hostEditorialProfile .hpEditorialIntro .mo-experiences{padding:15px!important}body .hostEditorialProfile .hpEditorialIntro .mo-experience-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}body .hostEditorialProfile .hpEditorialIntro .mo-experience-card p,body .hostEditorialProfile .hpEditorialIntro .mo-experience-card>a{padding:7px;font-size:11px}.hpOwnerTools{padding:10px;gap:6px}.hpOwnerTools>span{width:100%}.hpOwnerTools>a{font-size:12px;padding:8px}.hpOwnerTools>a svg{width:15px}}
+
+/* Compact host storefront: one selected panel, not a stacked landing page. */
+body .hostCompactProfile{background:#f6f8f5!important;padding:88px 20px 48px!important}
+body .hostCompactProfile .profileShell{max-width:1120px!important;display:block!important;background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+.hpCompactHero{height:clamp(160px,25vw,300px);position:relative;overflow:hidden;border-radius:22px 22px 0 0;background:#233d32}.hpCompactCover{width:100%;height:100%;object-fit:cover;display:block}.hpCompactCoverShade{position:absolute;inset:0;background:linear-gradient(180deg,#0d241e60,transparent 40%,#0d241e60)}.hpCompactBrand{position:absolute;left:22px;top:20px;color:white;font-size:10px;font-weight:800;letter-spacing:.13em;text-shadow:0 1px 8px #000}.hpCompactBrand span{opacity:.6}.hpCompactEdit{position:absolute;right:16px;top:14px;display:flex;gap:6px;align-items:center;background:#ffffffeb;border-radius:9px;padding:10px 12px;color:#233d32!important;font-size:12px;font-weight:750}
+.hpCompactIdentity{background:#fff;border:1px solid #e0e7de;border-top:0;display:grid;grid-template-columns:104px minmax(0,1fr) auto;gap:16px;align-items:center;padding:18px 24px;position:relative}.hpCompactAvatar{width:104px;height:104px;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px #dce5df;border:4px solid #fff}.hpCompactName{min-width:0}.hpCompactName h1{color:#18392e;font:700 clamp(26px,4vw,43px)/1.08 Georgia,serif;letter-spacing:-.045em;margin:5px 0 6px;overflow-wrap:anywhere}.hpCompactBadge{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:11px;font-weight:750;color:#236557}.hpCompactMeta{display:flex;gap:9px;flex-wrap:wrap;font-size:12px;color:#62746b}.hpCompactMeta span{display:flex;gap:4px;align-items:center}.hpCompactBio{border:0;background:transparent;padding:0;text-align:left;color:#53675e;font:inherit;font-size:13px;line-height:1.5;margin-top:8px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer;max-width:620px}.hpCompactActions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}.hpCompactActions .identityContactButton,.hpCompactActions .identityShareButton{display:inline-flex!important;align-items:center;justify-content:center;gap:7px;padding:10px 13px!important;min-height:42px!important;border-radius:10px!important;font-size:13px!important;white-space:nowrap}
+.hpCompactFacts{background:white;border:1px solid #e0e7de;border-top:0;border-radius:0 0 18px 18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 14px}.hpCompactFacts button{background:none;border:0;border-right:1px solid #e3eae1;display:flex;align-items:center;justify-content:center;gap:7px;color:#345951;min-height:42px;cursor:pointer;font:inherit}.hpCompactFacts button:last-child{border:0}.hpCompactFacts strong{font-size:20px;color:#18392e;font-variant-numeric:tabular-nums}.hpCompactFacts span{font-size:12px;color:#62746b}
+.hpCompactTabs{display:flex;align-items:center;overflow-x:auto;scrollbar-width:none;gap:6px;margin:14px 0 10px;background:white;border:1px solid #e0e7de;border-radius:14px;padding:5px;position:sticky;top:80px;z-index:8}.hpCompactTabs button{flex:1 0 auto;display:flex;gap:8px;align-items:center;justify-content:center;min-height:44px;padding:9px 16px;border:0;background:none;border-radius:10px;color:#4f685d;font:inherit;font-size:13px;font-weight:750;white-space:nowrap;cursor:pointer}.hpCompactTabs button.active{background:#233d32;color:white}.hpCompactTabs button:not(.active):hover{background:#edf2ea}
+.hpCompactPanel{background:#fff;border:1px solid #e0e7de;border-radius:18px;padding:22px;min-width:0}.hpCompactPanelHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.hpCompactPanelHead small{font-size:10px;letter-spacing:.13em;color:#68846f;font-weight:800}.hpCompactPanelHead h2{font:700 clamp(24px,3.2vw,34px)/1.12 Georgia,serif;color:#18392e;letter-spacing:-.04em;margin:5px 0}.hpSmallLink{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #dce5df;border-radius:9px;background:#f4f7f1;color:#233d32!important;font:inherit;font-size:12px;font-weight:750;cursor:pointer;text-decoration:none;min-height:38px}.hpCompactFilters,.hpCompactCreate{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;margin:0 0 14px;padding:2px}.hpCompactFilters button,.hpCompactCreate button{border:1px solid #e0e7de;border-radius:9px;padding:8px 12px;background:white;color:#345951;font:inherit;font-size:12px;font-weight:700;display:flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;min-height:36px}.hpCompactFilters button.active{border-color:#233d32;background:#e9f0e3;color:#233d32}.hpCompactFilters button span{font-size:10px;color:#698073}.hpCompactCreate button{background:#f4f7f1}
+.hpCompactGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}.hpCompactGrid:empty{display:none}.hpCompactGrid>:is(.hostListingCard,.offerCard,.stayCard){width:100%!important;max-width:none!important;min-width:0!important;flex:none!important;border-radius:14px!important;border:1px solid #dce5df!important;box-shadow:none!important;overflow:hidden;margin:0!important}.hpCompactGrid :is(.hostListingImage,.offerCardMedia,.stayCardMedia){height:180px!important;min-height:0!important;aspect-ratio:auto!important;border-radius:0!important}.hpCompactGrid :is(.hostListingImage,.offerCardMedia,.stayCardMedia)>img{height:100%!important;width:100%!important;object-fit:cover!important}.hpCompactGrid :is(.adventureCardImageCopy,.offerCardHeroCopy,.stayHeroCopy){padding:8px!important;bottom:6px!important;left:6px!important;right:6px!important}.hpCompactGrid :is(.adventureCardImageCopy,.offerCardHeroCopy,.stayHeroCopy) h3{font-size:17px!important;line-height:1.2!important;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:4px 0!important}.hpCompactGrid :is(.hostListingBody,.offerCardBody,.stayCardBody){padding:12px!important;gap:8px!important;min-height:0!important}.hpCompactGrid :is(.hostListingDescription,.offerCardBody>p,.stayCardBody>p){font-size:12px!important;line-height:1.5!important;display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-height:0!important;height:auto!important;margin:0!important}.hpCompactGrid :is(.offerCardBottom,.stayMeta,.adventureCardMeta){gap:6px!important;margin:0!important}.hpCompactGrid :is(.offerCardBottom,.stayMeta,.adventureCardMeta) strong{font-size:15px!important}.hpCompactGrid :is(.offerContactButton,.stayContactButton,.offerDetailsLink,.stayDetailsLink){min-height:36px!important;padding:8px!important;font-size:11px!important;border-radius:8px!important}.hpCompactGrid .adventureCardFooter{padding-top:8px!important}.hpCompactGrid .adventureCardState{font-size:10px!important}.hpCompactGrid .adventureOwnerActions{padding:8px!important}.hpCompactEmpty{display:grid;justify-items:center;text-align:center;color:#64796b;padding:26px 8px;background:#f6f8f4;border-radius:12px}.hpCompactEmpty h3{color:#233d32;font-size:17px;margin:10px 0 4px}.hpCompactEmpty p{font-size:13px;margin:0}
+.hpCompactAbout .hpCompactFullBio{white-space:pre-wrap;font-size:15px;line-height:1.75;color:#4c6155;overflow-wrap:anywhere;margin:0 0 16px}.hpCompactChips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:16px}.hpCompactChips span{font-size:12px;padding:6px 10px;border-radius:7px;background:#eaf1e7;color:#345951;font-weight:650}.hpCompactContactNote{display:flex;gap:8px;align-items:center;color:#62746b;font-size:13px;margin:14px 0;padding:12px;background:#f4f7f1;border-radius:9px}.hpCompactGallery>.hpSmallLink{margin-bottom:10px}.hpCompactGallery .mo-experiences,.hpCompactPanel .verifiedHostReviews,.hpCompactPanel .hostMapSection,.hpCompactPanel .hostGallerySection{margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}.hpCompactPanel .hostGallerySection{margin-top:16px!important}.hpCompactPanel .hostLeaflet{height:320px!important;min-height:0!important}.hpCompactPanel .hostMapFrame{height:auto!important;min-height:0!important}
+@media(max-width:900px){.hpCompactGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hpCompactIdentity{grid-template-columns:88px minmax(0,1fr);gap:12px}.hpCompactAvatar{width:88px;height:88px}.hpCompactActions{grid-column:1/-1;justify-content:flex-end}}
+@media(max-width:760px){body .hostCompactProfile{padding:72px 10px 30px!important}.hpCompactHero{height:174px;border-radius:15px 15px 0 0}.hpCompactBrand{left:12px;top:12px;font-size:9px}.hpCompactEdit{right:9px;top:9px;padding:7px 9px;font-size:11px}.hpCompactIdentity{padding:12px;grid-template-columns:62px minmax(0,1fr);gap:9px}.hpCompactAvatar{width:62px;height:62px;border-width:2px}.hpCompactName h1{font-size:25px}.hpCompactBadge{font-size:10px}.hpCompactMeta{font-size:11px;gap:5px}.hpCompactBio{font-size:12px;margin-top:5px}.hpCompactActions{justify-content:flex-start;gap:6px}.hpCompactActions .identityContactButton{flex:1 1 auto}.hpCompactFacts{padding:4px 5px}.hpCompactFacts button{flex-direction:column;gap:2px;min-height:51px;padding:3px}.hpCompactFacts button svg{display:none}.hpCompactFacts strong{font-size:17px}.hpCompactFacts span{font-size:10px}.hpCompactTabs{top:65px;margin:10px 0 8px;gap:3px;padding:4px;border-radius:11px}.hpCompactTabs button{padding:8px 10px;min-height:40px;font-size:12px;gap:5px}.hpCompactTabs button svg{width:15px;height:15px}.hpCompactPanel{padding:12px;border-radius:13px}.hpCompactPanelHead{margin-bottom:9px}.hpCompactPanelHead h2{font-size:24px}.hpCompactGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hpCompactGrid :is(.hostListingImage,.offerCardMedia,.stayCardMedia){height:125px!important}.hpCompactGrid :is(.adventureCardImageCopy,.offerCardHeroCopy,.stayHeroCopy) h3{font-size:14px!important}.hpCompactGrid :is(.hostListingBody,.offerCardBody,.stayCardBody){padding:8px!important}.hpCompactGrid :is(.hostListingDescription,.offerCardBody>p,.stayCardBody>p){-webkit-line-clamp:1;font-size:11px!important}.hpCompactGrid :is(.offerCardBottom,.stayMeta,.adventureCardMeta){flex-wrap:wrap!important;font-size:11px!important}.hpCompactGrid :is(.offerCategoryBadge,.stayTypeBadge,.hostListingType,.listingDateBadge,.stayPhotoCountBadge){font-size:9px!important;padding:4px 5px!important}.hpCompactGrid .adventureCardState{display:none!important}.hpCompactGrid .adventureOwnerActions{display:flex!important;flex-wrap:wrap!important}.hpCompactGrid .adventureOwnerActions button{font-size:10px!important;padding:6px!important;min-width:0!important}.hpCompactPanel .hostLeaflet{height:260px!important}}
+@media(max-width:350px){.hpCompactGrid{grid-template-columns:1fr}.hpCompactHero{height:145px}}
+.hpArchive{margin-top:14px;border-top:1px solid #e0e7de;padding-top:10px}.hpArchive>summary{font-size:13px;font-weight:750;color:#345951;cursor:pointer;padding:8px}.hpCompactTabs button:focus-visible,.hpCompactFilters button:focus-visible,.hpCompactFacts button:focus-visible,.hpSmallLink:focus-visible{outline:2px solid #5b8264;outline-offset:2px}.hpCompactGrid .offerContactButton,.hpCompactGrid .stayContactButton{width:100%!important;min-width:0!important;white-space:normal!important}.hpCompactGrid .offerCardBottom{display:flex!important;flex-wrap:wrap!important}.hpCompactGrid .offerDetailsLink{max-width:100%;white-space:normal!important}.hpCompactGrid .offerOwnerActions button{max-width:100%;min-width:0!important}.hpCompactGrid .offerOwnerActions .danger span{display:none!important}.hpCompactPanel [id]{scroll-margin-top:145px}
 `}
 
 
