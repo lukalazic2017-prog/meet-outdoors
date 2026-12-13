@@ -858,7 +858,6 @@ function useHomeLiveData(profile) {
     users: null, hosts: null, events: null, stays: null,
   });
   const [notifications, setNotifications] = useState([]);
-  const [hostOwnStats, setHostOwnStats] = useState({events: null, stays: null});
   const [homeDiscovery, setHomeDiscovery] = useState(() => {
     const cached=readPublicSnapshot("home")?.data.discovery;
     return cached ? {...cached,pending:{hosts:false,events:false,stays:false},errors:{}} : {
@@ -956,7 +955,6 @@ function useHomeLiveData(profile) {
 
     if (!userId) {
       setNotifications([]);
-      setHostOwnStats({ events: null, stays: null });
 
       return () => {
         mounted = false;
@@ -988,30 +986,8 @@ function useHomeLiveData(profile) {
       }
     }
 
-    async function loadHostOwnStats() {
-      if (role !== "host") {
-        if (mounted) {
-          setHostOwnStats({ events: null, stays: null });
-        }
-        return;
-      }
-
-      try {
-        const {data,error}=await supabase.rpc("get_my_home_host_counts");
-        if (error || !data) throw error || new Error("Host statistics unavailable");
-        if (mounted) setHostOwnStats({events:data.events,stays:data.stays});
-      } catch (error) {
-        console.error(
-          "Greška pri učitavanju host statistike:",
-          error
-        );
-      }
-    }
-
     setNotifications([]);
-    setHostOwnStats({ events: null, stays: null });
     void loadNotifications();
-    void loadHostOwnStats();
 
     const notificationChannel = supabase
       .channel(`home-notifications-${userId}`)
@@ -1027,40 +1003,9 @@ function useHomeLiveData(profile) {
       )
       .subscribe();
 
-    const hostChannel =
-      role === "host"
-        ? supabase
-            .channel(`home-host-content-${userId}`)
-            .on(
-              "postgres_changes",
-              {
-                event: "*",
-                schema: "public",
-                table: "events",
-                filter: `host_id=eq.${userId}`,
-              },
-              () => void loadHostOwnStats()
-            )
-            .on(
-              "postgres_changes",
-              {
-                event: "*",
-                schema: "public",
-                table: "host_accommodations",
-                filter: `host_id=eq.${userId}`,
-              },
-              () => void loadHostOwnStats()
-            )
-            .subscribe()
-        : null;
-
     return () => {
       mounted = false;
       void supabase.removeChannel(notificationChannel);
-
-      if (hostChannel) {
-        void supabase.removeChannel(hostChannel);
-      }
     };
   }, [role, userId]);
 
@@ -1111,7 +1056,6 @@ function useHomeLiveData(profile) {
   return {
     platformStats,
     notifications,
-    hostOwnStats,
     homeDiscovery,
     markRead,
   };
@@ -1721,39 +1665,6 @@ function UserHome({ profile, notifications, onRead, discovery }) {
  </main>;
 }
 
-function HostHome({profile,notifications,onRead,hostOwnStats}){
- const {language}=useLanguage();
- const t=(sr,en,de)=>language==="de"?de:language==="en"?en:sr;
- const firstName=(profile?.full_name||profile?.username||"").trim().split(" ")[0];
- const unread=notifications.filter(isUnread).length;
- const bookingAlerts=notifications.filter(n=>isUnread(n)&&isBookingNotification(n)).length;
- const publicProfile="/h/"+profile.username;
- const stats=[
-  {to:"/host-bookings",icon:"booking",label:t("Obaveštenja o rezervacijama","Booking notifications","Buchungsmitteilungen"),value:bookingAlerts,sub:t("Nepročitano u poslednjih 20","Unread in latest 20","Ungelesen unter den letzten 20")},
-  {to:"/dashboard?section=listings",icon:"calendar",label:t("Aktivne avanture","Active adventures","Aktive Abenteuer"),value:hostOwnStats.events,sub:t("Tvoj katalog","Your catalogue","Dein Katalog")},
-  {to:"/dashboard?section=listings",icon:"home",label:t("Aktivni smeštaji","Active stays","Aktive Unterkünfte"),value:hostOwnStats.stays,sub:t("Tvoj katalog","Your catalogue","Dein Katalog")},
-  {to:"/notifications",icon:"bell",label:t("Obaveštenja","Notifications","Mitteilungen"),value:unread,sub:t("Nepročitano u poslednjih 20","Unread in latest 20","Ungelesen unter den letzten 20")}
- ];
- return <main className="home hostHome roleHome rhHost"><div className="rhWrap">
-  <header className="rhWelcome"><div><span className="rhEyebrow">MEETOUTDOORS / BUSINESS</span><p>{t("Dobrodošao nazad","Welcome back","Willkommen zurück")}{firstName?", "+firstName:""}.</p></div><div className="rhAccountLinks"><Link to={publicProfile} aria-label={t("Javni profil","Public profile","Öffentliches Profil")}><Icon name="eye" size={19}/><span>{t("Javni profil","Public profile","Öffentliches Profil")}</span></Link><Link to="/notifications" aria-label={t("Obaveštenja","Notifications","Mitteilungen")}><Icon name="bell" size={19}/>{unread>0&&<b>{unread}</b>}</Link></div></header>
-  <section className="rhHostHero"><div className="rhHeroText"><span className="rhHeroTag"><Icon name="dashboard" size={15}/> HOST BUSINESS</span><h1>{t("Tvoja strast.","Your passion.","Deine Leidenschaft.")}<em>{t("Tvoj posao.","Your business.","Dein Business.")}</em></h1><p>{t("Upravljaj ponudama, rezervacijama i poslovanjem. Sve što ti treba, na jednom mestu.","Manage listings, bookings and your business. Everything you need, in one place.","Verwalte Angebote, Buchungen und dein Geschäft. Alles an einem Ort.")}</p><div className="rhHeroButtons"><Link className="rhHeroLink" to="/dashboard"><Icon name="dashboard" size={18}/>{t("Poslovni centar","Business workspace","Geschäftsbereich")}<Icon name="arrowRight" size={17}/></Link><Link className="rhHeroSecondary" to="/dashboard?section=listings"><Icon name="plus" size={18}/>{t("Nova ponuda","New listing","Neues Angebot")}</Link></div></div><div className="rhHostFocus"><span className="rhEyebrow">{t("Tvoj sledeći korak","Your next step","Dein nächster Schritt")}</span><h2>{bookingAlerts>0?t("Proveri rezervacije","Review bookings","Prüfe Buchungen"):unread>0?t("Pogledaj novosti","Review updates","Neuigkeiten ansehen"):t("Spreman za nove prilike?","Ready for new opportunities?","Bereit für neue Chancen?")}</h2><p>{bookingAlerts>0?t("Imaš nepročitana obaveštenja o rezervacijama.","You have unread booking notifications.","Du hast ungelesene Buchungsmitteilungen."):unread>0?t("Proveri poslednje aktivnosti na nalogu.","Review recent account activity.","Prüfe die letzten Kontoaktivitäten."):t("Pronađi potražnje korisnika ili unapredi svoju ponudu.","Find customer requests or improve your listings.","Finde Kundenanfragen oder verbessere deine Angebote.")}</p><Link to={bookingAlerts>0?"/host-bookings":unread>0?"/notifications":"/marketplace"}>{t("Otvori","Open","Öffnen")} <Icon name="arrowRight" size={18}/></Link></div></section>
-  <div className="rhHostStats">{stats.map(stat=><Link key={stat.label} to={stat.to} className="rhStat"><div className="rhStatTop"><span className="rhActionIcon"><Icon name={stat.icon} size={20}/></span><Icon name="arrowRight" size={16}/></div><strong>{stat.value??"—"}</strong><span>{stat.label}</span><small>{stat.sub}</small></Link>)}</div>
-  <section className="rhSection"><div className="rhSectionTitle"><div><span className="rhEyebrow">01 / BUSINESS</span><h2>{t("Upravljaj poslovanjem.","Manage your business.","Verwalte dein Geschäft.")}</h2></div><Link to="/dashboard">{t("Sve funkcije","All tools","Alle Funktionen")} <Icon name="arrowRight" size={16}/></Link></div><div className="rhBusinessGrid">
-   <RoleHomeLink to="/host-bookings" icon="calendar" title={t("Rezervacije i kalendar","Bookings & calendar","Buchungen & Kalender")} description={t("Termini, zahtevi i kapacitet","Dates, requests and capacity","Termine, Anfragen und Kapazität")}/>
-   <RoleHomeLink to="/dashboard?section=listings" icon="package" title={t("Moje ponude","My listings","Meine Angebote")} description={t("Avanture, smeštaj, usluge i oprema","Adventures, stays, services and equipment","Abenteuer, Unterkünfte, Services und Ausrüstung")}/>
-   <RoleHomeLink to="/marketplace" icon="compass" title="Marketplace" description={t("Pronađi nove klijente","Find new customers","Finde neue Kunden")}/>
-   <RoleHomeLink to="/my-offers" icon="sparkles" title={t("Poslate ponude","Sent offers","Gesendete Angebote")} description={t("Prati odgovore korisnika","Track customer replies","Verfolge Kundenantworten")}/>
-   <RoleHomeLink to="/dashboard?section=finance" icon="trend" title={t("Finansije","Finances","Finanzen")} description={t("Provizije, fakture i uplate","Commissions, invoices and payments","Provisionen, Rechnungen und Zahlungen")}/>
-   <RoleHomeLink to="/dashboard?section=clients" icon="users" title={t("Klijenti","Customers","Kunden")} description={t("Kartoni i ručne rezervacije","Records and manual bookings","Karteien und manuelle Buchungen")}/>
-  </div></section>
-  <HomeNotifications notifications={notifications} onRead={onRead} hostMode/>
-  <section className="rhSection rhHostGrowth"><div><span className="rhEyebrow">02 / GROW</span><h2>{t("Neka te ljudi pronađu.","Let people discover you.","Lass dich entdecken.")}</h2><p>{t("Predstavi svoja iskustva, osveži profil i istraži nove poslovne prilike.","Showcase your experiences, update your profile and explore new opportunities.","Präsentiere deine Erlebnisse, aktualisiere dein Profil und entdecke neue Chancen.")}</p></div><div className="rhGrowthActions"><RoleHomeLink to="/edit-profile" icon="users" title={t("Uredi profil","Edit profile","Profil bearbeiten")}/><RoleHomeLink to={publicProfile} icon="eye" title={t("Pogledaj javni profil","View public profile","Öffentliches Profil ansehen")}/><RoleHomeLink to="/dashboard?section=interest" icon="trend" title={t("Interesovanje i analitika","Interest & analytics","Interesse & Analysen")}/></div></section>
- </div></main>;
-}
-
-/* =========================================================
-   CONTACT
-========================================================= */
 function HomeContactForm() {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
@@ -1899,7 +1810,6 @@ export default function Home() {
   const {
     platformStats,
     notifications,
-    hostOwnStats,
     homeDiscovery,
     markRead,
   } = useHomeLiveData(profile);
@@ -1931,14 +1841,6 @@ export default function Home() {
           notifications={notifications}
           onRead={markRead}
           discovery={homeDiscovery}
-        />
-      )}
-      {isHost && (
-        <HostHome
-          profile={profile}
-          notifications={notifications}
-          onRead={markRead}
-          hostOwnStats={hostOwnStats}
         />
       )}
       <HomeContactForm />
