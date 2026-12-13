@@ -354,7 +354,7 @@ function LoadingState() {
     <>
       <HostProfileStyles />
 
-      <main className="hostProfilePage hostEditorialProfile hostCompactProfile">
+      <main className="hostProfilePage">
         <div className="stateCard">
           <span className="stateLoader" />
           <h1>Učitavanje profila</h1>
@@ -1388,7 +1388,7 @@ function HostReviewReply({ reviewId, onSaved }) {
 function VerifiedHostReviews({ hostId, isOwner }) {
   const [summary, setSummary] = useState(null);
   const [rows, setRows] = useState([]);
-  const limit = 20;
+  const limit = 6;
   const [revision, setRevision] = useState(0);
   const [offset, setOffset] = useState(0);
   const [error, setError] = useState("");
@@ -2632,7 +2632,7 @@ export default function HostProfile() {
   const hostLatitude = Number(profile.latitude);
   const hostLongitude = Number(profile.longitude);
   const hasPublicMapLocation =
-    Boolean(profile.public_location) &&
+    Boolean(profile.public_location) && profile.latitude!=null && profile.longitude!=null &&
     Number.isFinite(hostLatitude) &&
     Number.isFinite(hostLongitude);
 
@@ -2708,9 +2708,9 @@ export default function HostProfile() {
   const publicContentTabs = allContentTabs.filter((tab) => tab.count > 0);
 
   // Vlasnik vidi ono što je označio da nudi, posetilac samo stvarno objavljen sadržaj.
-  const contentTabs = isOwnProfile ? declaredContentTabs : publicContentTabs;
+  const contentTabs = isOwnProfile ? allContentTabs.filter(t=>t.count>0||declaredContentTabs.some(d=>d.id===t.id)) : publicContentTabs;
 
-  const tabOptions=[{id:"offers",label:"Ponude",icon:"package"},{id:"gallery",label:"Galerija",icon:"camera"},{id:"about",label:"O domaćinu",icon:"user"},{id:"reviews",label:"Recenzije",icon:"star"},...(hasMapContent?[{id:"location",label:"Lokacija",icon:"mapPin"}]:[])];
+  const tabOptions=[{id:"offers",label:"Ponude",icon:"package"},{id:"gallery",label:"Galerija",icon:"camera"},{id:"about",label:"O domaćinu",icon:"users"},{id:"reviews",label:"Recenzije",icon:"star"},...(hasMapContent?[{id:"location",label:"Lokacija",icon:"mapPin"}]:[])];
   const currentTab=tabOptions.some(t=>t.id===profileTab)?profileTab:"offers";
   const availableTabs=contentTabs.filter(t=>isOwnProfile||t.count>0);
   const currentFilter=availableTabs.some(t=>t.id===offerFilter)?offerFilter:"all";
