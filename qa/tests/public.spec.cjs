@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 // Public, read-only checks. No accounts, real bookings, messages or payments.
 const readRpc = new Set(['get_public_marketplace_cards','search_available_bookings']);
 test.beforeEach(async ({context}) => {
+ await context.addInitScript(()=>{localStorage.setItem('meetoutdoors-language','sr');localStorage.setItem('meetoutdoors_cookie_consent',JSON.stringify({version:'1.1',preferences:{necessary:true,analytics:false,marketing:false}}));});
  await context.route('**/*', async route => {
   const req=route.request(); const url=new URL(req.url());
   if (['GET','HEAD','OPTIONS'].includes(req.method())) return route.continue();
