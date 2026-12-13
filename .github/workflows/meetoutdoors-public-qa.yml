@@ -1,7 +1,7 @@
 name: MeetOutdoors public QA
 on:
   push:
-    branches: [main, automated-qa]
+    branches: [main, automated-qa, final-quality-audit]
   workflow_dispatch:
 permissions:
   contents: read
