@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { useLanguage } from "../i18n";
 
 const STORAGE_KEY = "meetoutdoors_cookie_consent";
 const CONSENT_VERSION = "1.1";
@@ -46,7 +47,7 @@ function saveConsent(preferences) {
     },
   };
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch { /* optional tracking stays off if storage is unavailable */ }
 
   window.dispatchEvent(
     new CustomEvent("meetoutdoors:cookie-consent", {
@@ -95,6 +96,8 @@ function Toggle({ checked, disabled, onChange, label }) {
 }
 
 export default function CookieConsent() {
+  const {language}=useLanguage();
+  const tr=(sr,en,de)=>language==='de'?de:language==='en'?en:sr;
   const initialConsent = useMemo(
     () => (typeof window !== "undefined" ? readStoredConsent() : null),
     []
@@ -174,7 +177,7 @@ export default function CookieConsent() {
 
       <section
         className={`cookiePanel ${settingsOpen ? "settingsMode" : ""}`}
-        aria-label="Podešavanja kolačića"
+        aria-label={tr("Podešavanja kolačića","Cookie preferences","Cookie-Einstellungen")}
       >
         {!settingsOpen ? (
           <>
@@ -182,21 +185,19 @@ export default function CookieConsent() {
               <span className="cookieIcon">🍪</span>
 
               <div>
-                <span className="cookieKicker">Privatnost</span>
-                <h2>Tvoj izbor. Tvoja privatnost.</h2>
+                <span className="cookieKicker">{tr("Privatnost","Privacy","Datenschutz")}</span>
+                <h2>{tr("Tvoj izbor. Tvoja privatnost.","Your choice. Your privacy.","Deine Wahl. Deine Privatsphäre.")}</h2>
               </div>
             </div>
 
             <p className="cookieIntro">
-              MeetOutdoors koristi neophodne tehnologije za prijavu,
-              bezbednost i rad platforme. Analitičke i marketinške tehnologije
-              koristimo samo ako ih ti dozvoliš.
+              {tr("MeetOutdoors koristi neophodne tehnologije za prijavu, bezbednost i rad platforme. Analitičke i marketinške tehnologije koristimo samo ako ih ti dozvoliš.","MeetOutdoors uses essential technologies for sign-in, security and platform operation. Analytics and marketing technologies are used only with your permission.","MeetOutdoors verwendet notwendige Technologien für Anmeldung, Sicherheit und Betrieb. Analyse- und Marketingtechnologien nutzen wir nur mit deiner Zustimmung.")}
             </p>
 
             <p className="cookieLegalText">
-              Više informacija možeš pronaći u našoj{" "}
-              <Link to="/cookies">Cookie Policy</Link> i{" "}
-              <Link to="/privacy">Privacy Policy</Link>.
+              {tr("Više informacija:","More information:","Weitere Informationen:")}{" "}
+              <Link to="/cookies">{tr("Politika kolačića","Cookie Policy","Cookie-Richtlinie")}</Link> ·{" "}
+              <Link to="/privacy">{tr("Politika privatnosti","Privacy Policy","Datenschutzerklärung")}</Link>.
             </p>
 
             <div className="cookieActions">
@@ -205,7 +206,7 @@ export default function CookieConsent() {
                 className="cookiePrimary"
                 onClick={acceptAll}
               >
-                Prihvati sve
+                {tr("Prihvati sve","Accept all","Alle akzeptieren")}
               </button>
 
               <button
@@ -213,7 +214,7 @@ export default function CookieConsent() {
                 className="cookieSecondary"
                 onClick={rejectOptional}
               >
-                Odbij neobavezne
+                {tr("Odbij neobavezne","Reject optional","Optionale ablehnen")}
               </button>
 
               <button
@@ -221,7 +222,7 @@ export default function CookieConsent() {
                 className="cookieTextButton"
                 onClick={() => setSettingsOpen(true)}
               >
-                Podesi izbor
+                {tr("Podesi izbor","Manage preferences","Auswahl anpassen")}
               </button>
             </div>
           </>
@@ -229,42 +230,40 @@ export default function CookieConsent() {
           <>
             <div className="cookieHeader settingsHeader">
               <div>
-                <span className="cookieKicker">Cookie podešavanja</span>
-                <h2>Izaberi šta dozvoljavaš.</h2>
+                <span className="cookieKicker">{tr("Cookie podešavanja","Cookie settings","Cookie-Einstellungen")}</span>
+                <h2>{tr("Izaberi šta dozvoljavaš.","Choose what to allow.","Wähle, was du erlaubst.")}</h2>
               </div>
             </div>
 
             <p className="cookieIntro">
-              Neophodne tehnologije su uvek aktivne jer bez njih ključne
-              funkcije platforme ne mogu pravilno da rade.
+              {tr("Neophodne tehnologije su uvek aktivne jer bez njih ključne funkcije platforme ne mogu pravilno da rade.","Essential technologies are always active because key platform features depend on them.","Notwendige Technologien sind immer aktiv, da zentrale Plattformfunktionen von ihnen abhängen.")}
             </p>
 
             <div className="cookieCategories">
               <article>
                 <div className="cookieCategoryMain">
                   <div>
-                    <strong>Neophodni</strong>
-                    <span>Uvek aktivni</span>
+                    <strong>{tr("Neophodni","Essential","Notwendig")}</strong>
+                    <span>{tr("Uvek aktivni","Always active","Immer aktiv")}</span>
                   </div>
 
                   <Toggle
                     checked
                     disabled
-                    label="Neophodni kolačići"
+                    label={tr("Neophodni kolačići","Essential cookies","Notwendige Cookies")}
                   />
                 </div>
 
                 <p>
-                  Autentifikacija, bezbednost, čuvanje tvoje cookie odluke i
-                  osnovno funkcionisanje MeetOutdoors-a.
+                  {tr("Autentifikacija, bezbednost, čuvanje tvoje cookie odluke i osnovno funkcionisanje MeetOutdoors-a.","Authentication, security, storing your cookie choice and essential platform operations.","Authentifizierung, Sicherheit, Speicherung deiner Cookie-Auswahl und grundlegende Plattformfunktionen.")}
                 </p>
               </article>
 
               <article>
                 <div className="cookieCategoryMain">
                   <div>
-                    <strong>Analitika</strong>
-                    <span>Opciono</span>
+                    <strong>{tr("Analitika","Analytics","Analyse")}</strong>
+                    <span>{tr("Opciono","Optional","Optional")}</span>
                   </div>
 
                   <Toggle
@@ -275,21 +274,20 @@ export default function CookieConsent() {
                         analytics: value,
                       }))
                     }
-                    label="Analitički kolačići"
+                    label={tr("Analitički kolačići","Analytics cookies","Analyse-Cookies")}
                   />
                 </div>
 
                 <p>
-                  Pomažu nam da razumemo kako se platforma koristi i koje
-                  delove treba unaprediti.
+                  {tr("Pomažu nam da razumemo kako se platforma koristi i koje delove treba unaprediti.","Help us understand how the platform is used and what to improve.","Helfen uns zu verstehen, wie die Plattform genutzt wird und was verbessert werden kann.")}
                 </p>
               </article>
 
               <article>
                 <div className="cookieCategoryMain">
                   <div>
-                    <strong>Marketing</strong>
-                    <span>Opciono</span>
+                    <strong>{tr("Marketing","Marketing","Marketing")}</strong>
+                    <span>{tr("Opciono","Optional","Optional")}</span>
                   </div>
 
                   <Toggle
@@ -300,13 +298,12 @@ export default function CookieConsent() {
                         marketing: value,
                       }))
                     }
-                    label="Marketinški kolačići"
+                    label={tr("Marketinški kolačići","Marketing cookies","Marketing-Cookies")}
                   />
                 </div>
 
                 <p>
-                  Koriste se za merenje kampanja i personalizaciju oglasa ako
-                  jednog dana uključimo takve servise.
+                  {tr("Koriste se za merenje kampanja i personalizaciju oglasa ako jednog dana uključimo takve servise.","Used for campaign measurement and ad personalization if such services are enabled in the future.","Dienen der Kampagnenmessung und Anzeigenpersonalisierung, falls solche Dienste künftig aktiviert werden.")}
                 </p>
               </article>
             </div>
@@ -317,7 +314,7 @@ export default function CookieConsent() {
                 className="cookiePrimary"
                 onClick={savePreferences}
               >
-                Sačuvaj izbor
+                {tr("Sačuvaj izbor","Save preferences","Auswahl speichern")}
               </button>
 
               <button
@@ -325,7 +322,7 @@ export default function CookieConsent() {
                 className="cookieSecondary"
                 onClick={rejectOptional}
               >
-                Odbij neobavezne
+                {tr("Odbij neobavezne","Reject optional","Optionale ablehnen")}
               </button>
 
               <button
@@ -333,13 +330,12 @@ export default function CookieConsent() {
                 className="cookieTextButton"
                 onClick={acceptAll}
               >
-                Prihvati sve
+                {tr("Prihvati sve","Accept all","Alle akzeptieren")}
               </button>
             </div>
 
             <p className="cookieSettingsFooter">
-              Izbor možeš promeniti u bilo kom trenutku preko „Cookie
-              podešavanja“ linka na platformi.
+              {tr("Izbor možeš promeniti u bilo kom trenutku preko „Cookie podešavanja“ linka na platformi.","You can change your choice at any time through the Cookie settings link.","Du kannst deine Auswahl jederzeit über die Cookie-Einstellungen ändern.")}
             </p>
           </>
         )}
@@ -368,6 +364,9 @@ function CookieConsentStyles() {
         z-index:9998;
         width:min(760px,calc(100vw - 48px));
         margin:0 auto;
+        box-sizing:border-box;
+        max-height:calc(100dvh - 48px);
+        overflow:auto;
         padding:24px;
         border:1px solid rgba(37,63,46,.12);
         border-radius:24px;
@@ -583,7 +582,8 @@ function CookieConsentStyles() {
         .cookiePanel{
           left:10px;
           right:10px;
-          bottom:10px;
+          bottom:max(10px,env(safe-area-inset-bottom));
+          max-height:calc(100dvh - 28px);
           width:calc(100vw - 20px);
           padding:19px;
           border-radius:20px;

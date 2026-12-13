@@ -1,7 +1,7 @@
 name: MeetOutdoors public QA
 on:
   push:
-    branches: [main, automated-qa]
+    branches: [main, automated-qa, final-quality-audit]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,11 +19,19 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Build candidate application
+        if: github.ref != 'refs/heads/main'
+        working-directory: .
+        env:
+          CI: 'false'
+        run: npm ci --no-audit --no-fund && npm run build
       - name: Install pinned test runner
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Public smoke tests (read-only)
+        env:
+          QA_LOCAL: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
         run: npm test
       - name: Upload report
         if: always()
