@@ -1,4 +1,4 @@
-// Server-only worker. Scheduler is deliberately not enabled until delivery tests pass.
+// Server-only worker. Cron uses a short-lived, single-use authorization token.
 const url=Deno.env.get("SUPABASE_URL")||"";
 const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||"";
 const key=Deno.env.get("RESEND_API_KEY")||"";
@@ -24,8 +24,23 @@ function message(d:any,role:string){
 }
 Deno.serve(async req=>{
  if(req.method!=="POST")return reply({error:"method_not_allowed"},405);
- if(!service||req.headers.get("authorization")!=="Bearer "+service)return reply({error:"unauthorized"},401);
- if(!url||!key||!from)return reply({error:"not_configured"},503);
+ if(!url||!service)return reply({error:"not_configured"},503);
+ let purpose="run";
+ if(req.headers.get("authorization")!=="Bearer "+service){
+  const token=req.headers.get("X-Booking-Dispatch")||"";
+  if(!/^[0-9a-f]{64}$/.test(token))return reply({error:"unauthorized"},401);
+  try{purpose=await rpc("consume_booking_email_dispatch",{p_token:token});}catch{return reply({error:"authorization_failed"},503);}
+  if(purpose!=="run"&&purpose!=="probe")return reply({error:"unauthorized"},401);
+ }
+ if(!key||!from)return reply({error:"not_configured"},503);
+ if(purpose==="probe"){
+  try{
+   const demo={id:"test",confirmation_code:"MO-TEST",status:"confirmed",category:"rental",title:"TEST — provera slanja",host_name:"MeetOutdoors",location:"Test",guests:1,quantity:1,total:0,currency:"RSD"};
+   const response=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"meetoutdoors-booking-probe-"+crypto.randomUUID()},body:JSON.stringify({from,to:["delivered@resend.dev"],...message(demo,"guest")}),signal:AbortSignal.timeout(15000)});
+   const result=await response.json().catch(()=>null);
+   return response.ok&&typeof result?.id==="string"?reply({probe:"accepted"}):reply({probe:"failed",provider_status:response.status},502);
+  }catch{return reply({probe:"failed"},502);}
+ }
  try{
   let processed=0;
   // Bounded batch; do not log or return recipients or documents.
