@@ -163,7 +163,7 @@ export default function Login() {
       return;
     }
 
-    clearBookingReturn();
+    rememberBookingReturn(location.state?.bookingReturn);
     setLoading(true);
     setError("");
 
@@ -204,6 +204,7 @@ export default function Login() {
       }
 
       if (validBookingReturn(location.state?.bookingReturn)) {
+        clearBookingReturn();
         navigate(location.state.bookingReturn,{replace:true});
         return;
       }
