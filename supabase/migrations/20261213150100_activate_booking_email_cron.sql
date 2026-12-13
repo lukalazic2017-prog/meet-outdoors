@@ -1,0 +1,1 @@
+select cron.schedule('meetoutdoors-booking-email','* * * * *',$cron$select private.dispatch_booking_email(false);$cron$);
