@@ -1063,6 +1063,10 @@ export default function HostDashboard() {
 
       <main className="hdPage hdWorkspace">
         <div className="hdWorkShell">
+          <details className="hdWorkMobileMenu" key={section}>
+            <summary><Icon name={currentGroup.icon} size={20}/><span><small><Localized text="Poslovni centar"/></small><strong><Localized text={currentGroup.label}/></strong></span><span className="hdWorkMenuLabel"><Localized text="Meni"/> ▾</span></summary>
+            <nav aria-label="Mobilni poslovni centar">{WORK_GROUPS.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""} onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}<Link to="/notifications"><Icon name="bell" size={19}/><Localized text="Obaveštenja"/></Link></nav>
+          </details>
           <nav className="hdWorkNav" aria-label="Poslovni centar">
             <div className="hdWorkNavTitle"><Icon name="briefcase" size={20}/><div><strong>MeetOutdoors</strong><small><Localized text="Poslovni centar"/></small></div></div>
             {WORK_GROUPS.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}
@@ -1076,7 +1080,7 @@ export default function HostDashboard() {
             {error&&<div className="hdError" role="alert"><Icon name="alert" size={17}/><span>{error}</span></div>}
             {currentGroup.items?.length>1&&<nav className="hdWorkSubnav" aria-label="Podsekcije">{currentGroup.items.map(([id,label])=><Link key={id} to={workUrl(id)} aria-current={section===id?"page":undefined} className={section===id?"selected":""}><Localized text={label}/></Link>)}</nav>}
             {section==="overview"&&<>
-              <div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/create-event"><Icon name="plus" size={19}/><Localized text="Kreiraj avanturu"/></Link><Link to={workUrl("listings")}><Icon name="package" size={19}/><Localized text="Upravljaj ponudama"/></Link><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div>
+              <div className="hdWorkQuick"><Link className="hdWorkPrimary" to={workUrl("listings")}><Icon name="plus" size={19}/><Localized text="Kreiraj novu ponudu"/></Link><Link to={workUrl("finance")}><Icon name="briefcase" size={19}/><Localized text="Finansije"/></Link><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div>
               <div className="hdWorkStats">
                 <WorkStat icon="calendar" label="Zahtevi na čekanju" value={summary.booking?.pending_now??"—"} detail="Rezervacije za obradu" to="/host-bookings"/>
                 <WorkStat icon="briefcase" label="Primljene uplate ovog meseca" value={summary.receipts===null?"—":summary.receipts.length?summary.receipts.map(r=>financeMoney(r.receipts,r.currency)).join(" · "):"0"} detail="Evidentirane uplate, ne profit" to={workUrl("cash")}/>
@@ -1137,7 +1141,7 @@ export default function HostDashboard() {
         </section>
 
 </>}
-            {section==="listings"&&<>        <section className="hdMetrics">
+            {section==="listings"&&<><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/create-event"><Icon name="plus" size={19}/><Localized text="Kreiraj avanturu"/></Link><Link to={"/h/"+profile.username}><Icon name="plus" size={19}/><Localized text="Dodaj smeštaj, uslugu ili opremu"/></Link></div>        <section className="hdMetrics">
 
           <MetricCard
 
@@ -1743,7 +1747,7 @@ export default function HostDashboard() {
 
 
               <div className="hdChecklist hdCompletionChecklist">
-                {completion?.complete && <HostCompletionBadge/>}
+                {completion?.complete && <><HostCompletionBadge/><p className="hdCompletionOwnerHint"><Localized text="Oznaka je vidljiva posetiocima tvog profila. Ne predstavlja proveru identiteta."/></p></>}
                 {!completion && <p className="hdCompletionOwnerHint" role="status">Provera trenutno nije dostupna. Osveži stranicu.</p>}
 
                 {profileChecklist.map((item) => (
@@ -2264,6 +2268,8 @@ body .hdPage .hdMarketLinks a{background:#153d3c!important;color:white!important
 @media(max-width:760px){body .hdPage .hdHero{padding:22px!important;grid-template-columns:minmax(0,1fr)!important;border-radius:18px!important}body .hdPage .hdMainGrid{grid-template-columns:minmax(0,1fr)!important}body .hdPage .hdMarketStats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}body .hdPage .hdMarketStats>div{padding:12px!important;min-width:0!important}body .hdPage .hdHeroActions a{white-space:normal!important;min-height:44px!important}body .hdPage .hdInventoryGrid{grid-template-columns:minmax(0,1fr)!important}body .hdPage .hdInventoryImage{height:200px!important}}
 
 /* Dedicated host workspace: isolated navigation and mobile-first overview. */
+.hdWorkMobileMenu{display:none}
+
 body .hdPage.hdWorkspace{padding:106px 24px 84px;background:#f4f7f5!important;color:#153d3c!important}
 .hdWorkShell{max-width:1440px;margin:auto;display:grid;grid-template-columns:226px minmax(0,1fr);gap:24px;align-items:start}
 .hdWorkNav{position:sticky;top:100px;display:grid;gap:4px;background:#fff;border:1px solid #dce5e1;border-radius:20px;padding:14px;max-height:calc(100dvh - 120px);overflow:auto}
@@ -2282,6 +2288,7 @@ body .hdPage.hdWorkspace{padding:106px 24px 84px;background:#f4f7f5!important;co
 .hdWorkspace .hdSection .hdKicker{color:#52776c!important;font-size:11px}.hdWorkspace .hdWorkContent :is(a,button):focus-visible{outline:2px solid #087e82;outline-offset:3px}
 @media(max-width:1100px){.hdWorkShell{grid-template-columns:190px minmax(0,1fr);gap:14px}.hdWorkStats{grid-template-columns:repeat(2,minmax(0,1fr))}.hdWorkTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){body .hdPage.hdWorkspace{padding:88px 12px 90px}.hdWorkShell{display:flex;flex-direction:column;gap:12px}.hdWorkShell>*{width:100%}.hdWorkNav{position:static;display:flex;overflow-x:auto;max-height:none;padding:6px;gap:4px;border-radius:13px;scrollbar-width:thin}.hdWorkNavTitle{display:none}.hdWorkNav a{flex:0 0 auto;min-height:44px;padding:9px 11px;font-size:13px;white-space:nowrap}.hdWorkNav a svg{width:16px;height:16px}.hdWorkHeader{align-items:flex-start}.hdWorkHeader h1{font-size:25px}.hdWorkHeaderActions{gap:5px}.hdWorkHeaderActions a,.hdWorkHeaderActions button{min-width:38px;height:40px;padding:6px}.hdWorkHeader p{font-size:12px}.hdWorkStats{gap:8px}.hdWorkStat{padding:12px}.hdWorkStat strong{font-size:22px}.hdWorkOverviewGrid{grid-template-columns:1fr}.hdWorkPanel{padding:14px}.hdWorkQuick a{flex:1 1 130px;font-size:13px;padding:10px}.hdWorkQuick a.hdWorkPrimary{flex-basis:100%}.hdWorkTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.hdWorkTiles a{grid-template-columns:24px minmax(0,1fr);padding:12px;gap:7px}.hdWorkTiles a>svg:last-child{display:none}.hdWorkspace .hdSideColumn{grid-template-columns:1fr}.hdWorkContent{gap:12px}.hdWorkSubnav a{font-size:13px;padding:8px 10px}.hdWorkspace .hdMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hdWorkNav{display:none}.hdWorkMobileMenu{display:block;background:white;border:1px solid #dce5e1;border-radius:14px;padding:7px 12px}.hdWorkMobileMenu summary{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;list-style:none;color:#153d3c}.hdWorkMobileMenu summary::-webkit-details-marker{display:none}.hdWorkMobileMenu summary small,.hdWorkMobileMenu summary strong{display:block}.hdWorkMobileMenu summary small{font-size:11px;color:#657d75}.hdWorkMobileMenu summary strong{font-size:15px}.hdWorkMenuLabel{margin-left:auto;font-size:13px;font-weight:700}.hdWorkMobileMenu nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:8px 0}.hdWorkMobileMenu nav a{display:flex;align-items:center;gap:7px;min-height:44px;padding:9px;border-radius:9px;font-size:13px;font-weight:700;color:#345951;background:#f4f8f5}.hdWorkMobileMenu nav a.selected{background:#dbece4;color:#153d3c}.hdWorkMobileMenu nav svg{flex-shrink:0}}
 @media(max-width:360px){.hdWorkHeader{flex-wrap:wrap}.hdWorkHeaderActions{margin-left:auto}.hdWorkTiles a{font-size:12px}}
 `}</style>
 
