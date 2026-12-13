@@ -1035,7 +1035,7 @@ export default function HostBookings() {
           </header>
 
           <HostBookingConfirmation hostId={profile.id}/>
-          <HostBookingPricing hostId={profile.id}/>
+          <div id="booking-setup" style={{scrollMarginTop:100}}><HostBookingPricing hostId={profile.id}/></div>
           <HostCancellationSettings hostId={profile.id}/>
           <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
           <HostCheckinScanner onSuccess={loadBookings} />
