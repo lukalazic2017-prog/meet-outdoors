@@ -974,3 +974,20 @@ begin
   return greatest(package_capacity - reserved_guests, 0);
 end;
 $function$;
+
+-- Associate recorded payments with either booking source, never a different host.
+alter table public.host_cash_entries add column manual_booking_id uuid references private.host_manual_bookings(id) on delete set null;
+alter table public.host_cash_entries add constraint host_cash_one_booking_source check(booking_id is null or manual_booking_id is null);
+grant insert(manual_booking_id) on public.host_cash_entries to authenticated;
+create function private.owns_manual_cash_booking(p_id uuid,p_host uuid,p_currency text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select auth.uid()=p_host and exists(select 1 from private.host_manual_bookings b where b.id=p_id and b.host_id=p_host and b.currency=p_currency)
+$$;
+revoke all on function private.owns_manual_cash_booking(uuid,uuid,text) from public,anon;
+grant execute on function private.owns_manual_cash_booking(uuid,uuid,text) to authenticated;
+drop policy host_cash_insert on public.host_cash_entries;
+create policy host_cash_insert on public.host_cash_entries for insert to authenticated with check(
+ host_id=(select auth.uid()) and (select private.current_user_is_host())
+ and (booking_id is null or exists(select 1 from public.bookings b where b.id=host_cash_entries.booking_id and b.host_id=(select auth.uid()) and b.currency=host_cash_entries.currency))
+ and (manual_booking_id is null or private.owns_manual_cash_booking(manual_booking_id,host_id,currency))
+);
