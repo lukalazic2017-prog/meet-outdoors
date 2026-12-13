@@ -92,8 +92,9 @@ function BookingReturnHome(){
  useEffect(()=>{
   if(loading||authError||!profile||profile.onboarding_required)return;
   const path=consumeBookingReturn();
-  if(!isAdmin&&!isBanned&&!isSuspended){if(path)navigate(path,{replace:true});else if(readMarketplaceDraft())navigate("/create-request",{replace:true});}
+  if(!isAdmin&&!isBanned&&!isSuspended){if(path)navigate(path,{replace:true});else if(readMarketplaceDraft())navigate("/create-request",{replace:true});else if(profile.role==="host")navigate("/dashboard",{replace:true});}
  },[profile,loading,authError,isAdmin,isBanned,isSuspended,navigate]);
+ if(!loading&&!authError&&profile?.role==="host"&&!profile.onboarding_required&&!isAdmin&&!isBanned&&!isSuspended)return <main aria-busy="true" style={{minHeight:"70vh",background:"#f4f7f5"}}/>;
  return <Home/>;
 }
 function LegalConsentGate({profile}) {
