@@ -1,5 +1,5 @@
 import {clearBookingReturn} from "../utils/bookingReturn";
-import { Localized } from "../i18n";
+import { Localized, useLanguage } from "../i18n";
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
@@ -94,6 +94,8 @@ function makeTemporaryUsername(role) {
 }
 
 export default function Signup() {
+  const {language,setLanguage}=useLanguage();
+  const tr=(sr,en,de)=>language==='de'?de:language==='en'?en:sr;
   const navigate = useNavigate();
   const { profile, reloadAuth, loading: authLoading } = useAuth();
   const onboarding = profile?.onboarding_required === true;
@@ -121,7 +123,7 @@ export default function Signup() {
       rememberGoogleSignupRole(role);
       const { error } = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin + "/"}});
       if (error) throw error;
-    } catch (err) { clearGoogleSignupRole(); setError(err.message); setLoading(false); }
+    } catch (err) { clearGoogleSignupRole(); setError(tr("Google prijava nije uspela. Pokušaj ponovo.","Google sign-in failed. Please try again.","Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.")); setLoading(false); }
   }
 
   async function handleSignup(event) {
@@ -130,8 +132,8 @@ export default function Signup() {
     if (!legalConsent) {
       setError(
         role === "host"
-          ? "Prihvati Uslove korišćenja, Politiku privatnosti, Uslove za domaćine i Bezbednosna pravila."
-          : "Prihvati Uslove korišćenja i Politiku privatnosti."
+          ? tr("Prihvati Uslove korišćenja, Politiku privatnosti, Uslove za domaćine i Bezbednosna pravila.","Accept the Terms of Use, Privacy Policy, Host Terms and Safety Rules.","Akzeptiere die Nutzungsbedingungen, Datenschutzerklärung, Gastgeberbedingungen und Sicherheitsregeln.")
+          : tr("Prihvati Uslove korišćenja i Politiku privatnosti.","Accept the Terms of Use and Privacy Policy.","Akzeptiere die Nutzungsbedingungen und Datenschutzerklärung.")
       );
       return;
     }
@@ -178,12 +180,12 @@ export default function Signup() {
       if (signupError) throw signupError;
 
       if (!data.user?.id) {
-        throw new Error("Korisnički ID nije pronađen.");
+        throw new Error(tr("Korisnički ID nije pronađen.","Account ID not found.","Konto-ID nicht gefunden."));
       }
 
       if (!data.session) {
         window.alert(
-          `Nalog je kreiran.\n\nPoslali smo potvrdu na ${cleanEmail}.\n\nPotvrdi email, prijavi se i zatim dopuni profil.`
+          tr(`Nalog je kreiran.\n\nPoslali smo potvrdu na ${cleanEmail}.\n\nPotvrdi email, prijavi se i zatim dopuni profil.`,`Account created.\n\nWe sent a confirmation to ${cleanEmail}.\n\nConfirm your email, sign in and complete your profile.`,`Konto erstellt.\n\nWir haben eine Bestätigung an ${cleanEmail} gesendet.\n\nBestätige deine E-Mail, melde dich an und vervollständige dein Profil.`)
         );
 
         navigate("/login", {
@@ -210,11 +212,11 @@ export default function Signup() {
       const lower = message.toLowerCase();
 
       if (lower.includes("user already registered")) {
-        setError("Nalog sa ovom email adresom već postoji.");
+        setError(tr("Nalog sa ovom email adresom već postoji.","An account with this email already exists.","Ein Konto mit dieser E-Mail-Adresse existiert bereits."));
       } else if (lower.includes("rate limit")) {
-        setError("Previše pokušaja. Sačekaj malo pa pokušaj ponovo.");
+        setError(tr("Previše pokušaja. Sačekaj malo pa pokušaj ponovo.","Too many attempts. Please try again later.","Zu viele Versuche. Bitte versuche es später erneut."));
       } else {
-        setError(message || "Došlo je do greške prilikom registracije.");
+        setError(tr("Došlo je do greške prilikom registracije.","Registration failed. Please try again.","Registrierung fehlgeschlagen. Bitte versuche es erneut."));
       }
     } finally {
       setLoading(false);
@@ -246,24 +248,24 @@ export default function Signup() {
               <span className="brandText">Meet<span>Outdoors</span></span>
             </Link>
 
-            <span className="brandMini">DISCOVER · CONNECT · GO OUTSIDE</span>
+            <select aria-label="Language" value={language} onChange={e=>{setLanguage(e.target.value);setError("");}} style={{padding:6,borderRadius:8}}><option value="sr">Srpski</option><option value="en">English</option><option value="de">Deutsch</option></select>
           </header>
 
           <section className="authContent">
             <div className="intro">
               <span className="introTag">
                 <Icon name="sparkles" size={13} />
-                {isHost ? "ZA DOMAĆINE" : "ZA ISTRAŽIVAČE"}
+                {isHost ? tr("ZA DOMAĆINE","FOR HOSTS","FÜR GASTGEBER") : tr("ZA ISTRAŽIVAČE","FOR EXPLORERS","FÜR ENTDECKER")}
               </span>
 
               <h1>
-                {isHost ? "Podeli svoju strast." : "Avantura počinje ovde."}
+                {isHost ? tr("Podeli svoju strast.","Share your passion.","Teile deine Leidenschaft.") : tr("Avantura počinje ovde.","Adventure starts here.","Das Abenteuer beginnt hier.")}
               </h1>
 
               <p>
                 {isHost
-                  ? "Objavi avanture, smeštaj i usluge. Poveži se direktno sa ljudima koji žele napolje."
-                  : "Pronađi avanture, smeštaj, mesta i domaćine — sve na jednom mestu."}
+                  ? tr("Objavi avanture, smeštaj i usluge. Poveži se direktno sa ljudima koji žele napolje.","Publish adventures, stays and services. Connect directly with people who love the outdoors.","Veröffentliche Abenteuer, Unterkünfte und Dienstleistungen. Erreiche Menschen, die gerne draußen sind.")
+                  : tr("Pronađi avanture, smeštaj, mesta i domaćine — sve na jednom mestu.","Find adventures, stays, places and hosts — all in one place.","Finde Abenteuer, Unterkünfte, Orte und Gastgeber — alles an einem Ort.")}
               </p>
 
               
@@ -272,14 +274,14 @@ export default function Signup() {
             <div className="authPanel">
               <div className="panelTop">
                 <div>
-                  <span className="panelEyebrow">KREIRAJ NALOG</span>
-                  <h2>{onboarding ? "Završi registraciju." : "Kreiraj svoj nalog."}</h2>
+                  <span className="panelEyebrow">{tr("KREIRAJ NALOG","CREATE ACCOUNT","KONTO ERSTELLEN")}</span>
+                  <h2>{onboarding ? tr("Završi registraciju.","Complete registration.","Registrierung abschließen.") : tr("Kreiraj svoj nalog.","Create your account.","Erstelle dein Konto.")}</h2>
                 </div>
                 
               </div>
 
-              {onboarding && <p className="googleSignupNote" role="status">{isHost ? "Završavaš registraciju kao domaćin." : "Završavaš registraciju kao istraživač."} Proveri tip naloga i prihvati uslove.</p>}
-              <div className="roleSwitch" role="group" aria-label="Tip naloga">
+              {onboarding && <p className="googleSignupNote" role="status">{isHost ? tr("Završavaš registraciju kao domaćin.","You are registering as a host.","Du registrierst dich als Gastgeber.") : tr("Završavaš registraciju kao istraživač.","You are registering as an explorer.","Du registrierst dich als Entdecker.")} {tr("Proveri tip naloga i prihvati uslove.","Confirm your account type and accept the terms.","Bestätige deinen Kontotyp und akzeptiere die Bedingungen.")}</p>}
+              <div className="roleSwitch" role="group" aria-label={tr("Tip naloga","Account type","Kontotyp")}>
                 <button
                   type="button"
                   className={role === "user" ? "active" : ""} aria-pressed={role === "user"} disabled={loading}
@@ -290,8 +292,8 @@ export default function Signup() {
                 >
                   <span className="roleIcon"><Icon name="user" size={18} /></span>
                   <span>
-                    <strong>Istraživač</strong>
-                    <small>Tražim iskustva</small>
+                    <strong>{tr("Istraživač","Explorer","Entdecker")}</strong>
+                    <small>{tr("Tražim iskustva","Find experiences","Erlebnisse finden")}</small>
                   </span>
                   <span className="roleCheck">
                     {role === "user" && <Icon name="check" size={11} />}
@@ -308,8 +310,8 @@ export default function Signup() {
                 >
                   <span className="roleIcon"><Icon name="host" size={18} /></span>
                   <span>
-                    <strong>Domaćin</strong>
-                    <small>Nudim iskustva</small>
+                    <strong>{tr("Domaćin","Host","Gastgeber")}</strong>
+                    <small>{tr("Nudim iskustva","Offer experiences","Erlebnisse anbieten")}</small>
                   </span>
                   <span className="roleCheck">
                     {role === "host" && <Icon name="check" size={11} />}
@@ -320,16 +322,16 @@ export default function Signup() {
               {!onboarding && <>
               <button type="button" className="googleLogin" disabled={loading || authLoading} onClick={handleGoogle}>
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.7 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.6l-6.7-5c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 28a12 12 0 0 1 0-8V14.8H5.7a20 20 0 0 0 0 18.4Z"/><path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.8l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
-                Registruj se preko Google-a
+                {tr("Registruj se preko Google-a","Sign up with Google","Mit Google registrieren")}
               </button>
-              <p style={{fontSize:12,lineHeight:1.5}}>Nakon Google prijave potvrdi tip naloga i prihvati uslove korišćenja. Domaćini zatim biraju oblik poslovanja i delatnosti.</p>
+              <p style={{fontSize:12,lineHeight:1.5}}>{tr("Nakon Google prijave potvrdi tip naloga i prihvati uslove korišćenja. Domaćini zatim biraju oblik poslovanja i delatnosti.","After Google sign-in, confirm your account type and accept the terms. Hosts then choose their business type and activities.","Bestätige nach der Google-Anmeldung deinen Kontotyp und die Bedingungen. Gastgeber wählen anschließend ihre Unternehmensform und Tätigkeiten.")}</p>
               
-              <div className="authDivider"><span>ili putem email adrese</span></div>
+              <div className="authDivider"><span>{tr("ili putem email adrese","or with email","oder per E-Mail")}</span></div>
               </>}
               <form className="form" onSubmit={handleSignup}>
                 {!onboarding && <>
                 <label className="field">
-                  <span>Email adresa</span>
+                  <span>{tr("Email adresa","Email address","E-Mail-Adresse")}</span>
                   <div className="control">
                     <Icon name="mail" size={17} />
                     <input
@@ -352,21 +354,21 @@ export default function Signup() {
                     <Icon name="lock" size={17} />
                     <input
                       required
-                      minLength={6}
+                      minLength={8}
                       type={showPassword ? "text" : "password"}
                       value={password}
                       onChange={(e) => {
                         setPassword(e.target.value);
                         setError("");
                       }}
-                      placeholder="Najmanje 6 karaktera"
+                      placeholder={tr("Najmanje 8 karaktera","At least 8 characters","Mindestens 8 Zeichen")}
                       autoComplete="new-password"
                     />
                     <button
                       type="button"
                       className="eyeButton"
                       onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? "Sakrij lozinku" : "Prikaži lozinku"}
+                      aria-label={showPassword ? tr("Sakrij lozinku","Hide password","Passwort ausblenden") : tr("Prikaži lozinku","Show password","Passwort anzeigen")}
                     >
                       <Icon name={showPassword ? "eyeOff" : "eye"} size={17} />
                     </button>
@@ -387,12 +389,12 @@ export default function Signup() {
                     {legalConsent && <Icon name="check" size={11} />}
                   </span>
                   <span>
-                    Prihvatam <Link to="/terms" target="_blank">Uslove korišćenja</Link> i{" "}
-                    <Link to="/privacy" target="_blank">Politiku privatnosti</Link>
+                    {tr("Prihvatam","I accept","Ich akzeptiere")} <Link to="/terms" target="_blank">{tr("Uslove korišćenja","Terms of Use","Nutzungsbedingungen")}</Link> ·{" "}
+                    <Link to="/privacy" target="_blank">{tr("Politiku privatnosti","Privacy Policy","Datenschutzerklärung")}</Link>
                     {isHost && (
                       <>
-                        , kao i <Link to="/host-terms" target="_blank">Uslove za domaćine</Link> i{" "}
-                        <Link to="/safety" target="_blank">Bezbednosna pravila</Link>
+                         · <Link to="/host-terms" target="_blank">{tr("Uslove za domaćine","Host Terms","Gastgeberbedingungen")}</Link> ·{" "}
+                        <Link to="/safety" target="_blank">{tr("Bezbednosna pravila","Safety Rules","Sicherheitsregeln")}</Link>
                       </>
                     )}.
                   </span>
@@ -403,10 +405,10 @@ export default function Signup() {
                 <button className="submit" type="submit" disabled={loading || authLoading}>
                   <span>
                     {loading
-                      ? "Kreiranje naloga..."
-                      : onboarding ? (isHost ? "Završi registraciju domaćina" : "Završi registraciju istraživača") : isHost
-                      ? "Kreiraj nalog domaćina"
-                      : "Kreiraj nalog"}
+                      ? tr("Kreiranje naloga...","Creating account...","Konto wird erstellt...")
+                      : onboarding ? (isHost ? tr("Završi registraciju domaćina","Complete host registration","Gastgeberregistrierung abschließen") : tr("Završi registraciju istraživača","Complete explorer registration","Entdeckerregistrierung abschließen")) : isHost
+                      ? tr("Kreiraj nalog domaćina","Create host account","Gastgeberkonto erstellen")
+                      : tr("Kreiraj nalog","Create account","Konto erstellen")}
                   </span>
                   {!loading && <Icon name="arrow" size={18} />}
                 </button>
@@ -415,7 +417,7 @@ export default function Signup() {
               
 
               <p className="loginText">
-                Već imaš nalog? <Link to="/login"><Localized text="Prijavi se" /></Link>
+                {tr("Već imaš nalog?","Already have an account?","Schon ein Konto?")} <Link to="/login"><Localized text="Prijavi se" /></Link>
               </p>
             </div>
           </section>
