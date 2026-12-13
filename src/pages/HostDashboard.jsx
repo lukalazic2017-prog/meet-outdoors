@@ -650,6 +650,41 @@ function HostFinanceSummary(){
  return <section className="moFinance"><style>{` .moFinance{max-width:1260px;margin:16px auto;padding:clamp(14px,3vw,26px);border:1px solid #dce5e1;border-radius:22px;background:#fff;color:#153d3c;box-shadow:0 12px 35px #153d3c0d}.moFinanceHead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.moFinance h2{margin:4px 0 14px;font-size:26px}.moFinance small{color:#56736a}.moFinanceGrid,.moInvoiceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}.moInvoiceGrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}.moMetric,.moInvoice{padding:16px;border:1px solid #dce5e1;border-radius:15px;background:#f7faf8;min-width:0}.moMetric strong{display:block;font-size:clamp(18px,2.4vw,25px);margin-top:8px;overflow-wrap:anywhere}.moMetric.primary{background:#153d3c;color:white}.moMetric.primary small{color:#dce5e1}.moMetric.warning{border-color:#e3c3b6}.moFinanceFilters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.moFinance button,.moFinance select,.moFinance input{padding:9px 12px;border:1px solid #c6d7cf;border-radius:9px;background:white;color:#153d3c}.moInvoiceStatus{font-size:12px;padding:5px 9px;border-radius:20px;background:#e2ebe5}.moInvoiceStatus.overdue{background:#f9e2d9;color:#923c26}.moInvoiceStatus.paid{background:#d7eee1;color:#176344}.moInvoice h3{font-size:25px;margin:12px 0}.moFinanceCurrency{margin:16px 0 8px;font-weight:700}.moFinance button:disabled{opacity:.5}`}</style><div className="moFinanceHead"><div><small><Localized text="POSLOVANJE" /></small><h2><Localized text="Finansijski pregled" /></h2></div><button disabled={busy} onClick={()=>setRefresh(v=>v+1)}><Localized text="Osveži" /></button></div>{busy?<p><Localized text="Učitavanje finansija…" /></p>:error?<p role="alert">{error}</p>:!rows.length?<p><Localized text="Još nema realizovanih rezervacija. Važeći individualni uslovi i besplatna kvota prikazani su u evidenciji provizija." /></p>:rows.map(row=><div key={row.currency}><div className="moFinanceCurrency">{row.currency}</div><div className="moFinanceGrid">{fields.map(([k,label])=><div key={k} className={"moMetric "+(k==="total_booking_amount"?"primary":k==="overdue_amount"&&Number(row[k])>0?"warning":"")}><small>{label}</small><strong>{k.includes("bookings")?Number(row[k]||0).toLocaleString("sr-RS"):financeMoney(row[k],row.currency)}</strong></div>)}</div></div>)}</section>;
 }
 
+
+const WORK_GROUPS = [
+ {id:"overview",label:"Pregled",icon:"home",items:[["overview","Početna"]]},
+ {id:"bookings",label:"Rezervacije",icon:"calendar",to:"/host-bookings"},
+ {id:"listings",label:"Moje ponude",icon:"package",items:[["listings","Katalog"],["gallery","Galerija iskustava"]]},
+ {id:"marketplace",label:"Marketplace",icon:"briefcase",items:[["marketplace","Potražnje i ponude"]]},
+ {id:"finance",label:"Finansije",icon:"briefcase",items:[["finance","Provizije i fakture"],["cash","Uplate i troškovi"],["billing","Poslovni podaci"]]},
+ {id:"clients",label:"Klijenti",icon:"phone",items:[["clients","Kartoni i ručne rezervacije"]]},
+ {id:"analytics",label:"Analitika",icon:"star",items:[["analytics","Pregled poslovanja"],["interest","Interesovanje"],["reports","Mesečni izveštaji"]]},
+ {id:"team",label:"Moj tim",icon:"shield",items:[["team","Tim i saradnici"],["staff","Pristup zaposlenih"]]},
+ {id:"resources",label:"Resursi",icon:"package",items:[["resources","Resursi i raspored"],["rental","Iznajmljivanje i servis"]]},
+ {id:"settings",label:"Podešavanja",icon:"edit",items:[["settings","Poslovni profil"]]}
+];
+const WORK_HASHES={"business-overview":"analytics","listing-analytics":"interest","business-listings":"listings","host-team":"team","host-resources":"resources","staff-access":"staff","rental-operations":"rental","host-crm":"clients","experience-gallery":"gallery","cash-ledger":"cash","monthly-report":"reports","business-finances":"finance"};
+const workUrl=(id)=>id==="overview"?"/dashboard":"/dashboard?section="+id;
+const workDay=(date=new Date())=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
+function workNextDay(day){const d=new Date(day+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);}
+function useWorkspaceSummary(hostId,enabled,revision){
+ const [state,setState]=useState({hostId:null,busy:true,booking:null,receipts:null});
+ useEffect(()=>{
+  if(!hostId||!enabled)return undefined;
+  let live=true;const today=workDay(),from=today.slice(0,7)+"-01";
+  setState({hostId,busy:true,booking:null,receipts:null});
+  Promise.allSettled([
+   supabase.rpc("get_my_booking_business_overview",{p_from:from,p_to:workNextDay(today)}),
+   supabase.rpc("get_my_monthly_business_report",{p_from:from,p_to:today})
+  ]).then(([booking,receipts])=>{if(live)setState({hostId,busy:false,booking:booking.status==="fulfilled"&&!booking.value.error?booking.value.data:null,receipts:receipts.status==="fulfilled"&&!receipts.value.error&&Array.isArray(receipts.value.data)?receipts.value.data:null});});
+  return()=>{live=false;};
+ },[hostId,enabled,revision]);
+ return state.hostId===hostId?state:{busy:true,booking:null,receipts:null};
+}
+function WorkStat({icon,label,value,detail,to}){
+ return <Link to={to} className="hdWorkStat"><span className="hdWorkStatIcon"><Icon name={icon} size={20}/></span><small><Localized text={label}/></small><strong>{value}</strong><span className="hdWorkDetail"><Localized text={detail}/></span></Link>;
+}
+
 export default function HostDashboard() {
 
   const { profile, isHost, loading } = useAuth();
@@ -978,6 +1013,19 @@ export default function HostDashboard() {
   const profileChecklist=completion?.checklist || [];
   const profilePercent=completion?.percent;
 
+  const workspaceLocation=useLocation();
+  const requestedSection=new URLSearchParams(workspaceLocation.search).get("section");
+  const oldAnchor=workspaceLocation.hash.slice(1);
+  const section=oldAnchor.startsWith("invoice-")?"finance":WORK_HASHES[oldAnchor]||(WORK_GROUPS.some(g=>g.items?.some(([id])=>id===requestedSection))?requestedSection:"overview");
+  const currentGroup=WORK_GROUPS.find(g=>g.items?.some(([id])=>id===section))||WORK_GROUPS[0];
+  const [summaryRevision,setSummaryRevision]=useState(0);
+  const summary=useWorkspaceSummary(profile?.id,Boolean(isHost&&section==="overview"),summaryRevision);
+  useEffect(()=>{
+    if(loading||dashboardLoading)return undefined;
+    const frame=requestAnimationFrame(()=>{const target=oldAnchor&&!oldAnchor.startsWith("invoice-")?document.getElementById(oldAnchor):null;if(target)target.scrollIntoView({block:"start"});else if(!oldAnchor)window.scrollTo(0,0);});
+    return()=>cancelAnimationFrame(frame);
+  },[section,oldAnchor,loading,dashboardLoading]);
+
   if (loading || dashboardLoading) {
 
     return <DashboardLoading />;
@@ -1012,202 +1060,45 @@ export default function HostDashboard() {
 
 
 
-      <main className="hdPage">
 
-        <section className="hdHero">
-
-          <div className="hdHeroCopy">
-
-            <span className="hdKicker">
-
-              <Icon name="sparkles" size={14} />
-
-              HOST DASHBOARD
-
-            </span>
-
-
-
-            <h1>
-
-              Dobrodošao,
-
-              <br />
-
-              {displayName}.
-
-            </h1>
-
-
-
-            <p>
-
-              Upravljaj svojim outdoor ponudama, profilom i reputacijom
-
-              sa jednog mesta.
-
-            </p>
-
-
-
-            <div className="hdHeroActions">
-
-              <Link to="/marketplace" className="primary">
-                <Icon name="arrowRight" size={17} />
-                Pronađi potražnje
-              </Link>
-              <Link to="/my-offers" className="secondary">
-                <Icon name="briefcase" size={17} />
-                <Localized text="Moje ponude" />
-              </Link>
-                <Link to="/create-event" className="primary">
-
-                <Icon name="plus" size={17} />
-
-                Kreiraj avanturu
-
-              </Link>
-
-
-
-              <Link
-
-                to={`/h/${profile.username}`}
-
-                className="secondary"
-
-              >
-
-                <Icon name="eye" size={17} />
-
-                Javni profil
-
-              </Link>
-
-            </div>
-
-          </div>
-
-
-
-          <div className="hdHeroCard">
-
-            <div className="hdHeroProfile">
-
-              <img
-
-                src={profile.avatar_url || FALLBACK_IMAGE}
-
-                alt={displayName}
-
-              />
-
-
-
-              <div>
-
-                <small>MEETOUTDOORS HOST</small>
-
-                <strong>{displayName}</strong>
-
-                <span>
-
-                  {[profile.city, profile.country]
-
-                    .filter(Boolean)
-
-                    .join(", ") || "Lokacija nije uneta"}
-
-                </span>
-
+      <main className="hdPage hdWorkspace">
+        <div className="hdWorkShell">
+          <nav className="hdWorkNav" aria-label="Poslovni centar">
+            <div className="hdWorkNavTitle"><Icon name="briefcase" size={20}/><div><strong>MeetOutdoors</strong><small><Localized text="Poslovni centar"/></small></div></div>
+            {WORK_GROUPS.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}
+            <Link to="/notifications"><Icon name="bell" size={19}/><span><Localized text="Obaveštenja"/></span>{unreadCount>0&&<b className="hdWorkCount">{unreadCount}</b>}</Link>
+          </nav>
+          <div className="hdWorkContent">
+            <header className="hdWorkHeader">
+              <div><small>MEETOUTDOORS BUSINESS</small><h1>{section==="overview"?<> <Localized text="Dobrodošli"/>, {displayName}.</>:<Localized text={currentGroup.label}/>}</h1><p>{section==="overview"?new Intl.DateTimeFormat("sr-Latn-RS",{timeZone:"Europe/Belgrade",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date()):<Localized text="Upravljaj poslovanjem na jednom mestu."/>}</p></div>
+              <div className="hdWorkHeaderActions"><button type="button" onClick={()=>{loadDashboard({silent:true});setSummaryRevision(n=>n+1);}} disabled={refreshing} aria-label="Osveži pregled"><Icon name="refresh" size={18}/></button><Link to="/notifications" aria-label="Obaveštenja"><Icon name="bell" size={18}/>{unreadCount>0&&<b>{unreadCount}</b>}</Link><Link to="/edit-profile" aria-label="Uredi profil"><img src={profile.avatar_url||FALLBACK_IMAGE} alt=""/></Link></div>
+            </header>
+            {error&&<div className="hdError" role="alert"><Icon name="alert" size={17}/><span>{error}</span></div>}
+            {currentGroup.items?.length>1&&<nav className="hdWorkSubnav" aria-label="Podsekcije">{currentGroup.items.map(([id,label])=><Link key={id} to={workUrl(id)} aria-current={section===id?"page":undefined} className={section===id?"selected":""}><Localized text={label}/></Link>)}</nav>}
+            {section==="overview"&&<>
+              <div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/create-event"><Icon name="plus" size={19}/><Localized text="Kreiraj avanturu"/></Link><Link to={workUrl("listings")}><Icon name="package" size={19}/><Localized text="Upravljaj ponudama"/></Link><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div>
+              <div className="hdWorkStats">
+                <WorkStat icon="calendar" label="Zahtevi na čekanju" value={summary.booking?.pending_now??"—"} detail="Rezervacije za obradu" to="/host-bookings"/>
+                <WorkStat icon="briefcase" label="Primljene uplate ovog meseca" value={summary.receipts===null?"—":summary.receipts.length?summary.receipts.map(r=>financeMoney(r.receipts,r.currency)).join(" · "):"0"} detail="Evidentirane uplate, ne profit" to={workUrl("cash")}/>
+                <WorkStat icon="package" label="Aktivne ponude" value={error?"—":totalActive} detail="Tvoj javni katalog" to={workUrl("listings")}/>
+                <WorkStat icon="bell" label="Nepročitana obaveštenja" value={unreadCount??"—"} detail="Otvori obaveštenja" to="/notifications"/>
               </div>
-
-            </div>
-
-
-
-            <div className="hdProfileProgress">
-
-              <div>
-
-                <span>Spremnost profila</span>
-
-                <strong>{completion ? profilePercent+"%" : "—"}</strong>
-
+              {summary.busy?<p className="hdWorkHint" role="status"><Localized text="Učitavanje poslovnog pregleda…"/></p>:(!summary.booking||summary.receipts===null)&&<p className="hdWorkHint" role="status"><Localized text="Deo poslovnih podataka trenutno nije dostupan. Crtica ne znači nula."/></p>}
+              <div className="hdWorkOverviewGrid">
+                <section className="hdWorkPanel"><div className="hdWorkPanelHead"><h2><Localized text="Zahteva tvoju pažnju"/></h2></div>
+                  <Link className="hdWorkTask" to="/host-bookings"><Icon name="calendar" size={20}/><div><strong><Localized text="Zahtevi za rezervaciju"/></strong><small>{summary.booking?.pending_now??"—"} · <Localized text="Na čekanju"/></small></div><Icon name="arrowRight" size={17}/></Link>
+                  <Link className="hdWorkTask" to="/notifications"><Icon name="bell" size={20}/><div><strong><Localized text="Obaveštenja"/></strong><small>{unreadCount??"—"} · <Localized text="Nepročitano"/></small></div><Icon name="arrowRight" size={17}/></Link>
+                  <Link className="hdWorkTask" to={workUrl("marketplace")}><Icon name="briefcase" size={20}/><div><strong>Marketplace</strong><small>{marketWarning?"—":marketplaceStats.pending} · <Localized text="Ponude čekaju odgovor"/></small></div><Icon name="arrowRight" size={17}/></Link>
+                  <Link className="hdWorkTask" to={workUrl("settings")}><Icon name="shield" size={20}/><div><strong><Localized text="Spremnost profila"/></strong><small>{completion?profilePercent+"%":"—"}</small></div><Icon name="arrowRight" size={17}/></Link>
+                </section>
+                <section className="hdWorkPanel"><div className="hdWorkPanelHead"><h2><Localized text="Najbliži termini"/></h2><Link to="/host-bookings"><Localized text="Kalendar"/> →</Link></div>
+                  {summary.busy?<p className="hdWorkHint"><Localized text="Učitavanje…"/></p>:!summary.booking?<p className="hdWorkHint"><Localized text="Termini trenutno nisu dostupni."/></p>:!(summary.booking.upcoming||[]).length?<p className="hdWorkHint"><Localized text="Nema predstojećih termina."/></p>:(summary.booking.upcoming||[]).slice(0,5).map(b=><Link key={b.id} className="hdWorkTask" to={"/host-bookings#booking-"+b.id}><Icon name="calendar" size={20}/><div><strong>{b.title||"Ponuda"}</strong><small>{b.starts_at?new Date(b.starts_at).toLocaleString("sr-Latn-RS",{timeZone:"Europe/Belgrade",dateStyle:"medium",timeStyle:"short"}):"—"} · {b.guests??"—"} <Localized text="osoba"/></small></div><Icon name="arrowRight" size={17}/></Link>)}
+                  <Link className="hdWorkMore" to="/host-bookings"><Localized text="Sve rezervacije i termini"/> →</Link>
+                </section>
               </div>
-
-
-
-              <div className="hdProgressTrack">
-
-                <span
-
-                  style={{
-
-                    width: `${profilePercent ?? 0}%`,
-
-                  }}
-
-                />
-
-              </div>
-
-            </div>
-
-
-
-            {completion?.complete ? <><HostCompletionBadge/><p className="hdCompletionStatus">Oznaka je vidljiva posetiocima tvog profila. Ne predstavlja proveru identiteta.</p></> : <p className="hdCompletionStatus">{completion ? `Još ${completion.checklist.length-completion.done} koraka do oznake „Kompletan profil“.` : "Provera kompletnosti trenutno nije dostupna."}</p>}
-            <div className="hdHeroCardActions">
-
-              <Link to="/edit-profile">
-
-                <Icon name="edit" size={15} />
-
-                <Localized text="Uredi profil" />
-
-              </Link>
-
-
-
-              <button
-
-                type="button"
-
-                onClick={() => loadDashboard({ silent: true })}
-
-                disabled={refreshing}
-
-              >
-
-                <Icon name="refresh" size={15} />
-
-                {refreshing ? "Osvežavanje..." : "Osveži"}
-
-              </button>
-
-            </div>
-
-          </div>
-
-        </section>
-
-
-
-        {error && (
-
-          <div className="hdError">
-
-            <Icon name="alert" size={17} />
-
-            <span>{error}</span>
-
-          </div>
-
-        )}
-
-
-
-        <section className="hdMarketPanel" aria-label="Marketplace pregled">
+              <section className="hdWorkPanel"><div className="hdWorkPanelHead"><h2><Localized text="Upravljanje poslovanjem"/></h2></div><div className="hdWorkTiles">{WORK_GROUPS.filter(g=>g.id!=="overview").map(g=><Link key={g.id} to={g.to||workUrl(g.id)}><Icon name={g.icon} size={24}/><strong><Localized text={g.label}/></strong><Icon name="arrowRight" size={16}/></Link>)}</div></section>
+            </>}
+            {section==="marketplace"&&<>        <section className="hdMarketPanel" aria-label="Marketplace pregled">
           <div className="hdMarketTop">
             <div>
               <span className="hdMarketEyebrow"><Icon name="sparkles" size={15} /> MARKETPLACE CENTAR</span>
@@ -1245,7 +1136,8 @@ export default function HostDashboard() {
           </div>
         </section>
 
-        <section className="hdMetrics">
+</>}
+            {section==="listings"&&<>        <section className="hdMetrics">
 
           <MetricCard
 
@@ -1335,27 +1227,7 @@ export default function HostDashboard() {
 
 
 
-        <nav aria-label="Poslovni centar" style={{maxWidth:1260,margin:"16px auto",padding:16,border:"1px solid #dce5e1",borderRadius:20,background:"#fff"}}>
-          <h2 style={{fontSize:20,margin:"0 0 12px"}}><Localized text="Poslovni centar"/></h2>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,145px),1fr))",gap:8}}>
-            {[["#business-overview","Pregled poslovanja"],["#listing-analytics","Interesovanje i analitika"],["/host-bookings","Rezervacije i kalendar"],["#business-listings","Ponude i resursi"],["#host-team","Tim i saradnici"],["#host-resources","Resursi i raspored"],["#staff-access","Pristup zaposlenih"],["#rental-operations","Iznajmljivanje i servis"],["#host-crm","Klijenti i ručne rezervacije"],["#experience-gallery","Galerija iskustava"],["#cash-ledger","Uplate i troškovi"],["#monthly-report","Mesečni izveštaji"],["#business-finances","Provizije i fakture"],["/host-bookings#booking-setup","Podešavanja rezervacija"],["/marketplace","Marketplace"],["/edit-profile","Uredi profil"]].map(([to,label])=>to.startsWith("#")?<a key={to} href={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></a>:<Link key={to} to={to} style={{padding:12,border:"1px solid #dce5e1",borderRadius:12,background:"#f7faf8",fontWeight:700,fontSize:13}}><Localized text={label}/></Link>)}
-          </div>
-        </nav>
-        <div id="business-overview" style={{scrollMarginTop:100}}><HostBusinessOverview hostId={profile?.id} /></div>
-        <HostListingAnalytics hostId={profile?.id} />
-        <HostTeamDirectory hostId={profile?.id} />
-        <HostResourceWorkspace hostId={profile?.id} />
-        <HostStaffAccess hostId={profile?.id} />
-        <HostRentalOperations hostId={profile?.id} />
-        <HostCRM hostId={profile?.id} />
-        <HostExperienceEditor key={profile?.id} hostId={profile?.id} />
-        <HostBillingSetup username={profile?.username} />
-        <div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary /></div>
-        <HostCashLedger hostId={profile?.id} />
-        <HostMonthlyReport hostId={profile?.id} />
-        <HostCommissionHistory />
-        <HostInvoiceList />
-        <section className="hdMainGrid" id="business-listings" style={{scrollMarginTop:100}}>
+        <section className="hdMainGrid hdWorkCatalog" id="business-listings" style={{scrollMarginTop:100}}>
 
           <div className="hdMainColumn">
 
@@ -1833,7 +1705,20 @@ export default function HostDashboard() {
 
 
 
-          <aside className="hdSideColumn">
+        </section></>}
+            {section==="gallery"&&<HostExperienceEditor key={profile.id} hostId={profile.id}/>}
+            {section==="analytics"&&<div id="business-overview" style={{scrollMarginTop:100}}><HostBusinessOverview hostId={profile.id}/></div>}
+            {section==="interest"&&<HostListingAnalytics hostId={profile.id}/>}
+            {section==="team"&&<HostTeamDirectory hostId={profile.id}/>}
+            {section==="resources"&&<HostResourceWorkspace hostId={profile.id}/>}
+            {section==="staff"&&<HostStaffAccess hostId={profile.id}/>}
+            {section==="rental"&&<HostRentalOperations hostId={profile.id}/>}
+            {section==="clients"&&<><div className="hdWorkQuick"><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div><HostCRM hostId={profile.id}/></>}
+            {section==="billing"&&<HostBillingSetup username={profile.username}/>}
+            {section==="finance"&&<><div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary/></div><HostCommissionHistory/><HostInvoiceList/></>}
+            {section==="cash"&&<HostCashLedger hostId={profile.id}/>}
+            {section==="reports"&&<HostMonthlyReport hostId={profile.id}/>}
+            {section==="settings"&&<><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/edit-profile"><Icon name="edit" size={19}/><Localized text="Uredi profil"/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={19}/><Localized text="Javni profil"/></Link><Link to="/host-bookings#booking-setup"><Icon name="calendar" size={19}/><Localized text="Podešavanja rezervacija"/></Link></div>          <aside className="hdSideColumn">
 
             <section className="hdSideCard">
 
@@ -2011,44 +1896,13 @@ export default function HostDashboard() {
 
 
 
-            <section className="hdSideCard hdNotificationCard">
-
-              <div className="hdSideHead">
-
-                <span>
-
-                  <Icon name="bell" size={18} />
-
-                </span>
-
-                <div>
-
-                  <small>NOTIFICATIONS</small>
-
-                  <h3>Obaveštenja ostaju.</h3>
-
-                </div>
-
-              </div>
-
-
-
-              <p>
-
-                Reviews, važna sistemska obaveštenja i budući korisni
-
-                signali ostaju deo MeetOutdoors-a. Booking i chat
-
-                obaveštenja više nisu deo novog toka.
-
-              </p>
-
-            </section>
+            <section className="hdSideCard"><h3>Obaveštenja</h3><Link className="hdSideAction" to="/notifications">Otvori obaveštenja <Icon name="arrowRight" size={15}/></Link></section>
 
           </aside>
 
-        </section>
-
+</>}
+          </div>
+        </div>
       </main>
 
     </>
@@ -2408,6 +2262,27 @@ body .hdPage .hdInventoryBody h3{font-size:18px!important;color:#153d3c!importan
 body .hdPage .hdMainGrid{gap:20px!important}
 body .hdPage .hdMarketLinks a{background:#153d3c!important;color:white!important;border-radius:12px!important}
 @media(max-width:760px){body .hdPage .hdHero{padding:22px!important;grid-template-columns:minmax(0,1fr)!important;border-radius:18px!important}body .hdPage .hdMainGrid{grid-template-columns:minmax(0,1fr)!important}body .hdPage .hdMarketStats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}body .hdPage .hdMarketStats>div{padding:12px!important;min-width:0!important}body .hdPage .hdHeroActions a{white-space:normal!important;min-height:44px!important}body .hdPage .hdInventoryGrid{grid-template-columns:minmax(0,1fr)!important}body .hdPage .hdInventoryImage{height:200px!important}}
+
+/* Dedicated host workspace: isolated navigation and mobile-first overview. */
+body .hdPage.hdWorkspace{padding:106px 24px 84px;background:#f4f7f5!important;color:#153d3c!important}
+.hdWorkShell{max-width:1440px;margin:auto;display:grid;grid-template-columns:226px minmax(0,1fr);gap:24px;align-items:start}
+.hdWorkNav{position:sticky;top:100px;display:grid;gap:4px;background:#fff;border:1px solid #dce5e1;border-radius:20px;padding:14px;max-height:calc(100dvh - 120px);overflow:auto}
+.hdWorkNavTitle{display:flex;align-items:center;gap:10px;padding:12px 8px 18px}.hdWorkNavTitle strong,.hdWorkNavTitle small{display:block}.hdWorkNavTitle small{font-size:12px;color:#657d75;margin-top:3px}
+.hdWorkNav a{display:flex;align-items:center;gap:10px;padding:12px 10px;border-radius:11px;font-weight:700;font-size:14px;min-height:46px;color:#345951}
+.hdWorkNav a.selected{background:#e0efea;color:#153d3c}.hdWorkNav a:hover{background:#eff5f1}.hdWorkCount{margin-left:auto;font-size:12px;color:#176367}
+.hdWorkContent{min-width:0;display:grid;gap:16px}.hdWorkContent>*,.hdWorkContent>*>*{min-width:0}
+.hdWorkHeader{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 0 6px}.hdWorkHeader small{font-size:11px;letter-spacing:.12em;font-weight:800;color:#52776c}.hdWorkHeader h1{font:700 clamp(24px,3.2vw,39px)/1.13 Manrope,Arial,sans-serif;margin:9px 0 5px;overflow-wrap:anywhere;letter-spacing:-.04em}.hdWorkHeader p{font-size:14px;color:#657d75;margin:0}
+.hdWorkHeaderActions{display:flex;align-items:center;gap:8px;flex-shrink:0}.hdWorkHeaderActions a,.hdWorkHeaderActions button{display:flex;align-items:center;justify-content:center;gap:4px;border:1px solid #dce5e1;background:white;color:#153d3c;border-radius:12px;min-width:44px;height:44px;padding:8px;cursor:pointer}.hdWorkHeaderActions b{font-size:11px}.hdWorkHeaderActions img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.hdWorkQuick,.hdWorkSubnav{display:flex;flex-wrap:wrap;gap:8px}.hdWorkQuick a,.hdWorkSubnav a{min-height:44px;display:inline-flex;gap:8px;align-items:center;justify-content:center;background:white;border:1px solid #dce5e1;border-radius:11px;padding:11px 15px;font-size:14px;font-weight:750}.hdWorkQuick a.hdWorkPrimary,.hdWorkSubnav a.selected{background:#153d3c;color:white;border-color:#153d3c}
+.hdWorkStats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.hdWorkStat{background:white;border:1px solid #dce5e1;border-radius:16px;padding:16px;display:grid;gap:7px;align-content:start;min-width:0}.hdWorkStatIcon{display:grid;place-items:center;background:#e7f2ed;color:#176367;width:38px;height:38px;border-radius:11px}.hdWorkStat small{font-size:13px;color:#48695e;font-weight:700}.hdWorkStat strong{font-size:clamp(20px,2.3vw,29px);line-height:1.15;overflow-wrap:anywhere;color:#153d3c;font-variant-numeric:tabular-nums}.hdWorkDetail{font-size:12px;color:#657d75}
+.hdWorkPanel{background:#fff;border:1px solid #dce5e1;border-radius:18px;padding:18px;min-width:0}.hdWorkOverviewGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.hdWorkPanelHead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.hdWorkPanelHead h2{font:750 18px/1.3 Manrope,Arial,sans-serif;margin:0}.hdWorkPanelHead a,.hdWorkMore{font-size:13px;font-weight:750;color:#176367!important}
+.hdWorkTask{display:grid;grid-template-columns:24px minmax(0,1fr) 18px;gap:10px;align-items:center;padding:14px 0;border-bottom:1px solid #e7eeea;min-height:58px;color:#234b43!important}.hdWorkTask:last-child{border-bottom:0}.hdWorkTask strong,.hdWorkTask small{display:block;overflow-wrap:anywhere}.hdWorkTask strong{font-size:14px}.hdWorkTask small{font-size:12px;color:#657d75;margin-top:4px}.hdWorkMore{display:inline-block;margin-top:14px}.hdWorkHint{font-size:13px;color:#657d75;line-height:1.5;margin:4px 0}
+.hdWorkTiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.hdWorkTiles a{display:grid;grid-template-columns:25px minmax(0,1fr) 16px;gap:9px;align-items:center;background:#f4f8f5;border:1px solid #e0eae5;padding:14px;border-radius:12px;min-height:64px;color:#234b43;font-size:13px}.hdWorkTiles a:hover,.hdWorkStat:hover{border-color:#83aa9a}
+.hdWorkspace .hdMainGrid.hdWorkCatalog{grid-template-columns:minmax(0,1fr)!important}.hdWorkspace .hdSideColumn{grid-template-columns:repeat(2,minmax(0,1fr))}.hdWorkspace .hdMetric small,.hdWorkspace .hdMetric p{font-size:12px!important;color:#48695e!important}.hdWorkspace .hdMetric{grid-template-columns:36px minmax(0,1fr)}.hdWorkspace .hdMetricIcon{width:36px;height:36px}.hdWorkspace .hdMetrics{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+.hdWorkspace .hdSection .hdKicker{color:#52776c!important;font-size:11px}.hdWorkspace .hdWorkContent :is(a,button):focus-visible{outline:2px solid #087e82;outline-offset:3px}
+@media(max-width:1100px){.hdWorkShell{grid-template-columns:190px minmax(0,1fr);gap:14px}.hdWorkStats{grid-template-columns:repeat(2,minmax(0,1fr))}.hdWorkTiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){body .hdPage.hdWorkspace{padding:88px 12px 90px}.hdWorkShell{display:flex;flex-direction:column;gap:12px}.hdWorkShell>*{width:100%}.hdWorkNav{position:static;display:flex;overflow-x:auto;max-height:none;padding:6px;gap:4px;border-radius:13px;scrollbar-width:thin}.hdWorkNavTitle{display:none}.hdWorkNav a{flex:0 0 auto;min-height:44px;padding:9px 11px;font-size:13px;white-space:nowrap}.hdWorkNav a svg{width:16px;height:16px}.hdWorkHeader{align-items:flex-start}.hdWorkHeader h1{font-size:25px}.hdWorkHeaderActions{gap:5px}.hdWorkHeaderActions a,.hdWorkHeaderActions button{min-width:38px;height:40px;padding:6px}.hdWorkHeader p{font-size:12px}.hdWorkStats{gap:8px}.hdWorkStat{padding:12px}.hdWorkStat strong{font-size:22px}.hdWorkOverviewGrid{grid-template-columns:1fr}.hdWorkPanel{padding:14px}.hdWorkQuick a{flex:1 1 130px;font-size:13px;padding:10px}.hdWorkQuick a.hdWorkPrimary{flex-basis:100%}.hdWorkTiles{grid-template-columns:repeat(2,minmax(0,1fr))}.hdWorkTiles a{grid-template-columns:24px minmax(0,1fr);padding:12px;gap:7px}.hdWorkTiles a>svg:last-child{display:none}.hdWorkspace .hdSideColumn{grid-template-columns:1fr}.hdWorkContent{gap:12px}.hdWorkSubnav a{font-size:13px;padding:8px 10px}.hdWorkspace .hdMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.hdWorkHeader{flex-wrap:wrap}.hdWorkHeaderActions{margin-left:auto}.hdWorkTiles a{font-size:12px}}
 `}</style>
 
   );
