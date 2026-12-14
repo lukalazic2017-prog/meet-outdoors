@@ -24,7 +24,7 @@ import "./AdventurePages.css";
 import { isFixedAdventure, formatAdventureDuration } from "../utils/adventureSchedule";
 
 
-function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
+function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName}) {
   const {details,loading,error:loadError}=bookingDetails;
   const {search}=useLocation();
   const responseId=new URLSearchParams(search).get("marketplaceResponse");
@@ -107,7 +107,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
-      {profile?.id&&<BookingRoleNotice accepted={roleAccepted} onChange={setRoleAccepted}/>}
+      {profile?.id&&<BookingRoleNotice accepted={roleAccepted} onChange={setRoleAccepted} providerName={providerName}/>}
       {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn}}>Prijavi se za rezervaciju</Link>}
       </fieldset>
     </form>}
@@ -1004,7 +1004,7 @@ export default function EventDetails() {
 
             <aside className="eventSidebar">
               {isHost && <section className="eventPanel"><h2>Podešavanje rezervacija</h2><p>{bookingDetails.details?.booking_enabled?"Rezervacije ove avanture su otvorene.":"Rezervacije ove avanture još nisu otvorene."}</p><Link to="/dashboard#booking-setup">Proveri spremnost naloga</Link> · <Link to={`/edit-event/${event.id}`}>Uredi avanturu</Link> · <Link to={`/booking-settings/adventure/${event.id}`}>Cene, termini i pravila rezervacija →</Link></section>}
-              {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile} bookingDetails={bookingDetails} onRefresh={refreshBooking}/>}
+              {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile} bookingDetails={bookingDetails} onRefresh={refreshBooking} providerName={host?.full_name||host?.username}/>}
               {host && (
                 <section className="eventPanel eventHostCard">
                   <span className="eventPanelKicker">
