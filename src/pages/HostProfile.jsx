@@ -3,6 +3,7 @@ import {HostPublicExperiences} from "../components/HostExperiences";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import SkiLessonFields from "../components/SkiLessonFields";
 import { SKI_CATEGORY, isSki, skiLessonPayload, skiDefaults } from "../utils/skiLessons";
+import {ProviderRoleNotice} from "../components/BookingRoleNotice";
 import HostCompletionBadge from "../components/HostCompletionBadge";
 import { HostPublicTeam } from "../components/HostTeamDirectory";
 import { HOST_ENTITIES, HOST_SPECIALTIES } from "../components/HostBusinessFields";
@@ -2786,7 +2787,7 @@ export default function HostProfile() {
           <header className="hpCompactIdentity">
             <img className="hpCompactAvatar" src={profile.avatar_url||FALLBACK_AVATAR} alt={displayName}/>
             <div className="hpCompactName">
-              <div className="hpCompactBadge"><Icon name={profile.is_verified?"verified":"shield"} size={15}/><span><Localized text={profile.is_verified?"Verifikovani domaćin":"MeetOutdoors domaćin"}/></span>{completedHostId===profile.id&&<HostCompletionBadge/>}</div>
+              <div className="hpCompactBadge"><Icon name="users" size={15}/><span><Localized text={"MeetOutdoors domaćin"}/></span>{completedHostId===profile.id&&<HostCompletionBadge/>}</div>
               <h1>{displayName}</h1>
               <div className="hpCompactMeta"><span>@{profile.username}</span><span><Icon name="mapPin" size={14}/>{location}</span></div>
               {profile.bio&&<button type="button" className="hpCompactBio" onClick={()=>selectTab("about")}>{profile.bio}</button>}
@@ -2799,7 +2800,7 @@ export default function HostProfile() {
               title={displayName}
               image={profile.cover_url || FALLBACK_COVER}
               avatar={profile.avatar_url || FALLBACK_AVATAR}
-              verified={profile.is_verified === true}
+              verified={false}
               location={location}
               url={`https://www.meetoutdoors.app/h/${encodeURIComponent(profile.username)}`}
               triggerClassName="identityShareButton"
@@ -2809,6 +2810,7 @@ export default function HostProfile() {
               {!isOwnProfile&&<HostReportButton key={profile.id} hostId={profile.id} hostName={displayName} currentUserId={currentUserId}/>}
             </div>
           </header>
+          <ProviderRoleNotice/>
           <div className="hpCompactFacts">
             <button type="button" onClick={()=>selectTab("offers")}><Icon name="package" size={18}/><strong>{totalOffers}</strong><span><Localized text="Aktivne ponude"/></span></button>
             <button type="button" onClick={()=>selectTab("reviews")}><Icon name="star" size={18}/><strong>{ratingCount>0&&Number.isFinite(Number(rating?.average_rating))?Number(rating.average_rating).toFixed(1):"—"}</strong><span><Localized text="Ocena"/></span></button>
