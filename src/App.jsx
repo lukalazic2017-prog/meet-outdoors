@@ -109,7 +109,7 @@ function LegalConsentGate({profile}) {
     e.preventDefault(); if(!accepted||busy)return;
     setBusy(true);setError("");
     try{
-      const {error}=await supabase.rpc("accept_my_legal_terms",{accepted_terms:true,accepted_privacy:true,accepted_host_terms:host,accepted_safety_rules:host});
+      const {error}=await supabase.rpc("accept_my_legal_terms_version",{p_version:"2026-12-14",accepted_terms:true,accepted_privacy:true,accepted_host_terms:host,accepted_safety_rules:host});
       if(error)throw error;
       await reloadAuth();
     }catch(e){setError(e.message);}finally{setBusy(false);}
@@ -119,6 +119,7 @@ function LegalConsentGate({profile}) {
       <strong>MEETOUTDOORS</strong><h1>{tr("Potvrdi uslove korišćenja","Confirm the terms","Nutzungsbedingungen bestätigen")}</h1>
       <p>{tr("Pre nastavka pročitaj i prihvati dokumente.","Read and accept the documents before continuing.","Lies und akzeptiere die Dokumente, bevor du fortfährst.")}</p>
       <label style={{display:"flex",gap:12,alignItems:"flex-start"}}><input type="checkbox" required checked={accepted} onChange={e=>setAccepted(e.target.checked)}/><span>{tr("Prihvatam","I accept","Ich akzeptiere")} <Link to="/terms" target="_blank" rel="noopener">{tr("Uslove korišćenja","Terms of use","Nutzungsbedingungen")}</Link> · <Link to="/privacy" target="_blank" rel="noopener">{tr("Politiku privatnosti","Privacy policy","Datenschutzrichtlinie")}</Link>{host&&<> · <Link to="/host-terms" target="_blank" rel="noopener">{tr("Uslove za domaćine","Host terms","Gastgeberbedingungen")}</Link> · <Link to="/safety" target="_blank" rel="noopener">{tr("Bezbednosna pravila","Safety rules","Sicherheitsregeln")}</Link></>}</span></label>
+      {host&&<p style={{fontSize:13}}>{tr("Prihvatanjem uslova za domaćine izjavljuješ da ispunjavaš zakonske uslove za ponude i da ćeš na opravdan zahtev dostaviti dokaze.","By accepting the Host Terms, you declare that you meet the applicable legal requirements for your listings and will provide evidence on justified request.","Mit der Annahme der Gastgeberbedingungen erklärst du, dass du die geltenden gesetzlichen Anforderungen erfüllst und auf begründete Anfrage Nachweise vorlegst.")}</p>}
       {error&&<p role="alert">{error}</p>}
       <button disabled={!accepted||busy} style={{padding:14,background:"#234b37",color:"white",border:0,borderRadius:9}}>{tr("Prihvati i nastavi","Accept and continue","Akzeptieren und weiter")}</button>
       <button type="button" onClick={logout}>{tr("Odjavi se","Sign out","Abmelden")}</button>
@@ -182,7 +183,7 @@ function AppRoutes() {
   }
 
   if (!loading && profile && !profile.onboarding_required && !isBanned && !isSuspended &&
-      (!profile.terms_accepted || !profile.privacy_accepted || !profile.legal_consent_at || (profile.role==="host" && (!profile.host_terms_accepted || !profile.safety_rules_accepted))) &&
+      (!profile.terms_accepted || !profile.privacy_accepted || !profile.legal_consent_at || profile.legal_consent_version!=="2026-12-14" || (profile.role==="host" && (!profile.host_terms_accepted || !profile.safety_rules_accepted))) &&
       !publicAccountRoute) {
     return <LegalConsentGate profile={profile}/>;
   }
