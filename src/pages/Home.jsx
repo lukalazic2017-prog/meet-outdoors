@@ -1305,14 +1305,7 @@ function HomeDiscoveryShowcase({ discovery, directStays = false }) {
                     />
                     <div />
                     <span>
-                      {host.is_verified ? (
-                        <>
-                          <Icon name="shield" size={13} />
-                          {tr("Verifikovan domaćin")}
-                        </>
-                      ) : (
-                        tr("Domaćin")
-                      )}
+                      {tr("Domaćin")}
                     </span>
                   </div>
 
