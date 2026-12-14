@@ -972,7 +972,7 @@ export default function OfferDetailsBase({ kind }) {
               </div>
 
               {isOwner && <Link to={`/booking-settings/${kind}/${offer.id}`}>Cene, termini i pravila rezervacija →</Link>}
-              {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} />}
+              {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} providerName={profile?.full_name||profile?.username} />}
               {!isOwner && (
                 <>
                   <div className="contactActions"><p>🔒 Pošalji zahtev za rezervaciju. Kontakt domaćina se otključava nakon odobrenja.</p></div>

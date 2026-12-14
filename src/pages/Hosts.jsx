@@ -182,7 +182,7 @@ function HostCard({ host }) {
     <Link to={path} className="directoryCover" aria-label={`Pogledaj profil ${name}`}>
       <img loading="lazy" decoding="async" {...responsivePhoto(hostCardCover(host))} alt="" />
       <span className="directoryCoverShade" />
-      <span className={host.is_verified ? "directoryBadge hostIdentityChecked" : "directoryBadge"}><Icon name={host.is_verified ? "shield" : "compass"} size={14}/>{host.is_verified ? "Verifikovan domaćin" : "MeetOutdoors domaćin"}</span>
+      <span className="directoryBadge"><Icon name="compass" size={14}/>MeetOutdoors domaćin</span>
       <span className="directoryCoverArrow"><Icon name="arrowRight" size={20}/></span>
     </Link>
     <div className="directoryBody">

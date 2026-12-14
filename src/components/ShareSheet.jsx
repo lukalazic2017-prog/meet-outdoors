@@ -72,7 +72,7 @@ async function makeCard({type,title,image,avatar,location,subtitle,organizer,ver
   ctx.font="32px Arial";ctx.fillStyle="#e3ebdd";
   if(location){for(const line of lines(ctx,location,932,1)){ctx.fillText(line,76,y);y+=43;}}
   if(subtitle || organizer){for(const line of lines(ctx,[subtitle,organizer].filter(Boolean).join(" · "),932,1)){ctx.fillText(line,76,y);y+=43;}}
-  if(type==="host" && verified===true){ctx.font="bold 28px Arial";ctx.fillStyle="#cbd9b8";ctx.fillText("✓ "+copy.verified,76,Math.min(y,1490));}
+  // Public share cards do not assert host verification.
   // Lower area stays clear of Story controls; QR is a real URL, not a fake button.
   ctx.fillStyle="#cbd9b8";ctx.fillRect(74,1510,932,2);
   if(qr){ctx.fillStyle="#fff";ctx.fillRect(74,1540,166,166);ctx.drawImage(qr,74,1540,166,166);}

@@ -618,7 +618,7 @@ export default function AccommodationDetails() {
 
             <aside className="premiumBookingSide" id="booking">
               {isOwner && <Link to={`/booking-settings/accommodation/${accommodation.id}`}>Cene, termini i pravila rezervacija →</Link>}
-              {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} />}
+              {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} providerName={profile?.full_name||profile?.username} />}
               <ContactPanel profile={profile} />
             </aside>
           </div>
