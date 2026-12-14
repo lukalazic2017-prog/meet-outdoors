@@ -297,9 +297,9 @@ const homeMessages = {
     "Meet the hosts",
     "Lerne Gastgeber kennen"
   ],
-  "Provereni domaćini": [
-    "Verified hosts",
-    "Verifizierte Gastgeber"
+  "Profili domaćina": [
+    "Host profiles",
+    "Gastgeberprofile"
   ],
   "Jasni profili, ocene i iskustva drugih korisnika.": [
     "Clear profiles, ratings and experiences from other users.",
@@ -1522,7 +1522,7 @@ function GuestHome({ platformStats, discovery }) {
             <Icon name="shield" size={22} />
           </span>
           <div>
-            <strong>{tr("Provereni domaćini")}</strong>
+            <strong>{tr("Profili domaćina")}</strong>
             <p>{tr("Jasni profili, ocene i iskustva drugih korisnika.")}</p>
           </div>
         </article>
