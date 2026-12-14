@@ -1,3 +1,4 @@
+import BookingRoleNotice from "../components/BookingRoleNotice";
 import ListingViewSignal from "../components/ListingViewSignal";
 import BookingReceipt from "../components/BookingReceipt";
 import { responsivePhoto } from "../utils/responsivePhoto";
@@ -39,6 +40,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const [availability,setAvailability]=useState(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
+  const [roleAccepted,setRoleAccepted]=useState(false);
   const [done,setDone]=useState(null);
   const confirmation=useBookingConfirmation(details?.package_id,profile?.id);
   const policy=confirmation.settings;
@@ -64,7 +66,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
   const currentQuote=quote?.key===quoteKey?quote:null;
   const total=currentQuote?Number(currentQuote.total):null;
   const marketOk=!responseId||marketplacePriceMatches(market.data,details?.package_id,guests,currentQuote);
-  const canSubmit=marketOk&&!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
+  const canSubmit=roleAccepted&&marketOk&&!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
   async function submit(e){
     e.preventDefault();
     if(!canSubmit)return;
@@ -105,6 +107,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh}) {
       <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
+      {profile?.id&&<BookingRoleNotice accepted={roleAccepted} onChange={setRoleAccepted}/>}
       {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn}}>Prijavi se za rezervaciju</Link>}
       </fieldset>
     </form>}
