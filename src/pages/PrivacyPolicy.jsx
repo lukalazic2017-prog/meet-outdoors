@@ -12,7 +12,7 @@ export default function PrivacyPolicy() {
             <span>Pravna dokumentacija</span>
             <h1>Politika privatnosti</h1>
             <p>Ova Politika objašnjava koje podatke MeetOutdoors obrađuje i kako ih koristimo radi rada platforme.</p>
-            <small>Poslednje ažuriranje: 14. decembar 2026.</small>
+            <small>Poslednje ažuriranje: 15. decembar 2026.</small>
           </header>
 
           <div className="legalNotice">
@@ -43,7 +43,7 @@ export default function PrivacyPolicy() {
 
             <section><h2>5. Pravni osnov</h2><p>Pravni osnov zavisi od svrhe obrade i može uključivati izvršenje ugovornog odnosa ili radnje na zahtev korisnika, zakonsku obavezu, legitimni interes kada su ispunjeni zakonski uslovi ili saglasnost. Kada se obrada zasniva na saglasnosti, ona se može povući u skladu sa primenljivim propisima.</p></section>
 
-            <section><h2>6. Javni profil i javne ponude</h2><p>Podaci koje korisnik ili domaćin objavi na javnom profilu ili javnoj ponudi mogu biti dostupni drugim korisnicima i posetiocima. Domaćin može izabrati javnu lokaciju; preciznost prikaza zavisi od podataka koje unese. Fotografije, snimci i drugi sadržaji namenjeni javnom profilu mogu biti dostupni i izvan aplikacije, uključujući putem direktnih linkova. Privatni kontakti namenjeni rezervacijama obrađuju se prema odeljku 7. Ne objavljuj tuđe lične podatke ili snimke bez odgovarajućeg pravnog osnova.</p></section>
+            <section><h2>6. Javni profil i javne ponude</h2><p>Podaci koje korisnik ili domaćin objavi na javnom profilu ili javnoj ponudi mogu biti dostupni drugim korisnicima i posetiocima. Domaćin može izabrati javnu lokaciju; preciznost prikaza zavisi od podataka koje unese. Fotografije, snimci i drugi sadržaji namenjeni javnom profilu mogu biti dostupni i izvan aplikacije, uključujući putem direktnih linkova. Domaćin može objaviti poslovni telefon, email, WhatsApp, Viber, Instagram i web-sajt u odeljku Javnih kontakt podataka. Ovi podaci dostupni su svim posetiocima profila i ponuda, uključujući neprijavljene posetioce, radi direktnog dogovaranja usluge. Ranije uneti privatni kontakti ostaju privatni sve dok ih domaćin sam ne objavi. Domaćin može izmeniti ili ukloniti javne kontakte u podešavanjima profila. Privatni kontakti namenjeni rezervacijama obrađuju se prema odeljku 7. Ne objavljuj tuđe lične podatke ili snimke bez odgovarajućeg pravnog osnova.</p></section>
 
             <section><h2>7. Rezervacije i privatni kontakti</h2><p>MeetOutdoors obrađuje podatke potrebne za zahteve za rezervaciju, termine, cenu, status, potvrdu realizacije, check-in i rešavanje sporova. Privatni kontakt podaci dele se sa ovlašćenim učesnicima nakon odobrenja rezervacije. Ovlašćena administracija može pristupiti potrebnim podacima radi rešavanja sporova i zaštite korisnika. Platforma evidentira provizije, fakture i uplate domaćina, ali ne obrađuje direktna plaćanja usluge između korisnika i domaćina.</p></section>
 
