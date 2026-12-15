@@ -1,3 +1,4 @@
+import PublicHostContacts from "../components/PublicHostContacts";
 import {HostReportButton} from "../components/HostReports";
 import {HostPublicExperiences} from "../components/HostExperiences";
 import { responsivePhoto } from "../utils/responsivePhoto";
@@ -331,7 +332,7 @@ function DirectContactModal({ open, profile, onClose }) {
             <small>DIREKTAN KONTAKT</small>
             <h3>Kontaktiraj domaćina</h3>
             <p>
-              Kontakt podaci su zaštićeni do odobrenja zahteva.
+              Dogovori detalje direktno sa domaćinom.
             </p>
           </div>
 
@@ -345,7 +346,7 @@ function DirectContactModal({ open, profile, onClose }) {
           </button>
         </div>
 
-        <div className="directContactEmpty">Izaberi avanturu, smeštaj ili ponudu ovog domaćina i pošalji zahtev. Kontakt se otključava nakon odobrenja.</div>
+        <PublicHostContacts hostId={profile.id} />
       </section>
     </div>
   );
@@ -2810,6 +2811,7 @@ export default function HostProfile() {
               {!isOwnProfile&&<HostReportButton key={profile.id} hostId={profile.id} hostName={displayName} currentUserId={currentUserId}/>}
             </div>
           </header>
+          <PublicHostContacts hostId={profile.id} owner={isOwnProfile} />
           <ProviderRoleNotice/>
           <div className="hpCompactFacts">
             <button type="button" onClick={()=>selectTab("offers")}><Icon name="package" size={18}/><strong>{totalOffers}</strong><span><Localized text="Aktivne ponude"/></span></button>
@@ -2933,7 +2935,7 @@ export default function HostProfile() {
               <p className="hpCompactFullBio">{profile.bio||"Domaćin još nije dodao opis."}</p>
               <div className="hpCompactChips">{HOST_ENTITIES.filter(([id])=>id===profile.host_entity_type).map(([id,title])=><span key={id}><Localized text={title}/></span>)}{HOST_SPECIALTIES.filter(([id])=>(profile.host_specialties||[]).includes(id)).map(([id,title])=><span key={id}><Localized text={title}/></span>)}{activities.map(activity=><span key={activity}>{activity}</span>)}</div>
               {profile.promo_video_url&&<ContactItem icon="video" title="Promo video" value="Pogledaj promo video" href={profile.promo_video_url} mutedText="Promo video nije dodat"/>}
-              <div className="hpCompactContactNote"><Icon name="shield" size={19}/><span><Localized text="Kontakt podaci dostupni su nakon odobrenja zahteva."/></span></div>
+              <p>Javni kontakt podaci nalaze se na vrhu profila.</p>
               <HostPublicTeam hostId={profile.id}/>
               {hostCheckins.length>0&&<button className="hpSmallLink" type="button" onClick={()=>selectTab(hasMapContent?"location":"gallery")}><Icon name="mapPin" size={16}/>{hostCheckins.length} GPS check-inova</button>}
             </section>}
