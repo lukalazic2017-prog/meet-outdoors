@@ -27,7 +27,9 @@ import { isFixedAdventure, formatAdventureDuration } from "../utils/adventureSch
 
 function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName}) {
   const {details,loading,error:loadError}=bookingDetails;
-  const {search}=useLocation();
+  const {search,hash}=useLocation();
+  const [expanded,setExpanded]=useState(()=>hash==="#event-booking"||new URLSearchParams(search).has("marketplaceResponse")||new URLSearchParams(search).has("bookingGuests"));
+  useEffect(()=>{if(hash==="#event-booking")setExpanded(true);},[hash]);
   const responseId=new URLSearchParams(search).get("marketplaceResponse");
   const market=useMarketplaceBooking(responseId,profile?.id);
   const [start,setStart]=useState(()=>{const raw=new URLSearchParams(search).get("bookingStartIso");if(!raw)return "";const d=new Date(raw);if(!Number.isFinite(d.getTime()))return "";return d.toISOString();});
@@ -94,7 +96,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
     :loading?<p role="status">Proveravamo dostupnost rezervacije…</p>
     :loadError?<div role="alert"><p>Nismo uspeli da proverimo dostupnost. Pokušaj ponovo.</p><button type="button" onClick={onRefresh}>Proveri ponovo</button></div>
     :!details?.booking_enabled?<p>Ova avantura je objavljena, ali rezervacije još nisu otvorene. Vrati se kasnije i proveri dostupnost.</p>
-    :<form onSubmit={submit} className="eventBookingForm">
+    :!expanded?<button type="button" className="eventJoinButton" onClick={()=>setExpanded(true)}>Rezerviši avanturu →</button>:<form onSubmit={submit} className="eventBookingForm">
       <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
       <fieldset disabled={busy}>
       {responseId&&profile?.id&&<MarketplaceBookingNotice context={market.data} error={market.error} quote={currentQuote} packageId={details.package_id} guests={guests}/> }
@@ -105,6 +107,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
       {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
+      {profile?.id&&<div style={{padding:12,background:"#f2f6f3",borderRadius:10}}><strong>Podaci za rezervaciju</strong><p>{profile.full_name}</p><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Kontakt se deli sa domaćinom nakon potvrde rezervacije.</small></div>}
       <small>Plaćanje direktno domaćinu. Za dogovor možeš koristiti javne kontakte domaćina.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
@@ -933,7 +936,7 @@ export default function EventDetails() {
 
           {!isHost && <div className={`detailMobileBooking ${bookingInView ? "bookingVisible" : ""}`}>
             <div><small>Cena po osobi</small><strong>{Number(bookingDetails.details?.booking_enabled ? bookingDetails.details.price : event.price || 0).toLocaleString("sr-Latn-RS")} {bookingDetails.details?.booking_enabled ? bookingDetails.details.currency : event.currency || "EUR"}</strong></div>
-            <button type="button" className="eventJoinButton" onClick={() => document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"})} disabled={bookingDetails.loading}>
+            <button type="button" className="eventJoinButton" onClick={() => {window.location.hash="event-booking";document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"});}} disabled={bookingDetails.loading}>
               {bookingActionLabel}<Icon name="arrowRight" size={17}/>
             </button>
           </div>}
@@ -1005,8 +1008,8 @@ export default function EventDetails() {
 
             <aside className="eventSidebar">
               {isHost && <section className="eventPanel"><h2>Podešavanje rezervacija</h2><p>{bookingDetails.details?.booking_enabled?"Rezervacije ove avanture su otvorene.":"Rezervacije ove avanture još nisu otvorene."}</p><Link to="/dashboard#booking-setup">Proveri spremnost naloga</Link> · <Link to={`/edit-event/${event.id}`}>Uredi avanturu</Link> · <Link to={`/booking-settings/adventure/${event.id}`}>Cene, termini i pravila rezervacija →</Link></section>}
-              {!isHost && <PublicHostContacts hostId={event.host_id} />}
               {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile} bookingDetails={bookingDetails} onRefresh={refreshBooking} providerName={host?.full_name||host?.username}/>}
+              {!isHost && <PublicHostContacts hostId={event.host_id} />}
               {host && (
                 <section className="eventPanel eventHostCard">
                   <span className="eventPanelKicker">
