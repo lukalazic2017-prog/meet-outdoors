@@ -1,9 +1,9 @@
 import ListingViewSignal from "../components/ListingViewSignal";
-import PublicOfferGallery from "./PublicOfferGallery";
+import { responsivePhoto } from "../utils/responsivePhoto";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
@@ -24,6 +24,62 @@ function money(value, suffix = "", currency = "EUR") {
   }).format(number)}${suffix}`;
 }
 
+
+function StayGallery({ photos, title, compact = false }) {
+  const images = Array.from(new Set(photos.filter(url => typeof url === "string" && url.trim())));
+  const [active, setActive] = useState(0);
+  const [viewing, setViewing] = useState(false);
+  const dialog = useRef(null);
+  const touch = useRef(null);
+  const total = images.length;
+  const index = total ? active % total : 0;
+  const move = delta => setActive(current => (current + delta + total) % total);
+  const open = next => {
+    setActive(next);
+    setViewing(true);
+  };
+  useEffect(() => {
+    if (viewing && dialog.current && !dialog.current.open) {
+      dialog.current.showModal();
+      dialog.current.querySelector("button")?.focus();
+    }
+  }, [viewing]);
+  const swipeStart = e => {
+    touch.current = e.touches.length === 1 ? [e.touches[0].clientX, e.touches[0].clientY] : null;
+  };
+  const swipeEnd = e => {
+    const start = touch.current;
+    touch.current = null;
+    if (!start || !e.changedTouches.length || total < 2) return;
+    const dx = e.changedTouches[0].clientX - start[0];
+    const dy = e.changedTouches[0].clientY - start[1];
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)*1.4) move(dx < 0 ? 1 : -1);
+  };
+  const arrows = total > 1 && <>
+    <button type="button" className="moStayArrow moStayPrev" onClick={() => move(-1)} aria-label="Prethodna fotografija">‹</button>
+    <button type="button" className="moStayArrow moStayNext" onClick={() => move(1)} aria-label="Sledeća fotografija">›</button>
+  </>;
+  const thumbs = <div className="moStayThumbs">{images.map((url,i) => <button type="button" key={url} aria-label={`Fotografija ${i+1}`} aria-pressed={index===i} onClick={() => setActive(i)}><img {...responsivePhoto(url,[160,320],"84px")} alt="" loading="lazy" /></button>)}</div>;
+  if (!total) return <div className="moStayEmpty">Fotografije još nisu dodate.</div>;
+  return <section className={`moStayGallery ${compact ? "moStayCompact" : ""}`} aria-label={`Fotografije: ${title}`}>
+    <div className={`moStayMosaic ${!compact && total>1 ? "moStayMulti" : ""}`}>
+      <div className="moStayMainPhoto" onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => {touch.current=null;}}>
+        <button type="button" className="moStayPhoto" onClick={() => open(index)} aria-label={`Otvori fotografiju ${index+1}`}><img {...responsivePhoto(images[index],[480,800,1200,1600],"(max-width: 760px) 100vw, 65vw")} loading={compact?"lazy":"eager"} decoding="async" alt={`${title} – fotografija ${index+1}`} /></button>
+        {arrows}<span className="moStayCounter" aria-live="polite">{index+1} / {total}</span>
+      </div>
+      {!compact && total>1 && <div className={`moStayExtra ${total===2?"moStayExtraSingle":""}`}>{images.slice(1,3).map((url,i) => <button type="button" className="moStayPhoto" key={url} onClick={() => open(i+1)} aria-label={`Otvori fotografiju ${i+2}`}><img {...responsivePhoto(url,[320,480,800],"33vw")} loading="lazy" decoding="async" alt={`${title} – fotografija ${i+2}`} /></button>)}</div>}
+      <button type="button" className="moStayAll" onClick={() => open(index)}>▦ Sve fotografije ({total})</button>
+    </div>
+    {!compact && total>1 && thumbs}
+    <dialog ref={dialog} className="moStayViewer" aria-label={`Galerija: ${title}`} onClose={() => setViewing(false)} onKeyDown={e => {if(total>1 && (e.key==="ArrowLeft" || e.key==="ArrowRight")) {e.preventDefault();move(e.key==="ArrowLeft"?-1:1);}}}>
+      {viewing && <>
+        <header className="moStayViewerHead"><div><strong>{title}</strong><small aria-live="polite">{index+1} od {total} fotografija</small></div><button type="button" onClick={() => dialog.current?.close()} aria-label="Zatvori galeriju">×</button></header>
+        <div className="moStayViewerStage" onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => {touch.current=null;}}><img src={images[index]} alt={`${title} – fotografija ${index+1}`} />{arrows}</div>
+        {thumbs}
+      </>}
+    </dialog>
+  </section>;
+}
 
 function ContactPanel({ profile }) {
 
@@ -337,9 +393,6 @@ export default function AccommodationDetails() {
   const [loading, setLoading] = useState(true);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editingUnit, setEditingUnit] = useState(null);
-  const [activePhotoIndex, setActivePhotoIndex] = useState(0);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -413,24 +466,6 @@ export default function AccommodationDetails() {
     };
   }, []);
 
-  useEffect(() => {
-    setActivePhotoIndex(0);
-    setLightboxOpen(false);
-    setDescriptionExpanded(false);
-  }, [accommodation?.id]);
-
-  const showPreviousPhoto = () => {
-    setActivePhotoIndex((current) =>
-      (current - 1 + galleryPhotos.length) % galleryPhotos.length
-    );
-  };
-
-  const showNextPhoto = () => {
-    setActivePhotoIndex((current) =>
-      (current + 1) % galleryPhotos.length
-    );
-  };
-
   if (loading) {
     return <main className="detailsState">Učitavanje smeštaja...</main>;
   }
@@ -464,13 +499,18 @@ export default function AccommodationDetails() {
         description={accommodation.description || "Outdoor smeštaj na MeetOutdoors-u."}
       />
 
-      <main className="detailsPage">
+      <main className="detailsPage moStayDetails">
         <div className="detailsShell">
           <Link to={profile?.username ? `/h/${profile.username}` : "/"} className="backLink">
             ← Nazad na domaćina
           </Link>
 
-          <PublicOfferGallery photos={galleryPhotos} title={accommodation.title} category={accommodation.type || "Outdoor smeštaj"} location={accommodation.location} summary={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
+          <header className="moStayHeading">
+            <span className="moStayKicker">{accommodation.type || "Outdoor smeštaj"}</span>
+            <h1>{accommodation.title}</h1>
+            <div className="moStayMeta"><span>⌖ {accommodation.location || "Lokacija po dogovoru"}</span><strong>{accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)}</strong></div>
+          </header>
+          <StayGallery key={accommodation.id} photos={photos} title={accommodation.title} />
           <ListingViewSignal category="accommodation" listingId={accommodation.id}/>
 <ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
           {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
@@ -498,37 +538,15 @@ export default function AccommodationDetails() {
 
                 <div className="stayFact">
                   <span>Smeštajne jedinice</span>
-                  <strong>{visibleUnits.length > 0 ? units.length : "1"}</strong>
+                  <strong>{visibleUnits.length > 0 ? visibleUnits.length : "1"}</strong>
                 </div>
               </div>
 
               {accommodation.description && (
                 <section className="infoBlock">
-                  <span className="eyebrow">O SMEŠTAJU</span>
-                  <h2>Prostor, atmosfera i boravak</h2>
-
-                  <div
-                    className={`descriptionWrap ${
-                      descriptionExpanded ? "isExpanded" : ""
-                    }`}
-                  >
-                    <p>{accommodation.description}</p>
-                  </div>
-
-                  {String(accommodation.description).trim().length > 260 && (
-                    <button
-                      type="button"
-                      className="descriptionToggle"
-                      onClick={() =>
-                        setDescriptionExpanded((current) => !current)
-                      }
-                    >
-                      {descriptionExpanded ? "Prikaži manje" : "Prikaži više"}
-                      <span aria-hidden="true">
-                        {descriptionExpanded ? "↑" : "↓"}
-                      </span>
-                    </button>
-                  )}
+                  <span className="eyebrow">DETALJI BORAVKA</span>
+                  <h2>O smeštaju</h2>
+                  <p className="moStayDescription">{accommodation.description}</p>
                 </section>
               )}
 
@@ -545,8 +563,7 @@ export default function AccommodationDetails() {
                         : "Dodaj smeštajne jedinice"}
                     </h2>
                     <p>
-                      Jedinice su opcione. Vikendica može ostati jedan smeštaj, dok kompleks
-                      može imati više bungalova, apartmana ili soba.
+                      {isOwner ? "Dodaj sobe, apartmane ili bungalove prema ponudi smeštaja." : "Pogledaj fotografije, kapacitet i cenu svake jedinice."}
                     </p>
                   </div>
 
@@ -574,7 +591,7 @@ export default function AccommodationDetails() {
 
                       return (
                         <article className="unitCard" key={unit.id}>
-                          <img src={unitPhotos[0] || accommodation.cover_url || FALLBACK} alt={unit.title} />
+                          <StayGallery photos={unitPhotos} title={unit.title} compact />
                           <div className="unitBody">
                             <div className="unitTop">
                               <h3>{unit.title}{unit.is_active===false?" (neaktivna)":""}</h3>
@@ -624,67 +641,6 @@ export default function AccommodationDetails() {
           </div>
         </div>
       </main>
-
-      {lightboxOpen && (
-        <div
-          className="stayLightbox"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Galerija smeštaja"
-          onMouseDown={() => setLightboxOpen(false)}
-        >
-          <button
-            type="button"
-            className="lightboxClose"
-            onClick={() => setLightboxOpen(false)}
-            aria-label="Zatvori galeriju"
-          >
-            ×
-          </button>
-
-          {galleryPhotos.length > 1 && (
-            <button
-              type="button"
-              className="lightboxNav lightboxPrev"
-              onClick={(event) => {
-                event.stopPropagation();
-                showPreviousPhoto();
-              }}
-              aria-label="Prethodna fotografija"
-            >
-              ‹
-            </button>
-          )}
-
-          <div
-            className="lightboxStage"
-            onMouseDown={(event) => event.stopPropagation()}
-          >
-            <img
-              src={galleryPhotos[activePhotoIndex]}
-              alt={`${accommodation.title || "Smeštaj"} - fotografija ${activePhotoIndex + 1}`}
-            />
-            <div className="lightboxCaption">
-              <span>{accommodation.title}</span>
-              <strong>{activePhotoIndex + 1} / {galleryPhotos.length}</strong>
-            </div>
-          </div>
-
-          {galleryPhotos.length > 1 && (
-            <button
-              type="button"
-              className="lightboxNav lightboxNext"
-              onClick={(event) => {
-                event.stopPropagation();
-                showNextPhoto();
-              }}
-              aria-label="Sledeća fotografija"
-            >
-              ›
-            </button>
-          )}
-        </div>
-      )}
 
       <UnitEditor
         open={editorOpen}
@@ -1718,6 +1674,66 @@ body .detailsPage .hostProfileLink{background:#153d3c!important;color:white!impo
 body .detailsPage :is(.eventDescription,.description,.infoBlock p){font-size:15px!important;line-height:1.75!important;overflow-wrap:anywhere}
 body .detailsPage :is(.eventSectionLabel,.eventPanelKicker,.eyebrow,.smallLabel){color:#087e82!important}
 @media(max-width:760px){body .detailsPage{padding-top:76px!important}body .detailsPage .stayHero{min-height:300px!important;border-radius:16px!important}body .detailsPage .stayHeroCopy h1{font-size:clamp(30px,8vw,46px)!important}body .detailsPage .detailsGrid{grid-template-columns:minmax(0,1fr)!important;gap:14px!important}body .detailsPage .infoBlock,body .detailsPage .unitCard,body .detailsPage .contactPanel,body .detailsPage .stayFact{border-radius:16px!important;min-width:0!important}body .detailsPage :is(.eventDescription,.description,.infoBlock p){font-size:14px!important}}
+
+body main.moStayDetails.detailsPage{color:#173d37!important;background:#f8faf8!important}
+.moStayHeading{margin:8px 0 22px}.moStayKicker{font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;color:#326e5e}
+.moStayHeading h1{font:500 clamp(34px,5vw,62px)/1.08 Georgia,serif;color:#173d37;letter-spacing:-.035em;margin:8px 0 14px;overflow-wrap:anywhere}
+.moStayMeta{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 24px;color:#536c62;font-size:15px;font-weight:650}.moStayMeta strong{color:#173d37;font-size:18px}
+.moStayGallery{min-width:0;margin:0 0 22px}
+.moStayMosaic{position:relative;display:grid;grid-template-columns:minmax(0,1fr);height:clamp(290px,41vw,510px);gap:7px;overflow:hidden;border-radius:22px;background:#e3eae5}
+.moStayMosaic.moStayMulti{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr)}
+.moStayMainPhoto{position:relative;min-width:0;min-height:0;touch-action:pan-y}
+.moStayPhoto{width:100%;height:100%;min-width:0;min-height:0;display:block;border:0;padding:0;overflow:hidden;background:#e3eae5;cursor:zoom-in}
+.moStayPhoto img{display:block;width:100%;height:100%;object-fit:cover}
+.moStayExtra{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:7px;min-height:0}.moStayExtraSingle{grid-template-rows:minmax(0,1fr)}
+.moStayArrow{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:1px solid #ffffff80;border-radius:50%;background:#fff;color:#173d37;font:400 32px/1 Arial,sans-serif;cursor:pointer;box-shadow:0 3px 14px #0003;z-index:2;padding:0}
+.moStayPrev{left:12px}.moStayNext{right:12px}
+.moStayCounter{position:absolute;bottom:12px;left:12px;background:#112820d9;color:white;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:750;pointer-events:none}
+.moStayAll{position:absolute;right:12px;bottom:12px;padding:10px 13px;min-height:44px;border:0;border-radius:12px;background:white;color:#173d37;font-weight:800;cursor:pointer;box-shadow:0 4px 16px #0003;z-index:3}
+.moStayThumbs{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x proximity;padding:9px 3px 5px;min-width:0}
+.moStayThumbs button{flex:0 0 84px;height:61px;border:2px solid transparent;border-radius:11px;padding:2px;background:transparent;overflow:hidden;cursor:pointer;scroll-snap-align:start}
+.moStayThumbs button[aria-pressed="true"]{border-color:#21785e}.moStayThumbs img{width:100%;height:100%;display:block;object-fit:cover;border-radius:7px}
+.moStayViewer{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;background:#101b17;color:#fff;overflow:hidden}
+.moStayViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}.moStayViewer::backdrop{background:#101b17}
+.moStayViewerHead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 5px;min-width:0}.moStayViewerHead div{min-width:0;overflow-wrap:anywhere}
+.moStayViewerHead strong,.moStayViewerHead small{display:block;color:white}.moStayViewerHead small{margin-top:4px;color:#c8d7cf}
+.moStayViewerHead button{flex:0 0 44px;height:44px;border:1px solid #ffffff60;border-radius:50%;background:#ffffff18;color:white;font:400 28px/1 Arial;cursor:pointer}
+.moStayViewerStage{position:relative;min-height:0;min-width:0;display:grid;place-items:center;touch-action:pan-y;overflow:hidden}
+.moStayViewerStage img{width:100%;height:100%;min-height:0;min-width:0;object-fit:contain;display:block}
+.moStayViewer .moStayThumbs{justify-content:safe center}.moStayViewer .moStayThumbs button[aria-pressed="true"]{border-color:#a2d6b9}
+.moStayViewer :focus-visible{outline:3px solid #a2d6b9!important;outline-offset:2px}
+.moStayCompact{margin:0}.moStayCompact .moStayMosaic{height:auto;aspect-ratio:1.6;border-radius:0}.moStayCompact .moStayAll{font-size:12px;min-height:40px;padding:8px 10px}
+.moStayEmpty{display:grid;place-items:center;min-height:180px;border-radius:18px;background:#e8eee9;color:#536c62;margin-bottom:22px;padding:20px;text-align:center}
+body main.moStayDetails.detailsPage .detailsGrid{grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr)!important;gap:24px!important}
+body main.moStayDetails.detailsPage .detailsContent{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;min-width:0}
+body main.moStayDetails.detailsPage .stayFacts{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:9px!important;margin:0 0 22px;padding:0;border:0;overflow:visible}
+body main.moStayDetails.detailsPage .stayFact{padding:15px 12px!important;background:white!important;box-shadow:none!important;border:1px solid #dce5e1!important;border-radius:14px!important}
+body main.moStayDetails.detailsPage .stayFact strong{font-size:16px;line-height:1.35}
+body main.moStayDetails.detailsPage .infoBlock{padding:24px!important;margin:0 0 24px;border-radius:20px!important}
+body main.moStayDetails.detailsPage .infoBlock h2{margin:8px 0 14px!important}
+body main.moStayDetails.detailsPage .infoBlock p.moStayDescription{color:#29483c!important;font-size:16px!important;line-height:1.85!important;white-space:pre-wrap!important;overflow-wrap:anywhere;max-height:none!important;overflow:visible!important;display:block!important;-webkit-line-clamp:unset!important}
+body main.moStayDetails.detailsPage .unitsSection{padding-top:12px;border-top:0}
+body main.moStayDetails.detailsPage .unitGrid{grid-template-columns:minmax(0,1fr)!important}
+.moStayDetails .unitTop{flex-wrap:wrap}.moStayDetails .unitTop strong{white-space:normal}.moStayDetails .unitBody p{white-space:pre-wrap;overflow-wrap:anywhere}
+.moStayDetails .unitCard:hover{transform:none}
+@media(max-width:980px){body main.moStayDetails.detailsPage .detailsGrid{grid-template-columns:minmax(0,1fr)!important;gap:18px!important}}
+@media(max-width:760px){
+body main.moStayDetails.detailsPage{padding:82px 14px 70px!important}
+.moStayHeading{margin:5px 0 16px}.moStayHeading h1{font-size:clamp(30px,8vw,44px)}
+.moStayMeta{font-size:14px}.moStayMeta strong{font-size:16px}
+.moStayMosaic,.moStayMosaic.moStayMulti{grid-template-columns:minmax(0,1fr);height:clamp(235px,70vw,390px);border-radius:16px}
+.moStayExtra{display:none}.moStayCompact .moStayMosaic{height:auto;border-radius:0}
+.moStayPrev{left:8px}.moStayNext{right:8px}
+.moStayThumbs button{flex-basis:74px;height:55px}.moStayGallery{margin-bottom:16px}.moStayCompact{margin:0}
+body main.moStayDetails.detailsPage .stayFacts{gap:7px!important}
+body main.moStayDetails.detailsPage .stayFact{padding:12px 8px!important}
+body main.moStayDetails.detailsPage .stayFact span{font-size:9px;letter-spacing:.025em;overflow-wrap:anywhere}
+body main.moStayDetails.detailsPage .stayFact strong{font-size:13px}
+body main.moStayDetails.detailsPage .infoBlock{padding:19px!important}
+body main.moStayDetails.detailsPage .infoBlock p.moStayDescription{font-size:16px!important;line-height:1.75!important}
+.moStayDetails .publicMobileBooking{margin:12px 0 20px}
+}
+
 `}</style>
     </>
   );
