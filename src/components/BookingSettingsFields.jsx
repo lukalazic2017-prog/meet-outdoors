@@ -31,14 +31,16 @@ export function bookingSettingsPayload(kind, form) {
 }
 export default function BookingSettingsFields({kind,form,setForm}){
   const values=bookingSettings(kind,form);
+  const basicKeys=kind==="stay"?["currency","booking_capacity","check_in_time","check_out_time"]:kind==="offer"?["currency","pricing_unit","booking_capacity","max_people","min_booking_minutes","max_booking_minutes"]:kind==="unit"?["booking_capacity"]:["currency","pricing_unit"];
+  const fields=definitions[kind];
+  const render=([key,label,type,fallback,min])=><label key={key}>
+    <Localized text={label}/>
+    {options[type]?<select value={values[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))} required={fallback!==""}>{fallback===""&&<option value=""><Localized text="Nasledi"/></option>}{options[type].map(([v,name])=><option key={v} value={v}><Localized text={name}/></option>)}</select>:<input value={values[key]} type={type==="int"?"number":type} min={min} step={type==="int"?1:undefined} required={fallback!==""} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>}
+  </label>;
   return <fieldset className="creationBookingSettings">
-    <legend><Localized text="Podešavanja rezervacije" /></legend>
-    <p><Localized text="Ova podešavanja određuju dostupnost i obračun cene. Ponuda sa cenom na upit nije dostupna za direktnu rezervaciju." /></p>
-    <div className="creationBookingGrid">
-      {definitions[kind].map(([key,label,type,fallback,min])=><label key={key}>
-        <Localized text={label}/>
-        {options[type]?<select value={values[key]} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))} required={fallback!==""}>{fallback===""&&<option value=""><Localized text="Nasledi"/></option>}{options[type].map(([v,name])=><option key={v} value={v}><Localized text={name}/></option>)}</select>:<input value={values[key]} type={type==="int"?"number":type} min={min} step={type==="int"?1:undefined} required={fallback!==""} onChange={e=>setForm(f=>({...f,[key]:e.target.value}))}/>}
-      </label>)}
-    </div>
+    <legend><Localized text="Rezervacije"/></legend>
+    <p><Localized text="Podesi cenu, trajanje i raspoloživost. Dodatna pravila možeš promeniti kasnije."/></p>
+    <div className="creationBookingGrid">{fields.filter(([key])=>basicKeys.includes(key)).map(render)}</div>
+    <details style={{marginTop:12,padding:10,border:"1px solid #dce5e1",borderRadius:10}}><summary style={{cursor:"pointer",fontWeight:650}}><Localized text="Dodatna podešavanja (opciono)"/></summary><div className="creationBookingGrid" style={{marginTop:10}}>{fields.filter(([key])=>!basicKeys.includes(key)).map(render)}</div></details>
   </fieldset>;
 }
