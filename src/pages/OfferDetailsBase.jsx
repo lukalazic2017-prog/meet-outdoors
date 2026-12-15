@@ -717,7 +717,7 @@ export default function OfferDetailsBase({ kind }) {
           <PublicOfferGallery photos={galleryPhotos} title={offer.title} category={offer.category || meta.eyebrow} location={offer.location} summary={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
           <ListingViewSignal category={kind} listingId={offer.id}/>
 <ShareSheet type={kind} title={offer.title} image={galleryPhotos[0]} location={offer.location} subtitle={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} url={`https://www.meetoutdoors.app/${kind}/${offer.id}`} />
-          {!isOwner && <a className="publicMobileBooking" href="#booking">Kontaktiraj domaćina →</a>}
+          {!isOwner && <a className="publicMobileBooking" href="#booking">Rezerviši →</a>}
 
           <div className="offerGrid">
             <section className="mainCard">
@@ -947,7 +947,7 @@ export default function OfferDetailsBase({ kind }) {
               )}
             </section>
 
-            <aside className="contactCard" id="booking">
+            <aside className="contactCard">
               <span>DOMAĆIN</span>
               <h3 className="contactTitle">Kontaktiraj domaćina</h3>
 
@@ -973,8 +973,8 @@ export default function OfferDetailsBase({ kind }) {
               </div>
 
               {isOwner && <Link to={`/booking-settings/${kind}/${offer.id}`}>Cene, termini i pravila rezervacija →</Link>}
-              {!isOwner && <PublicHostContacts hostId={offer.host_id} />}
               {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} providerName={profile?.full_name||profile?.username} />}
+              {!isOwner && <PublicHostContacts hostId={offer.host_id} />}
               {!isOwner && (
                 <>
                   
