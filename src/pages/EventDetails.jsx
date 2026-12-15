@@ -91,12 +91,12 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
     }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
   }
   return <section id="event-booking" className="eventPanel eventBookingPanel moBookingPremium">
-    <header className="bkHero"><small className="bkKicker">MEETOUTDOORS / BOOKING</small><h2>{details?.booking_enabled?"Rezerviši avanturu":"Dostupnost rezervacije"}</h2><p><Localized text="Tvoj sledeći doživljaj počinje ovde."/></p></header>
+    <header className="bkHero"><small className="bkKicker">MEETOUTDOORS / BOOKING</small><h2>{details?.booking_enabled?"Rezerviši":"Dostupnost rezervacije"}</h2><p><Localized text="Tvoj sledeći doživljaj počinje ovde."/></p></header>
     {done?<BookingReceipt booking={done}/>
     :loading?<p role="status">Proveravamo dostupnost rezervacije…</p>
     :loadError?<div role="alert"><p>Nismo uspeli da proverimo dostupnost. Pokušaj ponovo.</p><button type="button" onClick={onRefresh}>Proveri ponovo</button></div>
     :!details?.booking_enabled?<p>Ova avantura je objavljena, ali rezervacije još nisu otvorene. Vrati se kasnije i proveri dostupnost.</p>
-    :!expanded?<button type="button" className="eventJoinButton bkPrimary" onClick={()=>setExpanded(true)}>Rezerviši avanturu →</button>:<form onSubmit={submit} className="eventBookingForm">
+    :!expanded?<button type="button" className="eventJoinButton bkPrimary" onClick={()=>setExpanded(true)}>Rezerviši →</button>:<form onSubmit={submit} className="eventBookingForm">
 <div className="bkSteps" aria-label="Tok rezervacije"><span><b>1</b><Localized text="Ponuda i termin"/></span><span><b>2</b><Localized text="Tvoji podaci"/></span><span><b>3</b><Localized text="Potvrda"/></span></div>      <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
       <fieldset disabled={busy}>
       {responseId&&profile?.id&&<MarketplaceBookingNotice context={market.data} error={market.error} quote={currentQuote} packageId={details.package_id} guests={guests}/> }
@@ -324,7 +324,7 @@ export default function EventDetails() {
     });
     return ()=>{active=false;};
   },[id,bookingRefresh]);
-  const bookingActionLabel=bookingDetails.loading?"Provera dostupnosti…":bookingDetails.details?.booking_enabled?"Rezerviši avanturu":"Proveri dostupnost";
+  const bookingActionLabel=bookingDetails.loading?"Provera dostupnosti…":"Rezerviši";
   const [bookingInView, setBookingInView] = useState(false);
   useEffect(() => {
     if (loading || typeof IntersectionObserver === "undefined") return;
