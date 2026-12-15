@@ -41,12 +41,15 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
   const selectedStart=start?new Date(start):null;
   if(selectedStart&&Number.isFinite(selectedStart.getTime()))returnParams.set("bookingStartIso",selectedStart.toISOString());
   else returnParams.delete("bookingStartIso");
-  const bookingReturn="/event/"+eventId+"?"+returnParams.toString()+"#event-booking";
+  
   const [availability,setAvailability]=useState(null);
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const [roleAccepted,setRoleAccepted]=useState(false);
-  const [memberId,setMemberId]=useState("");
+  const [memberId,setMemberId]=useState(()=>new URLSearchParams(search).get("bookingMember")||"");
+  if(details?.package_id)returnParams.set("bookingPackage",details.package_id);
+  if(memberId)returnParams.set("bookingMember",memberId);else returnParams.delete("bookingMember");
+  const bookingReturn="/event/"+eventId+"?"+returnParams.toString()+"#event-booking";
   useEffect(()=>{const q=new URLSearchParams(search);setMemberId(details?.package_id&&q.get("bookingPackage")===details.package_id?q.get("bookingMember")||"":"");},[details?.package_id,search]);
   const [done,setDone]=useState(null);
   const confirmation=useBookingConfirmation(details?.package_id,profile?.id);
@@ -56,7 +59,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
   const [quote,setQuote]=useState(null);
   const [revision,setRevision]=useState(0);
   const userId=profile?.id;
-  const quoteKey=JSON.stringify([eventId,details?.package_id,start,guests,userId,revision]);
+  const quoteKey=JSON.stringify([eventId,details?.package_id,start,guests,userId,revision,memberId]);
   useEffect(()=>{
     let active=true;
     setAvailability(null);setQuote(null);setMessage("");setChecking(false);
@@ -64,16 +67,16 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
     const date=details.booking_mode==="on_request"?new Date(start):null;
     if(date && !Number.isFinite(date.getTime())) return;
     setChecking(true);
-    const request=userId?supabase.rpc("preview_event_booking_price",{p_event_id:eventId,p_start_at:date?.toISOString()||null,p_guests:guests}):supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString()||null});
+    const request=userId?supabase.rpc("preview_event_booking_with_staff",{p_member_id:memberId||null,p_event_id:eventId,p_start_at:date?.toISOString()||null,p_guests:guests}):supabase.rpc("get_event_booking_availability",{p_event_id:eventId,p_start_at:date?.toISOString()||null});
     request.then(({data,error})=>{
       if(active){if(userId&&data&&!error){setQuote({...data,key:quoteKey});setAvailability({scheduled_start_at:data.start_at,scheduled_end_at:data.end_at,available_capacity:data.available});}else{setAvailability(Array.isArray(data)?data[0]||null:null);}setMessage(error?error.message:!data||(Array.isArray(data)&&!data.length)?"Termin nije dostupan. Izaberi drugi termin.":"");setChecking(false);}
     });
     return ()=>{active=false;};
-  },[eventId,details,start,guests,userId,quoteKey]);
+  },[eventId,details,start,guests,userId,quoteKey,memberId]);
   const currentQuote=quote?.key===quoteKey?quote:null;
   const total=currentQuote?Number(currentQuote.total):null;
   const marketOk=!responseId||marketplacePriceMatches(market.data,details?.package_id,guests,currentQuote);
-  const canSubmit=roleAccepted&&marketOk&&!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
+  const canSubmit=roleAccepted&&marketOk&&!busy&&!checking&&!done&&!!profile?.id&&!!policy&&policy.cancellation_hours!=null&&!!currentQuote?.can_book&&currentQuote.staff_available!==false&&!!availability&&Number.isInteger(guests)&&guests>=1&&guests<=availability.available_capacity;
   async function submit(e){
     e.preventDefault();
     if(!canSubmit)return;
@@ -109,7 +112,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       <label>Broj učesnika<input type="number" min="1" max={availability?.available_capacity ?? details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
       {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small></div>
-      {profile?.id&&<BookingStaffChoice packageId={details.package_id} quote={currentQuote} value={memberId} onChange={setMemberId} disabled={busy||checking}/>}
+      {currentQuote?.staff_available===false&&<p role="status">{currentQuote.staff_required&&!memberId?"Izaberi instruktora za konačnu cenu.":"Izabrani instruktor nije slobodan za ovaj termin."}</p>}{profile?.id&&<BookingStaffChoice packageId={details.package_id} quote={currentQuote} value={memberId} onChange={setMemberId} disabled={busy||checking}/>}
       {profile?.id&&<div className="bkSection"><h3 className="bkSectionTitle"><span>2</span><Localized text="Tvoji podaci"/></h3><div className="bkNotice"><strong>{profile.full_name}</strong><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Slanjem zahteva deliš kontakt samo sa domaćinom ove ponude radi dogovora i realizacije rezervacije.</small></div></div>}
       <div className="bkSection"><h3 className="bkSectionTitle"><span>3</span><Localized text="Pregled i potvrda"/></h3>{currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
       <small>Plaćanje direktno domaćinu. Za dogovor možeš koristiti javne kontakte domaćina.</small>
