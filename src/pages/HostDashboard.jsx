@@ -1,6 +1,5 @@
 import {LessonPassWallet} from "../components/LessonPasses";
 import {HostPublicContactEditor} from "../components/PublicHostContacts";
-import {HostSkiCompliance} from "../components/SkiCompliance";
 import HostExperienceEditor from "../components/HostExperiences";
 import HostBusinessOverview from "../components/HostBusinessOverview";
 import HostTeamDirectory from "../components/HostTeamDirectory";
@@ -1717,7 +1716,6 @@ export default function HostDashboard() {
 
         </section></>}
             {section==="profile"&&<section className="hdProfileStudio"><div className="hdProfileStudioPreview"><img src={profile.cover_url||FALLBACK_IMAGE} alt=""/><div><img src={profile.avatar_url||FALLBACK_IMAGE} alt=""/><strong>{displayName}</strong><small>@{profile.username}</small></div></div><div className="hdProfileStudioBody"><small>MEETOUTDOORS / PROFILE</small><h2><Localized text="Tvoja priča počinje ovde."/></h2><p><Localized text="Uredi javni profil, predstavi svoje iskustvo i pokaži posetiocima šta mogu da dožive sa tobom."/></p><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/edit-profile"><Icon name="edit" size={18}/><Localized text="Uredi profil, logo, naslovnu i promo video"/></Link><Link to={workUrl("gallery")}><Icon name="plus" size={18}/><Localized text="Dodaj fotografije i snimke"/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={18}/><Localized text="Pogledaj javni profil"/></Link></div></div></section>}
-            {section==="profile"&&<HostSkiCompliance hostId={profile.id}/>}
             {section==="gallery"&&<HostExperienceEditor key={profile.id} hostId={profile.id} initiallyOpen/>}
             {section==="analytics"&&<div id="business-overview" style={{scrollMarginTop:100}}><HostBusinessOverview hostId={profile.id}/></div>}
             {section==="interest"&&<HostListingAnalytics hostId={profile.id}/>}
