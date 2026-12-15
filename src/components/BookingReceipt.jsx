@@ -24,7 +24,8 @@ export default function BookingReceipt({booking}){
    {!confirmed&&booking.response_deadline_at&&<p><Localized text="Rok potvrde:"/> {new Date(booking.response_deadline_at).toLocaleString()}</p>}
    {confirmed&&<div className="mo-receipt-contact"><strong><Localized text="Kontakt domaćina"/></strong>{contact?.full_name&&<p>{contact.full_name}</p>}
    {phone?<a href={"tel:"+phone}><Localized text="Pozovi domaćina"/> · {contact.phone}</a>:state==="loading"?<p><Localized text="Učitavanje…"/></p>:<p><Localized text="Kontakt trenutno nije dostupan."/>{state==="error"&&<button type="button" onClick={()=>setRevision(v=>v+1)}><Localized text="Osveži"/></button>}</p>}
-   <small><Localized text="Plaćanje direktno domaćinu."/></small><BookingAssignedStaff bookingId={id}/></div>}
+   <small><Localized text="Plaćanje direktno domaćinu."/></small></div>}
+   <BookingAssignedStaff bookingId={id}/>
    <div className="mo-receipt-footer"><small><Localized text="Sačuvaj broj rezervacije. Aktuelni status je uvek dostupan u tvom nalogu."/></small></div>
    <Link className="mo-receipt-link" to={link}><Localized text="Moje rezervacije"/> →</Link>
  </section>;
