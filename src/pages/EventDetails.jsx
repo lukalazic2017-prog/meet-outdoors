@@ -47,7 +47,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
   const [busy,setBusy]=useState(false);
   const [roleAccepted,setRoleAccepted]=useState(false);
   const [memberId,setMemberId]=useState("");
-  useEffect(()=>setMemberId(""),[details?.package_id]);
+  useEffect(()=>{const q=new URLSearchParams(search);setMemberId(details?.package_id&&q.get("bookingPackage")===details.package_id?q.get("bookingMember")||"":"");},[details?.package_id,search]);
   const [done,setDone]=useState(null);
   const confirmation=useBookingConfirmation(details?.package_id,profile?.id);
   const policy=confirmation.settings;
