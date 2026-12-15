@@ -1,3 +1,4 @@
+import {HostPublicContactEditor} from "../components/PublicHostContacts";
 import {HostSkiCompliance} from "../components/SkiCompliance";
 import HostExperienceEditor from "../components/HostExperiences";
 import HostBusinessOverview from "../components/HostBusinessOverview";
@@ -1082,6 +1083,7 @@ export default function HostDashboard() {
             {error&&<div className="hdError" role="alert"><Icon name="alert" size={17}/><span>{error}</span></div>}
             {currentGroup.items?.length>1&&<nav className="hdWorkSubnav" aria-label="Podsekcije">{currentGroup.items.map(([id,label])=><Link key={id} to={workUrl(id)} aria-current={section===id?"page":undefined} className={section===id?"selected":""}><Localized text={label}/></Link>)}</nav>}
             {section==="overview"&&<>
+              <HostPublicContactEditor key={profile.id} hostId={profile.id}/>
               <section className="hdWorkWelcome"><div><span>MEETOUTDOORS / BUSINESS</span><h2><Localized text="Tvoja strast. Tvoj posao."/></h2><p><Localized text="Upravljaj poslovanjem, razvijaj ponudu i stvaraj nezaboravna iskustva."/></p></div><div className="hdWorkWelcomeActions"><Link to="/explore"><Icon name="mapPin" size={18}/><Localized text="Istraži"/> <Icon name="arrowRight" size={16}/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={18}/><Localized text="Javni profil"/></Link></div></section>
               <div className="hdWorkQuick"><Link className="hdWorkPrimary" to={workUrl("listings")}><Icon name="plus" size={19}/><Localized text="Kreiraj novu ponudu"/></Link><Link to={workUrl("finance")}><Icon name="briefcase" size={19}/><Localized text="Finansije"/></Link><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link><Link to={workUrl("gallery")}><Icon name="plus" size={19}/><Localized text="Dodaj fotografije i snimke"/></Link></div>
               <div className="hdWorkStats">
