@@ -1370,7 +1370,7 @@ export default function HostBookings() {
 
                       {booking.status==="pending"&&booking.response_deadline_at&&<p role="status">Rok za odgovor: {new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
-                      <BookingAssignedStaff bookingId={booking.id} host/><BookingPriceBreakdown value={booking.price_breakdown}/>
+                      <BookingAssignedStaff bookingId={booking.id} host/>{booking.price_breakdown?.lesson_pass_title&&<p><strong>Plaćeno paketom: {booking.price_breakdown.lesson_pass_title}</strong></p>}<BookingPriceBreakdown value={booking.price_breakdown}/>
                       <CancellationPolicy hours={booking.cancellation_notice_hours} start={booking.scheduled_start_at}/><CancellationRecord booking={booking}/>
                       {(booking.approved_at ||
                         booking.rejected_at ||
