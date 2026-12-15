@@ -1,0 +1,34 @@
+/* Shared editorial booking system — scoped to booking panels, not listing layouts. */
+body .moBookingPremium{--bk-ink:#203e33;--bk-muted:#586e62;--bk-line:#dce5da;--bk-paper:#f7f9f5;box-sizing:border-box!important;min-width:0!important;background:#fff!important;color:var(--bk-ink)!important;border:1px solid var(--bk-line)!important;border-radius:24px!important;padding:clamp(16px,3vw,26px)!important;box-shadow:0 15px 40px rgba(32,62,51,.09)!important;scroll-margin-top:100px}
+.moBookingPremium *{box-sizing:border-box}
+.moBookingPremium .bkHero{margin:0 0 22px;padding:22px 18px;border-radius:17px;background:linear-gradient(135deg,#203e33,#345745);color:#fff;position:relative;overflow:hidden}
+.moBookingPremium .bkHero:after{content:"";position:absolute;width:150px;height:150px;border:1px solid #ffffff22;border-radius:50%;right:-45px;top:-80px;pointer-events:none;box-shadow:0 0 0 16px #ffffff0b,0 0 0 32px #ffffff08}
+.moBookingPremium .bkHero .bkKicker{display:block;font:700 10px/1.4 Inter,system-ui,sans-serif;letter-spacing:.16em;color:#cbd9b8!important;margin:0 0 8px}
+body .moBookingPremium .bkHero h2{font:500 clamp(25px,4vw,34px)/1.13 Georgia,serif!important;letter-spacing:-.04em;color:#fff!important;margin:0!important}
+.moBookingPremium .bkHero p{margin:10px 0 0;color:#e5eddf!important;font-size:13px;line-height:1.6}
+.moBookingPremium .bkSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:18px}
+.moBookingPremium .bkSteps span{display:grid;gap:6px;justify-items:center;text-align:center;font-size:10px;font-weight:700;line-height:1.35;color:var(--bk-muted);padding:9px 3px;border-bottom:2px solid var(--bk-line)}
+.moBookingPremium .bkSteps b{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#e9efe7;color:var(--bk-ink);font-size:11px}
+.moBookingPremium .bkSection{display:grid;gap:13px;min-width:0;padding:16px 0;border-top:1px solid var(--bk-line)}
+.moBookingPremium .bkSection:first-of-type{border-top:0;padding-top:0}
+.moBookingPremium .bkSectionTitle{display:flex;align-items:center;gap:9px;font-size:16px!important;font-weight:800;color:var(--bk-ink)!important;margin:0 0 2px!important;line-height:1.35}
+.moBookingPremium .bkSectionTitle span{display:grid;place-items:center;background:#edf3e9;border-radius:9px;color:var(--bk-ink);height:29px;width:29px;flex:0 0 29px;font:700 12px/1 Inter,system-ui,sans-serif}
+.moBookingPremium .bkCountGrid,.moBookingPremium .bkNameGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+body .moBookingPremium label{font-size:13px!important;font-weight:650!important;color:var(--bk-ink)!important;min-width:0}
+body .moBookingPremium :is(input:not([type=checkbox]):not([type=radio]),select,textarea){font:inherit!important;font-size:16px!important;min-height:48px!important;max-width:100%!important;width:100%!important;border:1px solid #ccd9cf!important;border-radius:12px!important;background:#f9fbf8!important;color:#203e33!important;padding:12px!important;box-shadow:none!important}
+body .moBookingPremium textarea{min-height:90px!important;resize:vertical}
+body .moBookingPremium :is(input,select,textarea,button,a):focus-visible{outline:2px solid #668a52!important;outline-offset:3px}
+body .moBookingPremium .bkPrimary{display:flex!important;justify-content:center;align-items:center;width:100%;min-height:52px!important;box-sizing:border-box;background:#203e33!important;color:white!important;border:0!important;border-radius:13px!important;font-size:15px!important;font-weight:800!important;text-align:center;padding:14px 16px!important;text-decoration:none!important;box-shadow:0 7px 17px #203e3322}
+body .moBookingPremium .bkPrimary:disabled{opacity:.55!important;cursor:not-allowed;box-shadow:none}
+body .moBookingPremium .bkPrimary:hover:not(:disabled){background:#345745!important}
+body .moBookingPremium .rbCheck{min-height:48px;border:1px solid #345745!important;color:#203e33!important;background:#fff!important;border-radius:12px!important;font-weight:750}
+body .moBookingPremium :is(.rbQuote,.bookingPrice,.bookingTotal,.bookingAvailability,.bkSummary){background:#edf4e9!important;border:1px solid #d9e6d4!important;border-radius:14px!important;padding:16px!important;color:#203e33!important}
+body .moBookingPremium :is(.rbTotal,.bookingTotal) strong{font-size:clamp(20px,4vw,27px)!important;letter-spacing:-.035em}
+.moBookingPremium .bkNotice{font-size:12px;line-height:1.6;color:var(--bk-muted);background:var(--bk-paper);padding:12px;border-radius:12px}
+.moBookingPremium .bkNotice a{color:var(--bk-ink);font-weight:700}
+.moBookingPremium .bkNotice p{margin:4px 0}
+body .moBookingPremium [role=alert]{padding:12px;border:1px solid #f1d4b7;border-radius:12px;background:#fff6ec;color:#823f20;font-size:13px;overflow-wrap:anywhere}
+.moBookingPremium .bkFixed{border:1px solid var(--bk-line);border-radius:12px;padding:14px;background:#f7faf5;font-size:14px;line-height:1.6}
+.moBookingPremium .bkFixed strong{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px}
+.moBookingPremium .bkSummary small{color:var(--bk-muted)!important}
+@media(max-width:400px){body .moBookingPremium{padding:14px!important;border-radius:18px!important}.moBookingPremium .bkHero{padding:20px 15px}.moBookingPremium .bkCountGrid,.moBookingPremium .bkNameGrid{grid-template-columns:1fr}.moBookingPremium .bkSteps span{font-size:9px}}
