@@ -1,3 +1,4 @@
+import BookingAssignedStaff from "../components/BookingAssignedStaff";
 import HostCancellationSettings, {CancellationPolicy,CancellationRecord,CancellationReasonFields,validCancellationReason} from "../components/HostCancellationSettings";
 import HostBookingPricing from "../components/HostBookingPricing";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
@@ -1369,7 +1370,7 @@ export default function HostBookings() {
 
                       {booking.status==="pending"&&booking.response_deadline_at&&<p role="status">Rok za odgovor: {new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
-                      <BookingPriceBreakdown value={booking.price_breakdown}/>
+                      <BookingAssignedStaff bookingId={booking.id} host/><BookingPriceBreakdown value={booking.price_breakdown}/>
                       <CancellationPolicy hours={booking.cancellation_notice_hours} start={booking.scheduled_start_at}/><CancellationRecord booking={booking}/>
                       {(booking.approved_at ||
                         booking.rejected_at ||
