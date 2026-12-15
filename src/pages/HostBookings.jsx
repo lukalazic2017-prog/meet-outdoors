@@ -568,7 +568,7 @@ export default function HostBookings() {
         if (error) throw error;
 
         const rows = await Promise.all((data || []).map(async booking => {
-          if (!["approved","confirmed","completed"].includes(booking.status)) return booking;
+          if (!["pending","approved","confirmed","completed"].includes(booking.status)) return booking;
           const {data: contacts,error: contactError} = await supabase.rpc("get_booking_guest_contacts",{p_booking_id:booking.id});
           if (contactError) return {...booking,phone:null,email:null,contactError:true};
           const contact = Array.isArray(contacts) ? contacts[0] : contacts;
@@ -1192,7 +1192,7 @@ export default function HostBookings() {
                   "Gost";
 
                 const bookingPhone =
-                  ["approved","confirmed","completed"].includes(booking.status) ? String(booking.phone || "").replace(/[^\d+]/g,"") : "";
+                  ["pending","approved","confirmed","completed"].includes(booking.status) ? String(booking.phone || "").replace(/[^\d+]/g,"") : "";
 
                 const totalAmount =
                   getBookingValue(booking);
@@ -1338,12 +1338,12 @@ export default function HostBookings() {
                         <div>
                           <span><Localized text="Kontakt" /></span>
                           <strong>
-                            {["approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta je otključan." : "Kontakt se otključava nakon odobrenja."}
+                            {["pending","approved","confirmed","completed"].includes(currentStatus) ? "Kontakt gosta, ako je dostupan." : "Kontakt nije dostupan."}
                           </strong>
                         </div>
 
                         <div className="hostBookingContactLinks">
-                          {["approved","confirmed","completed"].includes(currentStatus) && !bookingPhone && !booking.email && <span>{booking.contactError ? "Kontakt trenutno nije moguće učitati." : "Kontakt nije dostupan."}</span>}
+                          {["pending","approved","confirmed","completed"].includes(currentStatus) && !bookingPhone && !booking.email && <span>{booking.contactError ? "Kontakt trenutno nije moguće učitati." : "Kontakt nije dostupan."}</span>}
                           {bookingPhone && (
                             <a href={`tel:${bookingPhone}`}>
                               <Icon name="phone" size={15} />
@@ -1351,7 +1351,7 @@ export default function HostBookings() {
                             </a>
                           )}
 
-                          {["approved","confirmed","completed"].includes(currentStatus) && booking.email && (
+                          {["pending","approved","confirmed","completed"].includes(currentStatus) && booking.email && (
                             <a href={`mailto:${booking.email}`}>
                               <Icon name="mail" size={15} />
                               Pošalji email · {booking.email}
