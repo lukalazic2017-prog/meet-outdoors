@@ -79,7 +79,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
       const names=(profile.full_name || "").trim().split(/\s+/);
       if(names.length<2)throw new Error("Dopuni ime i prezime na profilu.");
-      const {data,error}=await supabase.rpc(responseId?"create_marketplace_booking":"create_booking_with_policies",{
+      const {data,error}=await supabase.rpc("create_booking_with_guest_contact",{p_share_contact:true,
         ...(responseId?{p_response_id:responseId}:{}),
         p_package_id:details.package_id,p_first_name:names[0],p_last_name:names.slice(1).join(" "),p_email:user.email,
         p_guests:guests,p_quantity:1,p_start_at:availability.scheduled_start_at,p_end_at:availability.scheduled_end_at,
@@ -107,7 +107,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
       {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
-      {profile?.id&&<div style={{padding:12,background:"#f2f6f3",borderRadius:10}}><strong>Podaci za rezervaciju</strong><p>{profile.full_name}</p><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Kontakt se deli sa domaćinom nakon potvrde rezervacije.</small></div>}
+      {profile?.id&&<div style={{padding:12,background:"#f2f6f3",borderRadius:10}}><strong>Podaci za rezervaciju</strong><p>{profile.full_name}</p><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Slanjem zahteva deliš kontakt samo sa domaćinom ove ponude radi dogovora i realizacije rezervacije.</small></div>}
       <small>Plaćanje direktno domaćinu. Za dogovor možeš koristiti javne kontakte domaćina.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
