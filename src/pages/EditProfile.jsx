@@ -12,7 +12,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { useAuth } from "../context/AuthContext";
 import { uploadProfileFile } from "../utils/profileUpload";
-import HostBusinessFields, { classificationValid } from "../components/HostBusinessFields";
+import HostBusinessFields, { classificationValid, hostTypeDefaults } from "../components/HostBusinessFields";
 
 const ACTIVITIES = [
   "Hiking",
@@ -28,33 +28,6 @@ const ACTIVITIES = [
   "Skiing",
   "Archery",
   "Boat rides",
-];
-
-const HOST_PURPOSES = [
-  {
-    value: "adventures",
-    title: "Avanture",
-    description: "Organizujem outdoor avanture i događaje.",
-    icon: "activity",
-  },
-  {
-    value: "accommodation",
-    title: "Smeštaj",
-    description: "Nudim smeštaj gostima i učesnicima.",
-    icon: "building",
-  },
-  {
-    value: "service",
-    title: "Usluge",
-    description: "Nudim vodiče, prevoz, instrukcije ili druge usluge.",
-    icon: "shield",
-  },
-  {
-    value: "rental",
-    title: "Iznajmljivanje",
-    description: "Iznajmljujem opremu, vozila ili outdoor rekvizite.",
-    icon: "save",
-  },
 ];
 
 const FALLBACK_AVATAR =
@@ -429,11 +402,13 @@ export default function EditProfile() {
   const navigate = useNavigate();
   const {
     profile,
+    user,
     loading: authLoading,
     needsProfileCompletion,
     reloadAuth,
   } = useAuth();
 
+  const signupType=user?.user_metadata?.host_signup_type;
   const [userId, setUserId] = useState(null);
   const [pageLoading, setPageLoading] =
     useState(true);
@@ -495,7 +470,7 @@ export default function EditProfile() {
 
       setForm({
         role: profile.role || "user",
-        full_name: profile.full_name || "",
+        full_name: profile.role==="host"&&["novi domaćin","novi korisnik","outdoor host","host"].includes(String(profile.full_name||"").trim().toLowerCase())?"":profile.full_name || "",
         username: profile.username || "",
         city: profile.city || "",
         country: profile.country || "",
@@ -521,10 +496,11 @@ export default function EditProfile() {
         host_purposes: Array.isArray(profile.host_purposes)
           ? profile.host_purposes
           : [],
+        ...(profile.role==="host"&&!(profile.host_specialties||[]).length&&!(profile.host_purposes||[]).length?hostTypeDefaults(signupType):{}),
       });
 
       setPageLoading(false);
-    }, [authLoading, navigate, profile]);
+    }, [authLoading, navigate, profile, signupType]);
 
   useEffect(() => {
     loadProfileFromContext();
@@ -604,38 +580,12 @@ export default function EditProfile() {
     });
   }
 
-  function toggleHostPurpose(purpose) {
-    setForm((current) => {
-      const currentPurposes = Array.isArray(current.host_purposes)
-        ? current.host_purposes
-        : [];
-
-      const exists = currentPurposes.includes(purpose);
-
-      return {
-        ...current,
-        host_purposes: exists
-          ? currentPurposes.filter((item) => item !== purpose)
-          : [...currentPurposes, purpose],
-      };
-    });
-
-    if (error) {
-      setError("");
-    }
-  }
-
   function validateHostProfile() {
     if (form.role !== "host") return null;
-    if (!classificationValid(form)) return "Izaberi oblik poslovanja, popuni podatke za sve delatnosti i uskladi kategorije ponuda.";
+    if (!classificationValid(form)) return "Izaberi čime se baviš.";
     if (!form.full_name.trim()) return "Unesi naziv organizatora ili ime hosta.";
-    if (form.bio.trim().length < 80) return "Opis hosta mora imati najmanje 80 karaktera.";
     if (!form.city.trim() || !form.country.trim()) return "Grad i država su obavezni.";
-    if (!form.public_location.trim()) return "Unesi javnu lokaciju na mapi.";
-    if (!avatarFile && !form.avatar_url.trim()) return "Dodaj profilnu fotografiju ili logo.";
-    if (!coverFile && !form.cover_url.trim()) return "Dodaj naslovnu fotografiju.";
     if (!Array.isArray(form.host_purposes) || form.host_purposes.length === 0) return "Izaberi najmanje jednu vrstu usluge.";
-    if (form.host_purposes.includes("adventures") && (!Array.isArray(form.activities) || form.activities.length === 0)) return "Izaberi najmanje jednu aktivnost za avanture.";
     if (!form.phone.trim()) return "Kontakt telefon je obavezan.";
     return null;
   }
@@ -721,7 +671,7 @@ export default function EditProfile() {
       const isHost = form.role === "host";
 
       let publicLocationData = null;
-      const cleanPublicLocation = form.public_location.trim();
+      const cleanPublicLocation = form.public_location.trim() || (isHost ? form.city.trim() : "");
 
       if (isHost && cleanPublicLocation) {
         const locationChanged =
@@ -765,7 +715,7 @@ export default function EditProfile() {
           publicLocationData?.longitude ?? null;
         updatePayload.host_entity_type = form.host_entity_type;
         updatePayload.host_specialties = form.host_specialties;
-        updatePayload.host_business_details = Object.fromEntries(form.host_specialties.map(id=>[id,{focus:String(form.host_business_details?.[id]?.focus||'').trim(),practice:String(form.host_business_details?.[id]?.practice||'').trim()}]));
+        updatePayload.host_business_details = form.host_business_details || {};
         updatePayload.host_purposes = Array.isArray(form.host_purposes)
           ? form.host_purposes
           : [];
@@ -838,7 +788,7 @@ export default function EditProfile() {
       const bookingReturn=consumeBookingReturn();
       navigate(
         bookingReturn||(readMarketplaceDraft()?"/create-request":isHost
-          ? `/h/${cleanUsername}`
+          ? (needsProfileCompletion?"/dashboard?setup=1":"/dashboard?section=profile")
           : `/u/${cleanUsername}`),
         {
           replace: true,
@@ -1083,7 +1033,7 @@ export default function EditProfile() {
                   Podešavanja profila
                 </span>
 
-                <h1>Uredi svoj profil.</h1>
+                <h1>{isHost&&needsProfileCompletion?"Napravi poslovni profil":"Uredi svoj profil."}</h1>
 
                 <p>
                   Ažuriraj osnovne podatke,
@@ -1119,17 +1069,15 @@ export default function EditProfile() {
 
             {isHost && (
               <p role="note" style={{ marginBottom: 20, color: "#46624a", fontWeight: 650, fontSize: 13, lineHeight: 1.6 }}>
-                Za aktivan host profil obavezni su naziv, opis od najmanje 80 karaktera,
-                avatar, naslovna fotografija, grad, država, javna lokacija na mapi,
-                kontakt telefon, oblik poslovanja, delatnosti i vrste ponuda. Aktivnosti su obavezne ako nudiš avanture.
+                Za početak izaberi vrstu poslovanja i unesi naziv, korisničko ime, grad, državu i telefon. Ostalo možeš dopuniti kasnije.
               </p>
             )}
 
-            {isHost && userId && <HostPublicContactEditor key={userId} hostId={userId}/>}
             <form
               onSubmit={saveProfile}
               className="editProfileForm"
             >
+              {isHost && <HostBusinessFields form={form} setForm={setForm} />}
               <section className="formSection">
                 <div className="formSectionHeading">
                   <span>
@@ -1191,7 +1139,7 @@ export default function EditProfile() {
                     hint="Dozvoljena su mala slova, brojevi i donja crta."
                   />
 
-                  {!isHost && (
+                  {(
                     <FormField
                       label="Broj telefona"
                       name="phone"
@@ -1202,7 +1150,7 @@ export default function EditProfile() {
                       type="tel"
                       autoComplete="tel"
                       required
-                      hint="Privatan podatak. Namenjen kontaktu sa domaćinom nakon odobrene rezervacije."
+                      hint={isHost?"Privatan kontakt naloga.": "Privatan podatak. Namenjen kontaktu sa domaćinom nakon odobrene rezervacije."}
                     />
                   )}
 
@@ -1231,7 +1179,7 @@ export default function EditProfile() {
 
                 <label className="editField fullWidthField">
                   <span className="editFieldLabel">
-                    Biografija
+                    Biografija (opciono)
                   </span>
 
                   <span className="editTextareaWrapper">
@@ -1245,8 +1193,6 @@ export default function EditProfile() {
                     <textarea
                       rows={6}
                       maxLength={1000}
-                      minLength={isHost ? 80 : undefined}
-                      required={isHost}
                       value={form.bio}
                       onChange={(event) =>
                         updateField(
@@ -1263,12 +1209,12 @@ export default function EditProfile() {
                   </span>
 
                   <span className="characterCount">
-                    {form.bio.length}/1000{isHost ? " (minimum 80)" : ""}
+                    {form.bio.length}/1000
                   </span>
                 </label>
               </section>
 
-              <section className="formSection">
+              <details className="formSection" open={isHost?undefined:true}><summary style={{cursor:"pointer",fontWeight:700}}>Fotografije profila (opciono)</summary>
                 <div className="formSectionHeading">
                   <span>
                     <Icon
@@ -1321,69 +1267,10 @@ export default function EditProfile() {
                     icon="image"
                   />
                 </div>
-              </section>
-
-              {isHost && <HostBusinessFields form={form} setForm={setForm} />}
+              </details>
 
               {isHost && (
-                <section className="formSection hostPurposeSection">
-                  <div className="formSectionHeading">
-                    <span>
-                      <Icon name="activity" size={19} />
-                    </span>
-
-                    <div>
-                      <small>Ponuda domaćina</small>
-                      <h2>Šta nudiš?</h2>
-                      <p>
-                        Izaberi sve kategorije koje tvoj profil može da ponudi.
-                        Na osnovu ovoga gradi se tvoj Host profil i Agent zna za
-                        koje zahteve može da te pronađe.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="hostPurposeGrid">
-                    {HOST_PURPOSES.map((purpose) => {
-                      const selected = form.host_purposes.includes(purpose.value);
-
-                      return (
-                        <button
-                          key={purpose.value}
-                          type="button"
-                          className={
-                            selected
-                              ? "hostPurposeCard selected"
-                              : "hostPurposeCard"
-                          }
-                          onClick={() => toggleHostPurpose(purpose.value)}
-                          aria-pressed={selected}
-                        >
-                          <span className="hostPurposeIcon">
-                            <Icon name={purpose.icon} size={20} />
-                          </span>
-
-                          <span className="hostPurposeCopy">
-                            <strong>{purpose.title}</strong>
-                            <small>{purpose.description}</small>
-                          </span>
-
-                          <span className="hostPurposeCheck">
-                            {selected && <Icon name="check" size={15} />}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <p className="hostPurposeHint">
-                    Možeš izabrati jednu ili više opcija i promeniti ih kasnije.
-                  </p>
-                </section>
-              )}
-
-              {isHost && (
-                <section className="formSection hostFormSection">
+                <details className="formSection hostFormSection"><summary style={{cursor:"pointer",fontWeight:700}}>Dodatni kontakt i promocija (opciono)</summary>
                   <div className="formSectionHeading">
                     <span>
                       <Icon
@@ -1422,25 +1309,12 @@ export default function EditProfile() {
                         placeholder="npr. Prokuplje ili Jug Bogdanova 15, Prokuplje"
                         icon="mapPin"
                         autoComplete="street-address"
-                        required
-                        hint="Obavezno za hostove. Unesi grad ili poslovnu adresu za prikaz na MeetOutdoors mapi. Lokacija je javno vidljiva."
+                        hint="Ako ostaviš prazno, prikazaćemo izabrani grad. Unesi poslovnu adresu samo ako želiš da bude javna."
                       />
                     </div>
                   </div>
 
                   <div className="editFieldsGrid">
-                    <FormField
-                      label="Privatni telefon naloga"
-                      name="phone"
-                      value={form.phone}
-                      onChange={updateField}
-                      placeholder="+381 60 123 4567"
-                      icon="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      required
-                    />
-
                     <FormField
                       label="Instagram URL (privatno)"
                       name="instagram_url"
@@ -1491,10 +1365,10 @@ export default function EditProfile() {
                       icon="video"
                     />
                   </div>
-                </section>
+                </details>
               )}
 
-              <section className="formSection">
+              {!isHost&&<section className="formSection">
                 <div className="formSectionHeading">
                   <span>
                     <Icon
@@ -1569,7 +1443,7 @@ export default function EditProfile() {
                     }
                   </strong>
                 </p>
-              </section>
+              </section>}
 
               {error && (
                 <div
@@ -1626,7 +1500,7 @@ export default function EditProfile() {
                         name="save"
                         size={17}
                       />
-                      Sačuvaj promene
+                      {isHost&&needsProfileCompletion?"Nastavi u poslovni panel":"Sačuvaj promene"}
                     </>
                   )}
                 </button>
@@ -1677,6 +1551,7 @@ export default function EditProfile() {
                 </button>
               </section>
             </form>
+            {isHost&&userId&&!needsProfileCompletion&&<details className="formSection"><summary style={{cursor:"pointer",fontWeight:700}}>Javni kontakt (opciono)</summary><HostPublicContactEditor key={userId} hostId={userId}/></details>}
           </section>
         </div>
       </main>
