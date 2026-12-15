@@ -1,3 +1,4 @@
+import {HOST_SPECIALTIES,hostTypeLabel} from "../components/HostBusinessFields";
 import {clearBookingReturn} from "../utils/bookingReturn";
 import { Localized, useLanguage } from "../i18n";
 import React, { useState, useEffect } from "react";
@@ -108,6 +109,10 @@ export default function Signup() {
       if (intendedRole) { setRole(intendedRole); setLegalConsent(false); }
     }
   }, [onboarding]);
+  const [hostType,setHostType]=useState(()=>{try{return onboarding?sessionStorage.getItem("mo_host_signup_type")||"":"";}catch{return "";}});
+  useEffect(()=>{if(onboarding){try{const saved=sessionStorage.getItem("mo_host_signup_type");if(saved&&HOST_SPECIALTIES.some(([id])=>id===saved))setHostType(saved);}catch{}}},[onboarding]);
+  const validType=HOST_SPECIALTIES.some(([id])=>id===hostType);
+  const typeError=tr("Izaberi čime se baviš.","Choose your type of business.","Wähle deine Tätigkeit.");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -116,11 +121,13 @@ export default function Signup() {
   const [error, setError] = useState("");
 
   async function handleGoogle() {
+    if(role==="host"&&!validType){setError(typeError);return;}
     setLoading(true);
     setError("");
     try {
       clearBookingReturn();
       rememberGoogleSignupRole(role);
+      try{if(role==="host")sessionStorage.setItem("mo_host_signup_type",hostType);else sessionStorage.removeItem("mo_host_signup_type");}catch{}
       const { error } = await supabase.auth.signInWithOAuth({provider:"google",options:{redirectTo:window.location.origin + "/"}});
       if (error) throw error;
     } catch (err) { clearGoogleSignupRole(); setError(tr("Google prijava nije uspela. Pokušaj ponovo.","Google sign-in failed. Please try again.","Google-Anmeldung fehlgeschlagen. Bitte versuche es erneut.")); setLoading(false); }
@@ -128,6 +135,7 @@ export default function Signup() {
 
   async function handleSignup(event) {
     event.preventDefault();
+    if(role==="host"&&!validType){setError(typeError);return;}
 
     if (!legalConsent) {
       setError(
@@ -143,9 +151,11 @@ export default function Signup() {
 
     try {
       if (onboarding) {
+        if(role==="host"){const {error:metadataError}=await supabase.auth.updateUser({data:{host_signup_type:hostType}});if(metadataError)throw metadataError;}
         const { error } = await supabase.rpc("complete_google_signup", {selected_role:role,accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host"});
         if (error) throw error;
         clearGoogleSignupRole();
+        try{sessionStorage.removeItem("mo_host_signup_type");}catch{}
         await reloadAuth();
         navigate("/edit-profile", {replace:true});
         return;
@@ -173,6 +183,7 @@ export default function Signup() {
             promo_video_url: "",
             activities: [],
             host_purposes: [],
+            ...(role==="host"?{host_signup_type:hostType}:{}),
           },
         },
       });
@@ -319,12 +330,13 @@ export default function Signup() {
                 </button>
               </div>
 
+              {isHost&&<label className="field" style={{margin:"14px 0",display:"grid",gap:7}}><span>{tr("Čime se baviš?","What is your business?","Was bietest du an?")}</span><select aria-label={tr("Vrsta domaćina","Host type","Gastgebertyp")} value={hostType} onChange={e=>{setHostType(e.target.value);setError("");}} disabled={loading} style={{width:"100%",padding:"14px 12px",borderRadius:12,border:"1px solid #c6d7cf",background:"#fff",color:"#233d32",fontSize:15}}><option value="">{tr("Izaberi vrstu poslovanja","Select business type","Tätigkeit wählen")}</option>{HOST_SPECIALTIES.map(([id])=><option key={id} value={id}>{hostTypeLabel(id,language)}</option>)}</select></label>}
               {!onboarding && <>
               <button type="button" className="googleLogin" disabled={loading || authLoading} onClick={handleGoogle}>
                 <svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.7 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.6l-6.7-5c-1.8 1.2-4.2 2-6.9 2-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 28a12 12 0 0 1 0-8V14.8H5.7a20 20 0 0 0 0 18.4Z"/><path fill="#EA4335" d="M24 11.6c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 14.8l6.9 5.2c1.6-4.8 6.1-8.4 11.4-8.4Z"/></svg>
                 {tr("Registruj se preko Google-a","Sign up with Google","Mit Google registrieren")}
               </button>
-              <p style={{fontSize:12,lineHeight:1.5}}>{tr("Nakon Google prijave potvrdi tip naloga i prihvati uslove korišćenja. Domaćini zatim biraju oblik poslovanja i delatnosti.","After Google sign-in, confirm your account type and accept the terms. Hosts then choose their business type and activities.","Bestätige nach der Google-Anmeldung deinen Kontotyp und die Bedingungen. Gastgeber wählen anschließend ihre Unternehmensform und Tätigkeiten.")}</p>
+              <p style={{fontSize:12,lineHeight:1.5}}>{tr("Nakon Google prijave potvrdi tip naloga i prihvati uslove korišćenja. Izabrana vrsta poslovanja se prenosi u profil.","After Google sign-in, confirm your account type and accept the terms. Your selected business type is carried into your profile.","Bestätige nach der Google-Anmeldung deinen Kontotyp und die Bedingungen. Deine gewählte Tätigkeit wird im Profil übernommen.")}</p>
               
               <div className="authDivider"><span>{tr("ili putem email adrese","or with email","oder per E-Mail")}</span></div>
               </>}

@@ -19,10 +19,7 @@ function getMissingHostFields(profile) {
   const filled = (value) => typeof value === "string" && value.trim().length > 0;
   const missing = [];
 
-  if (!filled(profile.avatar_url)) missing.push("avatar");
-  if (!filled(profile.cover_url)) missing.push("cover");
   if (!filled(profile.full_name)) missing.push("full_name");
-  if (String(profile.bio || "").trim().length < 80) missing.push("bio");
   if (!filled(profile.city)) missing.push("city");
   if (!filled(profile.country)) missing.push("country");
   if (!filled(profile.public_location) ||
@@ -33,10 +30,7 @@ function getMissingHostFields(profile) {
   }
   const purposes = Array.isArray(profile.host_purposes) ? profile.host_purposes : [];
   if (!purposes.length) missing.push("host_purposes");
-  if (purposes.includes("adventures") &&
-      (!Array.isArray(profile.activities) || !profile.activities.length)) {
-    missing.push("activities");
-  }
+  if (!profile.host_entity_type || !Array.isArray(profile.host_specialties) || !profile.host_specialties.length) missing.push("host_type");
   if (!filled(profile.phone)) missing.push("phone");
 
   return missing;
