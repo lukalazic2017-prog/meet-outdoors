@@ -1,3 +1,4 @@
+import "../components/PremiumBooking.css";
 import PublicHostContacts from "../components/PublicHostContacts";
 import BookingRoleNotice from "../components/BookingRoleNotice";
 import ListingViewSignal from "../components/ListingViewSignal";
@@ -89,30 +90,29 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       setDone(data);
     }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
   }
-  return <section id="event-booking" className="eventPanel eventBookingPanel">
-    <span className="eventPanelKicker">REZERVACIJA</span>
-    <h2>{details?.booking_enabled?"Rezerviši avanturu":"Dostupnost rezervacije"}</h2>
+  return <section id="event-booking" className="eventPanel eventBookingPanel moBookingPremium">
+    <header className="bkHero"><small className="bkKicker">MEETOUTDOORS / BOOKING</small><h2>{details?.booking_enabled?"Rezerviši avanturu":"Dostupnost rezervacije"}</h2><p><Localized text="Tvoj sledeći doživljaj počinje ovde."/></p></header>
     {done?<BookingReceipt booking={done}/>
     :loading?<p role="status">Proveravamo dostupnost rezervacije…</p>
     :loadError?<div role="alert"><p>Nismo uspeli da proverimo dostupnost. Pokušaj ponovo.</p><button type="button" onClick={onRefresh}>Proveri ponovo</button></div>
     :!details?.booking_enabled?<p>Ova avantura je objavljena, ali rezervacije još nisu otvorene. Vrati se kasnije i proveri dostupnost.</p>
-    :!expanded?<button type="button" className="eventJoinButton" onClick={()=>setExpanded(true)}>Rezerviši avanturu →</button>:<form onSubmit={submit} className="eventBookingForm">
-      <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
+    :!expanded?<button type="button" className="eventJoinButton bkPrimary" onClick={()=>setExpanded(true)}>Rezerviši avanturu →</button>:<form onSubmit={submit} className="eventBookingForm">
+<div className="bkSteps" aria-label="Tok rezervacije"><span><b>1</b><Localized text="Ponuda i termin"/></span><span><b>2</b><Localized text="Tvoji podaci"/></span><span><b>3</b><Localized text="Potvrda"/></span></div>      <div className="bookingPrice"><strong>{Number(details.price).toLocaleString("sr-Latn-RS")} {details.currency}</strong><span> / osoba · osnovna cena</span></div>
       <fieldset disabled={busy}>
       {responseId&&profile?.id&&<MarketplaceBookingNotice context={market.data} error={market.error} quote={currentQuote} packageId={details.package_id} guests={guests}/> }
-      {details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input type="datetime-local" value={start?new Date(new Date(start).getTime()-new Date(start).getTimezoneOffset()*60000).toISOString().slice(0,16):""} onChange={e=>{setAvailability(null);const d=new Date(e.target.value);setStart(Number.isFinite(d.getTime())?d.toISOString():"");}} required /></label>:<p>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
+      <div className="bkSection"><h3 className="bkSectionTitle"><span>1</span><Localized text="Termin i učesnici"/></h3>{details.booking_mode==="on_request"?<label>Željeni datum i vreme (vreme tvog uređaja)<input type="datetime-local" value={start?new Date(new Date(start).getTime()-new Date(start).getTimezoneOffset()*60000).toISOString().slice(0,16):""} onChange={e=>{setAvailability(null);const d=new Date(e.target.value);setStart(Number.isFinite(d.getTime())?d.toISOString():"");}} required /></label>:<p className="bkFixed"><strong>Fiksni termin</strong>{new Date(details.start_date).toLocaleString("sr-RS")} – {new Date(details.end_date).toLocaleString("sr-RS")}</p>}
       {checking&&<p role="status">Proveravamo slobodna mesta…</p>}
       {availability && <div className="bookingAvailability"><Icon name="check" size={18}/><div><strong>Slobodno mesta: {availability.available_capacity}</strong><small>Završetak: {new Date(availability.scheduled_end_at).toLocaleString("sr-RS")}</small></div></div>}
       <label>Broj učesnika<input type="number" min="1" max={availability?.available_capacity ?? details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
       {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
-      <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
-      {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
-      {profile?.id&&<div style={{padding:12,background:"#f2f6f3",borderRadius:10}}><strong>Podaci za rezervaciju</strong><p>{profile.full_name}</p><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Slanjem zahteva deliš kontakt samo sa domaćinom ove ponude radi dogovora i realizacije rezervacije.</small></div>}
+      <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small></div>
+      {profile?.id&&<div className="bkSection"><h3 className="bkSectionTitle"><span>2</span><Localized text="Tvoji podaci"/></h3><div className="bkNotice"><strong>{profile.full_name}</strong><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Slanjem zahteva deliš kontakt samo sa domaćinom ove ponude radi dogovora i realizacije rezervacije.</small></div></div>}
+      <div className="bkSection"><h3 className="bkSectionTitle"><span>3</span><Localized text="Pregled i potvrda"/></h3>{currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
       <small>Plaćanje direktno domaćinu. Za dogovor možeš koristiti javne kontakte domaćina.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
       {profile?.id&&<BookingRoleNotice accepted={roleAccepted} onChange={setRoleAccepted} providerName={providerName}/>}
-      {profile?.id?<button className="eventJoinButton" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton" to="/login" state={{bookingReturn}}>Prijavi se za rezervaciju</Link>}
+      {profile?.id?<button className="eventJoinButton bkPrimary" disabled={!canSubmit}>{busy?"Slanje…":instant?"Potvrdi rezervaciju":"Pošalji zahtev"}</button>:<Link className="eventJoinButton bkPrimary" to="/login" state={{bookingReturn}}>Prijavi se za rezervaciju</Link>}</div>
       </fieldset>
     </form>}
     {message && <div role="alert"><p>{message}</p><button type="button" disabled={busy} onClick={()=>{setRevision(v=>v+1);onRefresh();}}>Osveži ponudu i proveri termin</button></div>}
