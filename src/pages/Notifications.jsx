@@ -206,6 +206,7 @@ function relativeTime(value) {
 }
 
 function notificationMeta(notification) {
+  if(notification.type?.startsWith("lesson_pass_"))return {icon:"calendar",label:"Paket časova",tone:"green",actionLabel:"Otvori pakete",priority:notification.type==="lesson_pass_request"?"action":"info"};
   if(notification.type==="staff_booking_assigned")return {icon:"calendar",label:"Moj raspored",tone:"green",actionLabel:"Otvori raspored"};
   const marketplace=marketplaceNoticeMeta(notification);
   if(marketplace)return marketplace;
@@ -372,7 +373,7 @@ function NotificationCard({
   const meta = notificationMeta(notification);
 
   const target =
-  notification.type === "staff_booking_assigned" ? "/staff" : isMarketplaceNotice(notification) ? marketplaceNoticeTarget(notification,profile?.role) : notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
+  notification.type?.startsWith("lesson_pass_") ? (notification.type==="lesson_pass_request"?"/dashboard?section=clients#lesson-passes":"/my-bookings#lesson-passes") : notification.type === "staff_booking_assigned" ? "/staff" : isMarketplaceNotice(notification) ? marketplaceNoticeTarget(notification,profile?.role) : notification.type?.startsWith("invoice_") || notification.type==="booking_commission" ? "/dashboard"
     : notification.booking_id && notification.type?.startsWith("booking_") ? ((notification.type==="booking_request" || (profile?.role==="host" && !["booking_approved","booking_rejected","booking_expired","booking_start_guest"].includes(notification.type)))?"/host-bookings":"/my-bookings")+"#booking-"+notification.booking_id
     : notification.type === "host_booking_setup" ? "/dashboard#booking-setup"
     : notification.type === "host_profile_completion" ? "/edit-profile"
