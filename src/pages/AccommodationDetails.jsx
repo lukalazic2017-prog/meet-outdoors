@@ -514,7 +514,7 @@ export default function AccommodationDetails() {
           <StayGallery key={accommodation.id} photos={photos} title={accommodation.title} />
           <ListingViewSignal category="accommodation" listingId={accommodation.id}/>
 <ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
-          {!isOwner && <a className="publicMobileBooking" href="#booking">Rezerviši smeštaj →</a>}
+          {!isOwner && <a className="publicMobileBooking" href="#booking">Rezerviši →</a>}
 
           <div className="detailsGrid">
             <section className="detailsContent">
