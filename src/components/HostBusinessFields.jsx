@@ -39,6 +39,7 @@ const ACTIVITIES=["Hiking","Camping","Rafting","Cycling","Running","Basketball",
 export default function HostBusinessFields({form,setForm}) {
  const selected=form.host_specialties||[];
  const primary=selected[0]||"";
+ const [changing,setChanging]=React.useState(false);
  function changeTypes(f,ids,entity){
   const items=ids.map(id=>HOST_SPECIALTIES.find(x=>x[0]===id)).filter(Boolean);
   const forced=items.find(x=>x[3])?.[3];
@@ -52,15 +53,16 @@ export default function HostBusinessFields({form,setForm}) {
  }
  function choosePrimary(id){
   if(!id)return;
+  setChanging(false);
   setForm(f=>{const existing=f.host_specialties||[];const item=HOST_SPECIALTIES.find(x=>x[0]===id);const entity=item?.[3]||f.host_entity_type||DEFAULT_ENTITY[id]||"independent";return changeTypes(f,[id,...existing.filter(x=>x!==id)],entity);});
  }
  const forced=selected.some(id=>HOST_SPECIALTIES.find(x=>x[0]===id)?.[3]);
  return <section className="formSection" aria-labelledby="mo-business-type">
   <div className="formSectionHeading"><div><small>MEETOUTDOORS BUSINESS</small><h2 id="mo-business-type"><Localized text="Čime se baviš?"/></h2><p><Localized text="Izaberi glavni tip poslovanja. Vrste ponuda i poslovni panel se automatski prilagođavaju."/></p></div></div>
-  <div className="hostPurposeGrid" role="group" aria-label="Glavna delatnost">
+  {primary&&!changing?<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:14,border:"1px solid #dce5e1",borderRadius:12}}><strong><Localized text={hostTypeLabel(primary)}/></strong><button type="button" onClick={()=>setChanging(true)} style={{border:0,background:"transparent",color:"#233d32",fontWeight:700,cursor:"pointer"}}><Localized text="Promeni"/></button></div>:<div className="hostPurposeGrid" role="group" aria-label="Glavna delatnost">
     {HOST_SPECIALTIES.map(item=><button key={item[0]} type="button" aria-pressed={primary===item[0]} onClick={()=>choosePrimary(item[0])} className={"hostPurposeCard "+(primary===item[0]?"selected":"")}><span className="hostPurposeCopy"><strong><Localized text={item[1]}/></strong></span></button>)}
-  </div>
-  {primary&&<details style={{marginTop:14,padding:12,border:"1px solid #dce5e1",borderRadius:12}} open={undefined}>
+  </div>}
+  {primary&&<details style={{marginTop:14,padding:12,border:"1px solid #dce5e1",borderRadius:12}}>
    <summary style={{cursor:"pointer",fontWeight:650}}><Localized text="Dodatne delatnosti i podaci (opciono)"/> {selected.length>1?"("+ (selected.length-1)+")":""}</summary>
    <div style={{display:"grid",gap:10,marginTop:12}}>
     {!forced&&<label><Localized text="Oblik poslovanja"/><select value={form.host_entity_type||"independent"} onChange={e=>setForm(f=>changeTypes(f,f.host_specialties||[],e.target.value))} style={{display:"block",width:"100%",padding:10,marginTop:4}}>{HOST_ENTITIES.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>}
