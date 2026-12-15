@@ -919,15 +919,11 @@ export default function HostBookings() {
             </span>
 
             <h1>
-              <Localized text="Rezervacije" />
-              <br />
-              bez čekanja.
+              <Localized text="Rezervacije i termini" />
             </h1>
 
             <p>
-              Najvažniji zahtevi su uvek prvi. Odgovori gostima,
-              prati vrednost rezervacija i vodi iskustvo od
-              zahteva do završene avanture.
+              Pregledaj nove zahteve, potvrdi termine i evidentiraj dolaske.
             </p>
 
             {counts.pending > 0 ? (
@@ -1036,11 +1032,10 @@ export default function HostBookings() {
             </button>
           </header>
 
-          <HostBookingConfirmation hostId={profile.id}/>
-          <div id="booking-setup" style={{scrollMarginTop:100}}><HostBookingPricing hostId={profile.id}/></div>
-          <HostCancellationSettings hostId={profile.id}/>
-          <HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} />
-          <HostCheckinScanner onSuccess={loadBookings} />
+          <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"12px 0"}}><Link to="/dashboard?section=clients&new=booking#host-crm" style={{background:"#233d32",color:"white",borderRadius:10,padding:"12px 16px",fontWeight:700,textDecoration:"none"}}>+ Nova ručna rezervacija</Link><Link to="/dashboard" style={{padding:12}}>Poslovni panel</Link></div>
+          <details open={hash==="#calendar"?true:undefined} id="calendar" style={{padding:14,margin:"12px 0",border:"1px solid #dce5e1",borderRadius:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Kalendar i raspoloživost</summary><HostAvailabilityCalendar hostId={profile.id} refreshKey={bookings} /></details>
+          <details style={{padding:14,margin:"12px 0",border:"1px solid #dce5e1",borderRadius:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Evidentiraj dolazak (QR kod)</summary><HostCheckinScanner onSuccess={loadBookings}/></details>
+          <details id="booking-setup" open={hash==="#booking-setup"?true:undefined} style={{scrollMarginTop:100,padding:14,margin:"12px 0",border:"1px solid #dce5e1",borderRadius:12}}><summary style={{cursor:"pointer",fontWeight:700}}>Dodatna podešavanja rezervacija</summary><HostBookingConfirmation hostId={profile.id}/><HostBookingPricing hostId={profile.id}/><HostCancellationSettings hostId={profile.id}/></details>
           <section className="hostBookingsTabs">
             {tabs.map((tab) => (
               <button
@@ -1081,7 +1076,7 @@ export default function HostBookings() {
               )}
             </label>
 
-            <div className="hostBookingsSort"><select aria-label="Kategorija rezervacije" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all"><Localized text="Sve kategorije" /></option><option value="adventure"><Localized text="Avanture" /></option><option value="accommodation"><Localized text="Smeštaj" /></option><option value="service"><Localized text="Usluge" /></option><option value="rental"><Localized text="Oprema" /></option></select></div>
+            {(()=>{const declared=(profile.host_purposes||[]).map(x=>x==="adventures"?"adventure":x);const categories=[...new Set([...declared,...bookings.map(b=>b.booking_category).filter(Boolean)])];return (categories.length!==1||categoryFilter!=="all")&&<div className="hostBookingsSort"><select aria-label="Kategorija rezervacije" value={categoryFilter} onChange={e=>setCategoryFilter(e.target.value)}><option value="all">Sve kategorije</option>{[["adventure","Avanture"],["accommodation","Smeštaj"],["service","Usluge"],["rental","Oprema"]].filter(([id])=>!categories.length||categories.includes(id)||categoryFilter===id).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></div>;})()}
             <div className="hostBookingsSort">
               <Icon name="filter" size={16} />
 

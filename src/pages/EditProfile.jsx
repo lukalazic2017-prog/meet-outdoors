@@ -747,42 +747,6 @@ export default function EditProfile() {
 
       }
 
-      if (isHost) {
-        const capabilityMap = {
-          adventures: "adventure",
-          accommodation: "accommodation",
-          service: "service",
-          rental: "rental",
-        };
-
-        const declaredCapabilities = (form.host_purposes || [])
-          .map((purpose) => capabilityMap[purpose])
-          .filter(Boolean);
-
-        const serviceAreas = [
-          form.city.trim(),
-          form.country.trim(),
-          cleanPublicLocation,
-        ].filter(Boolean);
-
-        const { error: capabilityError } = await supabase
-          .from("host_agent_capabilities")
-          .upsert(
-            {
-              host_id: userId,
-              capabilities: declaredCapabilities,
-              activities: form.activities,
-              service_areas: [...new Set(serviceAreas)],
-              accepts_custom_requests: true,
-            },
-            { onConflict: "host_id" }
-          );
-
-        if (capabilityError) {
-          throw capabilityError;
-        }
-      }
-
       await reloadAuth();
 
       const bookingReturn=consumeBookingReturn();
