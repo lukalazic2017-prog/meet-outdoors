@@ -51,6 +51,7 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(false);
   const request = useRef(0);
   const currentAccount = useRef(null);
+  const profileLoadFailed = useRef(false);
   const invalidate = useCallback(() => { ++request.current; }, []);
 
   const loadAuth = useCallback(async () => {
@@ -72,6 +73,7 @@ export function AuthProvider({ children }) {
       currentAccount.current = currentUser?.id || null;
       setUser(currentUser);
       if (!currentUser) {
+        profileLoadFailed.current = false;
         setProfile(null);
         setProfileComplete(false);
         return;
@@ -106,10 +108,12 @@ export function AuthProvider({ children }) {
       if (typeof completion !== "boolean") throw new Error("Profile completeness unavailable");
       if (!active()) return;
       if (!resolvedProfile.onboarding_required || resolvedProfile.hostInvitation) clearGoogleSignupRole();
+      profileLoadFailed.current = false;
       setProfile(resolvedProfile);
       setProfileComplete(completion === true);
     } catch {
       if (active()) {
+        profileLoadFailed.current = true;
         setProfile(null);
         setProfileComplete(false);
         setAuthError(true);
@@ -125,7 +129,7 @@ export function AuthProvider({ children }) {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       // A refresh for the same account does not require remounting the UI.
       if ((event === "TOKEN_REFRESHED" || event === "SIGNED_IN") &&
-          currentAccount.current && currentAccount.current === session?.user?.id) return;
+          currentAccount.current && currentAccount.current === session?.user?.id && !profileLoadFailed.current) return;
       if (event === "INITIAL_SESSION") return;
       invalidate(); // invalidate old in-flight reads immediately
       clearTimeout(timer);
@@ -155,6 +159,7 @@ export function AuthProvider({ children }) {
       clearGoogleSignupRole();
       clearMarketplaceDraft();
       currentAccount.current = null;
+      profileLoadFailed.current = false;
       setUser(null);
       setProfile(null);
       setProfileComplete(false);
