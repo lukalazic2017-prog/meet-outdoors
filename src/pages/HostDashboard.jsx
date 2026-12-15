@@ -1,3 +1,4 @@
+import {hostTypeLabel} from "../components/HostBusinessFields";
 import {LessonPassWallet} from "../components/LessonPasses";
 import {HostPublicContactEditor} from "../components/PublicHostContacts";
 import HostExperienceEditor from "../components/HostExperiences";
@@ -666,6 +667,16 @@ const WORK_GROUPS = [
  {id:"resources",label:"Resursi",icon:"package",items:[["resources","Resursi i raspored"],["rental","Iznajmljivanje i servis"]]},
  {id:"settings",label:"Podešavanja",icon:"edit",items:[["settings","Poslovni profil"]]}
 ];
+function SetupGuide({hostId,primary,firstOffer,hasOffer,teamRole,showTeam}){
+ const key="mo_host_setup_v2_"+hostId;
+ const [step,setStep]=useState(()=>{try{const saved=localStorage.getItem(key);return saved===null?(hasOffer?3:0):Math.max(0,Math.min(3,Number(saved)||0));}catch{return hasOffer?3:0;}});
+ const go=n=>{setStep(n);try{localStorage.setItem(key,String(n));}catch{}};
+ if(step===3)return <details className="hdWorkPanel"><summary style={{cursor:"pointer"}}>Pomoć pri podešavanju poslovanja</summary><div className="hdWorkQuick"><button type="button" onClick={()=>go(0)}>Pokreni vodič</button></div></details>;
+ const next=step===0?(showTeam?1:2):2;
+ return <section className="hdWorkPanel" style={{border:"1px solid #c6d7cf",marginBottom:14}}><div className="hdWorkPanelHead"><h2>Pokreni svoje poslovanje</h2><small>Korak {step+1} / 3</small></div>{primary&&<p style={{fontWeight:700,color:"#233d32"}}>{primary}</p>}
+ {step===0?<><p>Dodaj prvu ponudu: naziv, cena i termini. Ostalo možeš dopuniti kasnije.</p><div className="hdWorkQuick"><Link className="hdWorkPrimary" to={firstOffer} onClick={()=>go(next)}>Dodaj ponudu</Link><button type="button" onClick={()=>go(next)}>{hasOffer?"Već imam ponudu":"Preskoči za sada"}</button></div></>:step===1?<><p>{teamRole==="Instruktor skijanja"?"Imaš li instruktore u timu?":teamRole==="Vodič"?"Imaš li vodiče u timu?":"Imaš li saradnike?"} Dodaj samo one sa kojima radiš. Raspored i cene možeš podesiti prilikom dodavanja ili kasnije.</p><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/dashboard?section=team" onClick={()=>go(2)}>Da, dodaj {teamRole==="Instruktor skijanja"?"instruktore":teamRole==="Vodič"?"vodiče":"tim"}</Link><button type="button" onClick={()=>go(2)}>Ne, radim samostalno</button></div></>:<><p>Pregledaj raspored i rezervacije. Možeš evidentirati i klijente koji ti se jave telefonom.</p><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/host-bookings" onClick={()=>go(3)}>Otvori kalendar</Link><Link to="/dashboard?section=clients" onClick={()=>go(3)}>Dodaj klijenta</Link><button type="button" onClick={()=>go(3)}>Završi</button></div></>}
+ <button type="button" onClick={()=>go(3)} style={{marginTop:8,border:0,background:"transparent",color:"#52645d",cursor:"pointer"}}>Preskoči vodič</button></section>;
+}
 const WORK_HASHES={"business-overview":"analytics","listing-analytics":"interest","business-listings":"listings","host-team":"team","host-resources":"resources","staff-access":"staff","rental-operations":"rental","host-crm":"clients","experience-gallery":"gallery","cash-ledger":"cash","monthly-report":"reports","business-finances":"finance"};
 const workUrl=(id)=>id==="overview"?"/dashboard":"/dashboard?section="+id;
 const workDay=(date=new Date())=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Belgrade",year:"numeric",month:"2-digit",day:"2-digit"}).format(date);
@@ -1020,7 +1031,27 @@ export default function HostDashboard() {
   const requestedSection=new URLSearchParams(workspaceLocation.search).get("section");
   const oldAnchor=workspaceLocation.hash.slice(1);
   const section=oldAnchor.startsWith("invoice-")?"finance":WORK_HASHES[oldAnchor]||(WORK_GROUPS.some(g=>g.items?.some(([id])=>id===requestedSection))?requestedSection:"overview");
-  const currentGroup=WORK_GROUPS.find(g=>g.items?.some(([id])=>id===section))||WORK_GROUPS[0];
+  const declared=profile?.host_purposes||[];
+  const specialties=profile?.host_specialties||[];
+  const legacy=!declared.length;
+  const canAdventure=legacy||declared.includes("adventures")||events.length>0;
+  const canStay=legacy||declared.includes("accommodation")||accommodations.length>0;
+  const canService=legacy||declared.includes("service")||services.length>0;
+  const canRental=legacy||declared.includes("rental")||rentals.length>0;
+  const ski=specialties.some(id=>id==="ski_school"||id==="ski_instructor");
+  const guide=specialties.some(id=>id==="guide"||id==="mountaineering_club");
+  const teamRole=ski&&!guide?"Instruktor skijanja":guide&&!ski?"Vodič":"";
+  const teamLabel=ski&&!guide?"Instruktori":guide&&!ski?"Vodiči":"Moj tim";
+  const showTeam=legacy||canService||canAdventure;
+  const workGroups=WORK_GROUPS.map(g=>g.id==="team"?{...g,label:teamLabel,items:[["team",teamLabel],["staff","Pristup zaposlenih"]]}:g.id==="profile"?{...g,label:"Moj profil"}:g.id==="resources"?{...g,items:g.items.filter(([id])=>id!=="rental"||canRental||section==="rental")}:g);
+  const primaryGroups=workGroups.filter(g=>["overview","bookings","listings","clients","finance","profile","marketplace"].includes(g.id)||(g.id==="team"&&showTeam)||(g.id==="resources"&&canRental));
+  const advancedGroups=workGroups.filter(g=>!primaryGroups.some(x=>x.id===g.id));
+  const currentGroup=workGroups.find(g=>g.items?.some(([id])=>id===section))||workGroups[0];
+  const ownProfilePath="/h/"+(profile?.username||"");
+  const createService=ownProfilePath+"?add=service";
+  const createStay=ownProfilePath+"?add=accommodation";
+  const createRental=ownProfilePath+"?add=rental";
+  const firstOffer=(specialties[0]==="ski_school"||specialties[0]==="ski_instructor"||specialties[0]==="other_service")?createService:specialties[0]==="accommodation"?createStay:specialties[0]==="equipment_rental"?createRental:canAdventure?"/create-event":canService?createService:canStay?createStay:createRental;
   const [summaryRevision,setSummaryRevision]=useState(0);
   const summary=useWorkspaceSummary(profile?.id,Boolean(isHost&&section==="overview"),summaryRevision);
   useEffect(()=>{
@@ -1068,11 +1099,11 @@ export default function HostDashboard() {
         <div className="hdWorkShell">
           <details className="hdWorkMobileMenu" key={section}>
             <summary><Icon name={currentGroup.icon} size={20}/><span><small><Localized text="Poslovni centar"/></small><strong><Localized text={currentGroup.label}/></strong></span><span className="hdWorkMenuLabel"><Localized text="Meni"/> ▾</span></summary>
-            <nav aria-label="Mobilni poslovni centar">{WORK_GROUPS.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""} onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}<Link to="/notifications"><Icon name="bell" size={19}/><Localized text="Obaveštenja"/></Link></nav>
+            <nav aria-label="Mobilni poslovni centar">{primaryGroups.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""} onClick={e=>e.currentTarget.closest("details")?.removeAttribute("open")}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}<details><summary style={{cursor:"pointer",padding:10}}>Dodatne opcije</summary>{advancedGroups.map(g=><Link key={g.id} to={g.to||workUrl(g.id)}><Icon name={g.icon} size={19}/><Localized text={g.label}/></Link>)}</details><Link to="/notifications"><Icon name="bell" size={19}/><Localized text="Obaveštenja"/></Link></nav>
           </details>
           <nav className="hdWorkNav" aria-label="Poslovni centar">
             <div className="hdWorkNavTitle"><Icon name="briefcase" size={20}/><div><strong>MeetOutdoors</strong><small><Localized text="Poslovni centar"/></small></div></div>
-            {WORK_GROUPS.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}
+            {primaryGroups.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} aria-current={currentGroup.id===g.id?"page":undefined} className={currentGroup.id===g.id?"selected":""}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}<details open={advancedGroups.some(g=>g.id===currentGroup.id)?true:undefined}><summary style={{cursor:"pointer",padding:10}}>Dodatne opcije</summary>{advancedGroups.map(g=><Link key={g.id} to={g.to||workUrl(g.id)} className={currentGroup.id===g.id?"selected":""}><Icon name={g.icon} size={19}/><span><Localized text={g.label}/></span></Link>)}</details>
             <Link to="/notifications"><Icon name="bell" size={19}/><span><Localized text="Obaveštenja"/></span>{unreadCount>0&&<b className="hdWorkCount">{unreadCount}</b>}</Link>
           </nav>
           <div className="hdWorkContent">
@@ -1083,9 +1114,9 @@ export default function HostDashboard() {
             {error&&<div className="hdError" role="alert"><Icon name="alert" size={17}/><span>{error}</span></div>}
             {currentGroup.items?.length>1&&<nav className="hdWorkSubnav" aria-label="Podsekcije">{currentGroup.items.map(([id,label])=><Link key={id} to={workUrl(id)} aria-current={section===id?"page":undefined} className={section===id?"selected":""}><Localized text={label}/></Link>)}</nav>}
             {section==="overview"&&<>
-              <HostPublicContactEditor key={profile.id} hostId={profile.id}/>
+              <SetupGuide key={profile.id} hostId={profile.id} primary={hostTypeLabel(specialties[0])} firstOffer={firstOffer} hasOffer={events.length+accommodations.length+offers.length>0} teamRole={teamRole} showTeam={showTeam}/>
               <section className="hdWorkWelcome"><div><span>MEETOUTDOORS / BUSINESS</span><h2><Localized text="Tvoja strast. Tvoj posao."/></h2><p><Localized text="Upravljaj poslovanjem, razvijaj ponudu i stvaraj nezaboravna iskustva."/></p></div><div className="hdWorkWelcomeActions"><Link to="/explore"><Icon name="mapPin" size={18}/><Localized text="Istraži"/> <Icon name="arrowRight" size={16}/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={18}/><Localized text="Javni profil"/></Link></div></section>
-              <div className="hdWorkQuick"><Link className="hdWorkPrimary" to={workUrl("listings")}><Icon name="plus" size={19}/><Localized text="Kreiraj novu ponudu"/></Link><Link to={workUrl("finance")}><Icon name="briefcase" size={19}/><Localized text="Finansije"/></Link><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link><Link to={workUrl("gallery")}><Icon name="plus" size={19}/><Localized text="Dodaj fotografije i snimke"/></Link></div>
+              <div className="hdWorkQuick"><Link className="hdWorkPrimary" to={firstOffer}><Icon name="plus" size={19}/><Localized text="Kreiraj novu ponudu"/></Link><Link to={workUrl("finance")}><Icon name="briefcase" size={19}/><Localized text="Finansije"/></Link><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link><Link to={workUrl("gallery")}><Icon name="plus" size={19}/><Localized text="Dodaj fotografije i snimke"/></Link></div>
               <div className="hdWorkStats">
                 <WorkStat icon="calendar" label="Zahtevi na čekanju" value={summary.booking?.pending_now??"—"} detail="Rezervacije za obradu" to="/host-bookings"/>
                 <WorkStat icon="briefcase" label="Primljene uplate ovog meseca" value={summary.receipts===null?"—":summary.receipts.length?summary.receipts.map(r=>financeMoney(r.receipts,r.currency)).join(" · "):"0"} detail="Evidentirane uplate, ne profit" to={workUrl("cash")}/>
@@ -1098,14 +1129,14 @@ export default function HostDashboard() {
                   <Link className="hdWorkTask" to="/host-bookings"><Icon name="calendar" size={20}/><div><strong><Localized text="Zahtevi za rezervaciju"/></strong><small>{summary.booking?.pending_now??"—"} · <Localized text="Na čekanju"/></small></div><Icon name="arrowRight" size={17}/></Link>
                   <Link className="hdWorkTask" to="/notifications"><Icon name="bell" size={20}/><div><strong><Localized text="Obaveštenja"/></strong><small>{unreadCount??"—"} · <Localized text="Nepročitano"/></small></div><Icon name="arrowRight" size={17}/></Link>
                   <Link className="hdWorkTask" to={workUrl("marketplace")}><Icon name="briefcase" size={20}/><div><strong>Marketplace</strong><small>{marketWarning?"—":marketplaceStats.pending} · <Localized text="Ponude čekaju odgovor"/></small></div><Icon name="arrowRight" size={17}/></Link>
-                  <Link className="hdWorkTask" to={workUrl("settings")}><Icon name="shield" size={20}/><div><strong><Localized text="Spremnost profila"/></strong><small>{completion?profilePercent+"%":"—"}</small></div><Icon name="arrowRight" size={17}/></Link>
+                  <Link className="hdWorkTask" to={workUrl("settings")}><Icon name="shield" size={20}/><div><strong><Localized text="Dopuna javnog profila"/></strong><small>{completion?profilePercent+"%":"—"}</small></div><Icon name="arrowRight" size={17}/></Link>
                 </section>
                 <section className="hdWorkPanel"><div className="hdWorkPanelHead"><h2><Localized text="Najbliži termini"/></h2><Link to="/host-bookings"><Localized text="Kalendar"/> →</Link></div>
                   {summary.busy?<p className="hdWorkHint"><Localized text="Učitavanje…"/></p>:!summary.booking?<p className="hdWorkHint"><Localized text="Termini trenutno nisu dostupni."/></p>:!(summary.booking.upcoming||[]).length?<p className="hdWorkHint"><Localized text="Nema predstojećih termina."/></p>:(summary.booking.upcoming||[]).slice(0,5).map(b=><Link key={b.id} className="hdWorkTask" to={"/host-bookings#booking-"+b.id}><Icon name="calendar" size={20}/><div><strong>{b.title||"Ponuda"}</strong><small>{b.starts_at?new Date(b.starts_at).toLocaleString("sr-Latn-RS",{timeZone:"Europe/Belgrade",dateStyle:"medium",timeStyle:"short"}):"—"} · {b.guests??"—"} <Localized text="osoba"/></small></div><Icon name="arrowRight" size={17}/></Link>)}
                   <Link className="hdWorkMore" to="/host-bookings"><Localized text="Sve rezervacije i termini"/> →</Link>
                 </section>
               </div>
-              <section className="hdWorkPanel"><div className="hdWorkPanelHead"><h2><Localized text="Upravljanje poslovanjem"/></h2></div><div className="hdWorkTiles">{WORK_GROUPS.filter(g=>g.id!=="overview").map(g=><Link key={g.id} to={g.to||workUrl(g.id)}><Icon name={g.icon} size={24}/><strong><Localized text={g.label}/></strong><Icon name="arrowRight" size={16}/></Link>)}</div></section>
+              <section className="hdWorkPanel"><div className="hdWorkPanelHead"><h2><Localized text="Upravljanje poslovanjem"/></h2></div><div className="hdWorkTiles">{primaryGroups.filter(g=>g.id!=="overview").map(g=><Link key={g.id} to={g.to||workUrl(g.id)}><Icon name={g.icon} size={24}/><strong><Localized text={g.label}/></strong><Icon name="arrowRight" size={16}/></Link>)}</div></section>
             </>}
             {section==="marketplace"&&<>        <section className="hdMarketPanel" aria-label="Marketplace pregled">
           <div className="hdMarketTop">
@@ -1146,7 +1177,7 @@ export default function HostDashboard() {
         </section>
 
 </>}
-            {section==="listings"&&<><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/create-event"><Icon name="plus" size={19}/><Localized text="Kreiraj avanturu"/></Link><Link to={"/h/"+profile.username}><Icon name="plus" size={19}/><Localized text="Dodaj smeštaj, uslugu ili opremu"/></Link></div>        <section className="hdMetrics">
+            {section==="listings"&&<><div className="hdWorkQuick">{canAdventure&&<Link to="/create-event"><Icon name="plus" size={19}/>Kreiraj avanturu</Link>}{canService&&<Link to={createService}><Icon name="plus" size={19}/>{ski?"Dodaj ski čas":"Dodaj uslugu"}</Link>}{canStay&&<Link to={createStay}><Icon name="plus" size={19}/>Dodaj smeštaj</Link>}{canRental&&<Link to={createRental}><Icon name="plus" size={19}/>Dodaj opremu</Link>}</div>        <section className="hdMetrics">
 
           <MetricCard
 
@@ -1164,7 +1195,7 @@ export default function HostDashboard() {
 
 
 
-          <MetricCard
+          {(canAdventure)&&<MetricCard
 
             icon="calendar"
 
@@ -1174,11 +1205,11 @@ export default function HostDashboard() {
 
             detail="Aktivne outdoor ponude"
 
-          />
+          />}
 
 
 
-          <MetricCard
+          {(canStay)&&<MetricCard
 
             icon="home"
 
@@ -1188,11 +1219,11 @@ export default function HostDashboard() {
 
             detail="Objavljeni smeštaji"
 
-          />
+          />}
 
 
 
-          <MetricCard
+          {(canService||canRental)&&<MetricCard
 
             icon="briefcase"
 
@@ -1202,7 +1233,7 @@ export default function HostDashboard() {
 
             detail={`${activeServices.length} usluga · ${activeRentals.length} iznajmljivanja`}
 
-          />
+          />}
 
 
 
@@ -1262,19 +1293,13 @@ export default function HostDashboard() {
 
 
 
-                <Link to="/create-event">
-
-                  <Icon name="plus" size={15} />
-
-                  Nova avantura
-
-                </Link>
+                <Link to={firstOffer}><Icon name="plus" size={15}/> Nova ponuda</Link>
 
               </div>
 
 
 
-              <div className="hdInventoryGroup">
+              {canAdventure&&<div className="hdInventoryGroup">
 
                 <div className="hdInventoryTitle">
 
@@ -1368,11 +1393,8 @@ export default function HostDashboard() {
 
                 )}
 
-              </div>
-
-
-
-              <div className="hdInventoryGroup">
+              </div>}
+{canStay&&<div className="hdInventoryGroup">
 
                 <div className="hdInventoryTitle">
 
@@ -1412,9 +1434,9 @@ export default function HostDashboard() {
 
                     text="Smeštajem trenutno upravljaš sa svog host profila."
 
-                    action="Otvori host profil"
+                    action="Dodaj smeštaj"
 
-                    to={`/h/${profile.username}`}
+                    to={createStay}
 
                   />
 
@@ -1464,13 +1486,10 @@ export default function HostDashboard() {
 
                 )}
 
-              </div>
+              </div>}
+<div className="hdOfferColumns">
 
-
-
-              <div className="hdOfferColumns">
-
-                <section className="hdCompactOfferSection">
+                {canService&&<section className="hdCompactOfferSection">
 
                   <div className="hdInventoryTitle">
 
@@ -1502,13 +1521,13 @@ export default function HostDashboard() {
 
                       icon="briefcase"
 
-                      title="Nema usluga."
+                      title={ski?"Još nema ski časova.":"Nema usluga."}
 
                       text="Dodaj vodiča, prevoz, instruktora ili drugu outdoor uslugu sa host profila."
 
-                      action="Upravljaj ponudama"
+                      action={ski?"Dodaj ski čas":"Dodaj uslugu"}
 
-                      to={`/h/${profile.username}`}
+                      to={createService}
 
                     />
 
@@ -1584,11 +1603,11 @@ export default function HostDashboard() {
 
                   )}
 
-                </section>
+                </section>}
 
 
 
-                <section className="hdCompactOfferSection">
+                {canRental&&<section className="hdCompactOfferSection">
 
                   <div className="hdInventoryTitle">
 
@@ -1704,7 +1723,7 @@ export default function HostDashboard() {
 
                   )}
 
-                </section>
+                </section>}
 
               </div>
 
@@ -1715,17 +1734,17 @@ export default function HostDashboard() {
 
 
         </section></>}
-            {section==="profile"&&<section className="hdProfileStudio"><div className="hdProfileStudioPreview"><img src={profile.cover_url||FALLBACK_IMAGE} alt=""/><div><img src={profile.avatar_url||FALLBACK_IMAGE} alt=""/><strong>{displayName}</strong><small>@{profile.username}</small></div></div><div className="hdProfileStudioBody"><small>MEETOUTDOORS / PROFILE</small><h2><Localized text="Tvoja priča počinje ovde."/></h2><p><Localized text="Uredi javni profil, predstavi svoje iskustvo i pokaži posetiocima šta mogu da dožive sa tobom."/></p><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/edit-profile"><Icon name="edit" size={18}/><Localized text="Uredi profil, logo, naslovnu i promo video"/></Link><Link to={workUrl("gallery")}><Icon name="plus" size={18}/><Localized text="Dodaj fotografije i snimke"/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={18}/><Localized text="Pogledaj javni profil"/></Link></div></div></section>}
+            {section==="profile"&&<><section className="hdProfileStudio"><div className="hdProfileStudioPreview"><img src={profile.cover_url||FALLBACK_IMAGE} alt=""/><div><img src={profile.avatar_url||FALLBACK_IMAGE} alt=""/><strong>{displayName}</strong><small>@{profile.username}</small></div></div><div className="hdProfileStudioBody"><small>MEETOUTDOORS / PROFILE</small><h2><Localized text="Tvoja priča počinje ovde."/></h2><p><Localized text="Uredi javni profil, predstavi svoje iskustvo i pokaži posetiocima šta mogu da dožive sa tobom."/></p><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/edit-profile"><Icon name="edit" size={18}/><Localized text="Uredi profil, logo, naslovnu i promo video"/></Link><Link to={workUrl("gallery")}><Icon name="plus" size={18}/><Localized text="Dodaj fotografije i snimke"/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={18}/><Localized text="Pogledaj javni profil"/></Link></div></div></section><details className="hdWorkPanel"><summary style={{cursor:"pointer"}}>Javni kontakt (opciono)</summary><HostPublicContactEditor key={profile.id} hostId={profile.id}/></details></>}
             {section==="gallery"&&<HostExperienceEditor key={profile.id} hostId={profile.id} initiallyOpen/>}
             {section==="analytics"&&<div id="business-overview" style={{scrollMarginTop:100}}><HostBusinessOverview hostId={profile.id}/></div>}
             {section==="interest"&&<HostListingAnalytics hostId={profile.id}/>}
-            {section==="team"&&<HostTeamDirectory hostId={profile.id}/>}
+            {section==="team"&&<HostTeamDirectory hostId={profile.id} roleHint={teamRole}/>}
             {section==="resources"&&<HostResourceWorkspace hostId={profile.id}/>}
             {section==="staff"&&<HostStaffAccess hostId={profile.id}/>}
             {section==="rental"&&<HostRentalOperations hostId={profile.id}/>}
-            {section==="clients"&&<><div className="hdWorkQuick"><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div><LessonPassWallet host/><HostCRM hostId={profile.id}/></>}
+            {section==="clients"&&<><div className="hdWorkQuick"><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div>{canService&&<LessonPassWallet host/>}<HostCRM hostId={profile.id}/></>}
             {section==="billing"&&<HostBillingSetup username={profile.username}/>}
-            {section==="finance"&&<><div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary/></div><LessonPassWallet host/><HostCommissionHistory/><HostInvoiceList/></>}
+            {section==="finance"&&<><div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary/></div>{canService&&<Link to={workUrl("clients")+"#lesson-passes"}>Paketi časova</Link>}<HostCommissionHistory/><HostInvoiceList/></>}
             {section==="cash"&&<HostCashLedger hostId={profile.id}/>}
             {section==="reports"&&<HostMonthlyReport hostId={profile.id}/>}
             {section==="settings"&&<><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/edit-profile"><Icon name="edit" size={19}/><Localized text="Uredi profil"/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={19}/><Localized text="Javni profil"/></Link><Link to="/host-bookings#booking-setup"><Icon name="calendar" size={19}/><Localized text="Podešavanja rezervacija"/></Link></div>          <aside className="hdSideColumn">
