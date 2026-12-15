@@ -1870,11 +1870,15 @@ export default function HostProfile() {
   };
 
   const openCreateOffer = (offerType = "service") => {
+    const primary=profile?.host_specialties?.[0];
+    const ski=offerType==="service"&&["ski_school","ski_instructor"].includes(primary);
+    const guide=offerType==="service"&&["guide","mountaineering_club"].includes(primary);
     resetOfferEditor();
     setOfferForm((current) => ({
       ...current,
       offer_type: offerType === "rental" ? "rental" : "service",
-      category: "",
+      category: ski?SKI_CATEGORY:guide?"Vodič":"",
+      ...(ski?{pricing_unit:"per_hour",capacity_mode:"shared",booking_capacity:"1",min_booking_minutes:"60",max_booking_minutes:"60"}:{}),
     }));
     setOfferModalOpen(true);
   };
@@ -2582,6 +2586,12 @@ export default function HostProfile() {
       Number(mapPlaces[0].longitude),
     ];
   }, [mapPlaces]);
+
+  // Only the owner can open a creation dialog directly from the business panel.
+  useEffect(()=>{if(loading||!profile?.id||currentUserId!==profile.id)return;const params=new URLSearchParams(routeLocation.search);const add=params.get("add");if(!["service","rental","accommodation"].includes(add))return;params.delete("add");navigate({pathname:routeLocation.pathname,search:params.toString(),hash:routeLocation.hash},{replace:true});if(add==="accommodation")openCreateStay();else openCreateOffer(add);
+  // The URL parameter is consumed once; editor functions are intentionally not reactive.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[loading,profile?.id,currentUserId,routeLocation.search,routeLocation.pathname,routeLocation.hash,navigate]);
 
   if (loading) {
     return <LoadingState />;
