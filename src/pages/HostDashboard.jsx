@@ -1,3 +1,4 @@
+import {LessonPassWallet} from "../components/LessonPasses";
 import {HostPublicContactEditor} from "../components/PublicHostContacts";
 import {HostSkiCompliance} from "../components/SkiCompliance";
 import HostExperienceEditor from "../components/HostExperiences";
@@ -1724,9 +1725,9 @@ export default function HostDashboard() {
             {section==="resources"&&<HostResourceWorkspace hostId={profile.id}/>}
             {section==="staff"&&<HostStaffAccess hostId={profile.id}/>}
             {section==="rental"&&<HostRentalOperations hostId={profile.id}/>}
-            {section==="clients"&&<><div className="hdWorkQuick"><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div><HostCRM hostId={profile.id}/></>}
+            {section==="clients"&&<><div className="hdWorkQuick"><Link to="/host-bookings"><Icon name="calendar" size={19}/><Localized text="Rezervacije i kalendar"/></Link></div><LessonPassWallet host/><HostCRM hostId={profile.id}/></>}
             {section==="billing"&&<HostBillingSetup username={profile.username}/>}
-            {section==="finance"&&<><div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary/></div><HostCommissionHistory/><HostInvoiceList/></>}
+            {section==="finance"&&<><div id="business-finances" style={{scrollMarginTop:100}}><HostFinanceSummary/></div><LessonPassWallet host/><HostCommissionHistory/><HostInvoiceList/></>}
             {section==="cash"&&<HostCashLedger hostId={profile.id}/>}
             {section==="reports"&&<HostMonthlyReport hostId={profile.id}/>}
             {section==="settings"&&<><div className="hdWorkQuick"><Link className="hdWorkPrimary" to="/edit-profile"><Icon name="edit" size={19}/><Localized text="Uredi profil"/></Link><Link to={"/h/"+profile.username}><Icon name="eye" size={19}/><Localized text="Javni profil"/></Link><Link to="/host-bookings#booking-setup"><Icon name="calendar" size={19}/><Localized text="Podešavanja rezervacija"/></Link></div>          <aside className="hdSideColumn">
