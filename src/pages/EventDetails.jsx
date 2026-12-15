@@ -1,3 +1,4 @@
+import PublicHostContacts from "../components/PublicHostContacts";
 import BookingRoleNotice from "../components/BookingRoleNotice";
 import ListingViewSignal from "../components/ListingViewSignal";
 import BookingReceipt from "../components/BookingReceipt";
@@ -104,7 +105,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small>
       {currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
-      <small>Plaćanje direktno domaćinu nakon odobrenja. Kontakti se otključavaju nakon prihvatanja.</small>
+      <small>Plaćanje direktno domaćinu. Za dogovor možeš koristiti javne kontakte domaćina.</small>
       {profile?.id&&<p>{policy?(instant?"Instant rezervacija — odmah potvrđena":"Rezervacija na zahtev — odgovor u roku do "+policy.response_hours+" h"):(confirmation.error||"Proveravamo pravila rezervacije…")} {confirmation.error&&<button type="button" onClick={confirmation.reload}>Pokušaj ponovo</button>}</p>}
       {policy&&<><CancellationPolicy hours={policy.cancellation_hours} start={currentQuote?.start_at}/><small>Potvrdom rezervacije prihvataš prikazane uslove otkazivanja.</small></>}
       {profile?.id&&<BookingRoleNotice accepted={roleAccepted} onChange={setRoleAccepted} providerName={providerName}/>}
@@ -1004,6 +1005,7 @@ export default function EventDetails() {
 
             <aside className="eventSidebar">
               {isHost && <section className="eventPanel"><h2>Podešavanje rezervacija</h2><p>{bookingDetails.details?.booking_enabled?"Rezervacije ove avanture su otvorene.":"Rezervacije ove avanture još nisu otvorene."}</p><Link to="/dashboard#booking-setup">Proveri spremnost naloga</Link> · <Link to={`/edit-event/${event.id}`}>Uredi avanturu</Link> · <Link to={`/booking-settings/adventure/${event.id}`}>Cene, termini i pravila rezervacija →</Link></section>}
+              {!isHost && <PublicHostContacts hostId={event.host_id} />}
               {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile} bookingDetails={bookingDetails} onRefresh={refreshBooking} providerName={host?.full_name||host?.username}/>}
               {host && (
                 <section className="eventPanel eventHostCard">
