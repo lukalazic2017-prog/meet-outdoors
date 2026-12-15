@@ -1,3 +1,4 @@
+import {HostPublicContactEditor} from "../components/PublicHostContacts";
 import {readMarketplaceDraft} from "../utils/marketplaceDraft";
 import {consumeBookingReturn} from "../utils/bookingReturn";
 import { Localized } from "../i18n";
@@ -1124,6 +1125,7 @@ export default function EditProfile() {
               </p>
             )}
 
+            {isHost && userId && <HostPublicContactEditor key={userId} hostId={userId}/>}
             <form
               onSubmit={saveProfile}
               className="editProfileForm"
@@ -1428,7 +1430,7 @@ export default function EditProfile() {
 
                   <div className="editFieldsGrid">
                     <FormField
-                      label="Telefon"
+                      label="Privatni telefon naloga"
                       name="phone"
                       value={form.phone}
                       onChange={updateField}
@@ -1440,7 +1442,7 @@ export default function EditProfile() {
                     />
 
                     <FormField
-                      label="Instagram URL"
+                      label="Instagram URL (privatno)"
                       name="instagram_url"
                       value={
                         form.instagram_url
@@ -1452,7 +1454,7 @@ export default function EditProfile() {
                     />
 
                     <FormField
-                      label="Web-sajt"
+                      label="Web-sajt (privatno)"
                       name="website_url"
                       value={
                         form.website_url
