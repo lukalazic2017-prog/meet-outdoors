@@ -1,3 +1,4 @@
+import {LessonPassWallet} from "../components/LessonPasses";
 import BookingAssignedStaff from "../components/BookingAssignedStaff";
 import {CancellationPolicy,CancellationRecord,CancellationReasonFields,validCancellationReason} from "../components/HostCancellationSettings";
 import BookingPriceBreakdown from "../components/BookingPriceBreakdown";
@@ -490,6 +491,7 @@ export default function MyBookings() {
       <MyBookingsStyles />
 
       <main className="bookingsPage">
+        <LessonPassWallet/>
         <section className="bookingsHero">
           <div className="bookingsHeroCopy">
             <span className="bookingsEyebrow">
