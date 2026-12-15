@@ -1,3 +1,4 @@
+import PublicHostContacts from "../components/PublicHostContacts";
 import ListingViewSignal from "../components/ListingViewSignal";
 import { responsivePhoto } from "../utils/responsivePhoto";
 import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "../components/BookingSettingsFields";
@@ -96,7 +97,7 @@ function ContactPanel({ profile }) {
         </div>
       </div>
 
-      <div className="contactActions"><p>🔒 Pošalji zahtev za rezervaciju. Kontakt domaćina se otključava nakon odobrenja.</p></div>
+      <PublicHostContacts hostId={profile?.id} />
 
       {profile?.username && (
         <Link to={`/h/${profile.username}`} className="hostProfileLink">
@@ -513,7 +514,7 @@ export default function AccommodationDetails() {
           <StayGallery key={accommodation.id} photos={photos} title={accommodation.title} />
           <ListingViewSignal category="accommodation" listingId={accommodation.id}/>
 <ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
-          {!isOwner && <a className="publicMobileBooking" href="#booking">Proveri termine i rezerviši →</a>}
+          {!isOwner && <a className="publicMobileBooking" href="#stay-contact">Kontaktiraj domaćina →</a>}
 
           <div className="detailsGrid">
             <section className="detailsContent">
@@ -635,8 +636,8 @@ export default function AccommodationDetails() {
 
             <aside className="premiumBookingSide" id="booking">
               {isOwner && <Link to={`/booking-settings/accommodation/${accommodation.id}`}>Cene, termini i pravila rezervacija →</Link>}
+              <div id="stay-contact" style={{scrollMarginTop:100}}><ContactPanel profile={profile} /></div>
               {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} providerName={profile?.full_name||profile?.username} />}
-              <ContactPanel profile={profile} />
             </aside>
           </div>
         </div>
