@@ -30,7 +30,7 @@ export default function ResourceBooking({category,resourceId,userId,providerName
  useEffect(()=>{if(!userId||profile?.id!==userId)return;const names=(profile.full_name||"").trim().split(/\s+/);setForm(f=>({...f,first:f.first||names[0]||"",last:f.last||names.slice(1).join(" "),email:f.email||user?.email||""}));},[userId,profile?.id,profile?.full_name,user?.email]);
  const [roleAccepted,setRoleAccepted]=useState(false);
  const [memberId,setMemberId]=useState("");
- useEffect(()=>setMemberId(""),[id]);
+ useEffect(()=>{const q=new URLSearchParams(search);setMemberId(id&&q.get("bookingPackage")===id?q.get("bookingMember")||"":"");},[id,search]);
  const [quote,setQuote]=useState(null),[quoteBusy,setQuoteBusy]=useState(false);
  const p=packages.find(x=>x.id===id);
  const marketOk=!responseId||marketplacePriceMatches(market.data,id,form.guests,quote);
@@ -45,6 +45,7 @@ export default function ResourceBooking({category,resourceId,userId,providerName
  const stamp=v=>category==="accommodation"&&v?v+"T00:00":v;
  if(form.start)returnParams.set("bookingStart",stamp(form.start));else returnParams.delete("bookingStart");
  if(form.end)returnParams.set("bookingEnd",stamp(form.end));else returnParams.delete("bookingEnd");
+ if(memberId)returnParams.set("bookingMember",memberId);else returnParams.delete("bookingMember");
  const bookingReturn=pathname+"?"+returnParams.toString()+"#booking";
  const money=(n,c)=>new Intl.NumberFormat(locale,{style:"currency",currency:c||"EUR"}).format(Number(n));
  const change=(key,value)=>{if(["start","end","guests","quantity"].includes(key))setQuote(null);setForm(f=>({...f,[key]:value,...(category==="accommodation"&&["guests","quantity"].includes(key)?{start:"",end:""}:{})}));};
