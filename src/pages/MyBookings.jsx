@@ -708,12 +708,12 @@ export default function MyBookings() {
                       </section>
                       {booking.status==="pending"&&booking.response_deadline_at&&<section className="bookingNote"><span>Rok potvrde</span><p>{new Date(booking.response_deadline_at).toLocaleString("sr-RS")}</p></section>}
                       {booking.confirmation_mode==="instant"&&<p>Instant rezervacija</p>}
-                      <BookingPriceBreakdown value={booking.price_breakdown}/>
+                      {booking.price_breakdown?.lesson_pass_title&&<p><strong>Plaćeno paketom: {booking.price_breakdown.lesson_pass_title}</strong></p>}<BookingPriceBreakdown value={booking.price_breakdown}/>
                       <CancellationPolicy hours={booking.cancellation_notice_hours} start={booking.scheduled_start_at}/><CancellationRecord booking={booking}/>
                       {["approved","confirmed","completed"].includes(booking.status) ? <section className="bookingNote">
                         <span><Localized text="Kontakt domaćina" /></span>
                         {booking.hostContact?.phone ? <p><a className="bookingPackageLink" href={"tel:"+String(booking.hostContact.phone).replace(/[^\d+]/g,"")}>Pozovi domaćina · {booking.hostContact.phone}</a></p> : <p>{booking.contactError?"Kontakt trenutno nije moguće učitati.":"Telefon nije dostupan."}</p>}
-                        {booking.hostContact?.email && <p><a className="bookingPackageLink" href={"mailto:"+booking.hostContact.email}>Pošalji email</a></p>}<p><Localized text="Plaćanje direktno domaćinu." /></p>
+                        {booking.hostContact?.email && <p><a className="bookingPackageLink" href={"mailto:"+booking.hostContact.email}>Pošalji email</a></p>}<p>{booking.price_breakdown?.lesson_pass_title?"Ovaj čas je pokriven prethodno plaćenim paketom.":<Localized text="Plaćanje direktno domaćinu." />}</p>
                       </section> : booking.status === "pending" && <section className="bookingNote"><span><Localized text="Kontakt zaključan" /></span><p><Localized text="Kontakt domaćina biće dostupan nakon odobrenja rezervacije." /></p></section>}
                       {booking.note && (
                         <div className="bookingNote">
