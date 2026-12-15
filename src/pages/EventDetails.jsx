@@ -1,3 +1,4 @@
+import BookingStaffChoice from "../components/BookingStaffChoice";
 import "../components/PremiumBooking.css";
 import PublicHostContacts from "../components/PublicHostContacts";
 import BookingRoleNotice from "../components/BookingRoleNotice";
@@ -45,6 +46,8 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
   const [message,setMessage]=useState("");
   const [busy,setBusy]=useState(false);
   const [roleAccepted,setRoleAccepted]=useState(false);
+  const [memberId,setMemberId]=useState("");
+  useEffect(()=>setMemberId(""),[details?.package_id]);
   const [done,setDone]=useState(null);
   const confirmation=useBookingConfirmation(details?.package_id,profile?.id);
   const policy=confirmation.settings;
@@ -80,7 +83,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       if(authError || !user?.email)throw new Error("Prijavi se ponovo.");
       const names=(profile.full_name || "").trim().split(/\s+/);
       if(names.length<2)throw new Error("Dopuni ime i prezime na profilu.");
-      const {data,error}=await supabase.rpc("create_booking_with_guest_contact",{p_share_contact:true,
+      const {data,error}=await supabase.rpc("create_booking_with_staff_choice",{p_member_id:memberId||null,p_share_contact:true,
         ...(responseId?{p_response_id:responseId}:{}),
         p_package_id:details.package_id,p_first_name:names[0],p_last_name:names.slice(1).join(" "),p_email:user.email,
         p_guests:guests,p_quantity:1,p_start_at:availability.scheduled_start_at,p_end_at:availability.scheduled_end_at,
@@ -106,6 +109,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       <label>Broj učesnika<input type="number" min="1" max={availability?.available_capacity ?? details.capacity} value={guests} onChange={e=>setGuests(Number(e.target.value))} required /></label>
       {details.booking_mode==="on_request"&&<BookingTimeSlots key={details.package_id} packageId={details.package_id} guests={guests} disabled={busy} onSelect={slot=>{setAvailability(null);setStart(slot.start_at);}}/>}
       <small>Minimalan broj za realizaciju grupe (domaćin organizuje grupu): {details.min_participants}</small></div>
+      {profile?.id&&<BookingStaffChoice packageId={details.package_id} quote={currentQuote} value={memberId} onChange={setMemberId} disabled={busy||checking}/>}
       {profile?.id&&<div className="bkSection"><h3 className="bkSectionTitle"><span>2</span><Localized text="Tvoji podaci"/></h3><div className="bkNotice"><strong>{profile.full_name}</strong><p>Telefon: {profile.phone||"Nije unet"}</p><Link to="/edit-profile">Uredi podatke na profilu</Link><small style={{display:"block"}}>Slanjem zahteva deliš kontakt samo sa domaćinom ove ponude radi dogovora i realizacije rezervacije.</small></div></div>}
       <div className="bkSection"><h3 className="bkSectionTitle"><span>3</span><Localized text="Pregled i potvrda"/></h3>{currentQuote?<><BookingPriceBreakdown value={currentQuote.price_breakdown}/><div className="bookingTotal"><span>Ukupno</span><strong>{total.toLocaleString("sr-Latn-RS")} {currentQuote.currency}</strong></div></>:<small>{userId?"Izaberi termin i broj učesnika za konačan obračun.":"Prijavi se za konačan obračun cene."}</small>}
       <small>Plaćanje direktno domaćinu. Za dogovor možeš koristiti javne kontakte domaćina.</small>
