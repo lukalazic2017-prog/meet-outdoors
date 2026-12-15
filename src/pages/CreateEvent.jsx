@@ -312,13 +312,13 @@ export default function CreateEvent() {
   const [title, setTitle] = useState(() => searchParams.get("title") || "");
   const [activities, setActivities] = useState(() => {
     const prefill = searchParams.get("activity");
-    return prefill ? [prefill] : [];
+    return prefill ? [prefill] : profile?.host_specialties?.includes("mountaineering_club") ? ["Hiking"] : [];
   });
   const [includedItems, setIncludedItems] = useState([]);
   const [customIncludedItem, setCustomIncludedItem] = useState("");
   const [description, setDescription] = useState(() => searchParams.get("description") || "");
-  const [location, setLocation] = useState(() => searchParams.get("location") || "");
-  const [country, setCountry] = useState(() => searchParams.get("country") || "");
+  const [location, setLocation] = useState(() => searchParams.get("location") || profile?.city || "");
+  const [country, setCountry] = useState(() => searchParams.get("country") || profile?.country || "");
   const [currency,setCurrency] = useState("EUR");
   const [bookingMode,setBookingMode] = useState("on_request");
   const [duration,setDuration] = useState("");
@@ -857,7 +857,7 @@ export default function CreateEvent() {
                 </label>
               </section>
 
-              <section className="eventFormSection" id="create-included">
+              <details className="eventFormSection" id="create-included"><summary style={{cursor:"pointer",fontWeight:700}}>Šta je uključeno u ponudu (opciono)</summary>
                 <div className="eventFormHeading">
                   <span>
                     <Icon name="check" size={20} />
@@ -922,7 +922,7 @@ export default function CreateEvent() {
                     ))}
                   </div>
                 )}
-              </section>
+              </details>
 
               <section className="eventFormSection" id="create-location">
                 <div className="eventFormHeading">
