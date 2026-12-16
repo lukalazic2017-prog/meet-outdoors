@@ -115,18 +115,51 @@ test('home cold-navigation measurement',async({page},testInfo)=>{
 test('signup requires consent and translates both account types',async({page})=>{
  await open(page,'/signup','.moSignup form');
  const select=page.locator('.moSignup select[aria-label=Language]');
+ const form=page.locator('.moSignup form');
+ const submit=form.locator('button[type=submit]');
+ const alert=page.locator('.moSignup [role=alert]');
  await select.selectOption('en');
  await expect(page.locator('.moSignup h2')).toHaveText('Create your account.');
+ await form.locator('input[type=email]').fill('qa@example.invalid');
+ await form.locator('input[type=password]').fill('QA-only-password');
+ let payloads=[];
+ await page.route('**/auth/v1/signup*',async r=>{
+  if(r.request().method()!=='POST')return r.fallback();
+  payloads.push(r.request().postDataJSON());
+  await r.fulfill({status:400,json:{code:'validation_failed',msg:'QA intercepted signup'},headers:{'access-control-allow-origin':'*'}});
+ });
+ // An ordinary account must accept the legal documents first.
+ await submit.click();
+ await expect(alert).toContainText('Accept the Terms of Use');
+ expect(payloads).toHaveLength(0);
+ await page.locator('.moSignup .legal input').check({force:true});
+ await submit.click();
+ await expect.poll(()=>payloads.length).toBe(1);
+ expect(payloads[0].data.role).toBe('user');
+ await expect(submit).toBeEnabled();
+ // Switching account types resets consent. Both host-specific validations apply.
  await page.locator('.roleSwitch button').nth(1).click();
  await expect(page.locator('.moSignup h1')).toHaveText('Share your passion.');
- await page.locator('.moSignup input[type=email]').fill('qa@example.invalid');
- await page.locator('.moSignup input[type=password]').fill('QA-only-password');
- let writes=0;await page.route('**/auth/v1/signup',async r=>{writes++;await r.abort('blockedbyclient')});
- await page.locator('.moSignup button[type=submit]').click();
- await expect(page.locator('.moSignup [role=alert]')).toContainText('Accept the Terms of Use');
- expect(writes).toBe(0);
+ await expect(page.locator('.moSignup .legal input')).not.toBeChecked();
+ await submit.click();
+ await expect(alert).toContainText('Choose your type of business.');
+ expect(payloads).toHaveLength(1);
+ const hostType=page.getByRole('combobox',{name:'Host type',exact:true});
+ const type=await hostType.locator('option').nth(1).getAttribute('value');
+ expect(type).toBeTruthy();
+ await hostType.selectOption(type);
+ await submit.click();
+ await expect(alert).toContainText('Accept the Terms of Use');
+ expect(payloads).toHaveLength(1);
  await select.selectOption('de');
  await expect(page.locator('.moSignup h1')).toHaveText('Teile deine Leidenschaft.');
+ await expect(page.locator('.moSignup .legal input')).not.toBeChecked();
+ await page.locator('.moSignup .legal input').check({force:true});
+ await submit.click();
+ await expect.poll(()=>payloads.length).toBe(2);
+ expect(payloads[1].data.role).toBe('host');
+ expect(payloads[1].data.host_signup_type).toBe(type);
+ await expect(submit).toBeEnabled();
 });
 test('cookie choices can be changed after initial rejection',async({page})=>{
  await page.goto('/',{waitUntil:'domcontentloaded'});
