@@ -17,7 +17,7 @@ export default function ActivateHost(){
   const navigate=useNavigate();
   const [token,setToken]=useState(readToken);
   const [password,setPassword]=useState(""),[repeat,setRepeat]=useState("");
-  const [consents,setConsents]=useState([false,false,false,false]);
+  const [consents,setConsents]=useState([false,false,false,false,false]);
   const [busy,setBusy]=useState(false),[error,setError]=useState("");
   const invitation=profile?.hostInvitation;
   const docs=[["/terms",tr("Uslovi korišćenja","Terms of use","Nutzungsbedingungen")],["/privacy",tr("Politika privatnosti","Privacy policy","Datenschutzerklärung")],["/host-terms",tr("Uslovi za domaćine","Host terms","Gastgeberbedingungen")],["/safety",tr("Bezbednosna pravila","Safety rules","Sicherheitsregeln")]];
@@ -40,7 +40,7 @@ export default function ActivateHost(){
       if(authError||current.user?.id!==user.id||!current.user?.email_confirmed_at||current.user.email?.toLowerCase()!==invitation.email.toLowerCase())throw Error(tr("Potvrdi e-mail iz pozivnice.","Confirm the invitation email.","Bestätige die Einladungs-E-Mail."));
       const {error:passwordError}=await supabase.auth.updateUser({password});
       if(passwordError)throw passwordError;
-      const {error:activationError}=await supabase.rpc("activate_my_host_invitation",{p_terms:consents[0],p_privacy:consents[1],p_host_terms:consents[2],p_safety:consents[3]});
+      const {error:activationError}=await supabase.rpc("activate_my_host_invitation_v2",{p_version:"2026-12-16",p_adult:consents[4],p_terms:consents[0],p_privacy:consents[1],p_host_terms:consents[2],p_safety:consents[3]});
       if(activationError)throw activationError;
       await reloadAuth();
       navigate("/dashboard",{replace:true});
@@ -61,6 +61,7 @@ export default function ActivateHost(){
         <label>{tr("Nova lozinka","New password","Neues Passwort")}<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={password} onChange={e=>setPassword(e.target.value)} disabled={busy}/></label>
         <label>{tr("Ponovi lozinku","Repeat password","Passwort wiederholen")}<input type="password" autoComplete="new-password" required minLength={8} maxLength={128} value={repeat} onChange={e=>setRepeat(e.target.value)} disabled={busy}/></label>
         {docs.map(([path,label],i)=><label className="hiConsent" key={path}><input type="checkbox" required checked={consents[i]} disabled={busy} onChange={e=>setConsents(old=>old.map((v,j)=>j===i?e.target.checked:v))}/><span>{tr("Pročitao/la sam i prihvatam","I have read and accept","Ich habe gelesen und akzeptiere")} <Link to={path} target="_blank" rel="noopener noreferrer">{label}</Link>.</span></label>)}
+        <label className="hiConsent"><input type="checkbox" required checked={consents[4]} disabled={busy} onChange={e=>setConsents(old=>old.map((v,j)=>j===4?e.target.checked:v))}/><span>{tr("Potvrđujem da imam najmanje 18 godina.","I confirm that I am at least 18 years old.","Ich bestätige, dass ich mindestens 18 Jahre alt bin.")}</span></label>
         <button className="hiPrimary" disabled={busy||!consents.every(Boolean)} type="submit">{busy?tr("Aktivacija…","Activating…","Aktivierung…"):tr("Aktiviraj nalog i potvrdi ponude","Activate account and confirm offers","Konto aktivieren und Angebote bestätigen")}</button>
       </form>
       <button className="hiSecondary" disabled={busy} onClick={logout}>{tr("Odjavi se","Sign out","Abmelden")}</button>
