@@ -20,9 +20,9 @@ export default function CookiePolicy() {
 
           <header className="cookiePolicyHero">
             <span>Pravna dokumentacija</span>
-            <h1>Cookie Policy</h1>
+            <h1>Politika kolačića</h1>
             <p>
-              Poslednje ažuriranje: 12. decembar 2026.
+              Verzija: 2026-12-16 · 16. decembar 2026.
             </p>
           </header>
 
@@ -96,7 +96,7 @@ export default function CookiePolicy() {
           <section>
             <h2>5. Analitičke tehnologije</h2>
             <p>
-              Naša interna analitika (Supabase) evidentira najviše jedan pregled po prijavljenom nalogu, ponudi i danu, samo uz saglasnost. Za sprečavanje duplog brojanja koristi se pseudonimizovani dnevni ključ, bez čuvanja IP adrese ili teksta pretrage u ovoj evidenciji. Domaćin vidi zbirne brojeve, ne identitet posetilaca. Predviđeno čuvanje ključeva je 7 dana, a zbirnih podataka 366 dana. Saglasnost možeš povući u cookie podešavanjima.
+              Naša interna analitika (Supabase) evidentira najviše jedan pregled po prijavljenom nalogu, ponudi i danu, samo uz saglasnost. Za sprečavanje duplog brojanja koristi se pseudonimizovani dnevni ključ, bez čuvanja IP adrese ili teksta pretrage u ovoj evidenciji. Domaćin vidi zbirne brojeve, ne identitet posetilaca. Dnevno je zakazano uklanjanje ključeva starijih od 7 dana i zbirnih dnevnih podataka starijih od 366 dana. Saglasnost možeš povući u cookie podešavanjima.
             </p>
           </section>
 
@@ -156,9 +156,7 @@ export default function CookiePolicy() {
           <section>
             <h2>10. Kontakt</h2>
             <p>
-              Pitanja u vezi sa privatnošću i korišćenjem kolačića mogu se
-              poslati preko zvaničnog MeetOutdoors kontakt kanala. Precizni
-              podaci rukovaoca biće navedeni u Privacy Policy dokumentu.
+              Pitanja o privatnosti i kolačićima pošalji na <a href="mailto:infomeetoutdoors@gmail.com">infomeetoutdoors@gmail.com</a>. Vidi i <Link to="/privacy">Politiku privatnosti</Link>.
             </p>
           </section>
         </div>
