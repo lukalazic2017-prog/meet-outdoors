@@ -152,7 +152,7 @@ export default function Signup() {
     try {
       if (onboarding) {
         if(role==="host"){const {error:metadataError}=await supabase.auth.updateUser({data:{host_signup_type:hostType}});if(metadataError)throw metadataError;}
-        const { error } = await supabase.rpc("complete_google_signup", {selected_role:role,accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host"});
+        const { error } = await supabase.rpc("complete_google_signup_v2", {p_version:"2026-12-16",p_adult:true,selected_role:role,accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host"});
         if (error) throw error;
         clearGoogleSignupRole();
         try{sessionStorage.removeItem("mo_host_signup_type");}catch{}
@@ -212,8 +212,8 @@ export default function Signup() {
 
       // The Auth trigger creates the role/profile. Consent is recorded only by
       // the verified account using the server-side RPC, never by user metadata.
-      const {error:consentError}=await supabase.rpc("accept_my_legal_terms",{
-        accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host",
+      const {error:consentError}=await supabase.rpc("accept_my_legal_terms_version",{
+        p_version:"2026-12-16",accepted_terms:true,accepted_privacy:true,accepted_host_terms:role==="host",accepted_safety_rules:role==="host",
       });
       if(consentError)throw consentError;
       await reloadAuth();
@@ -401,7 +401,7 @@ export default function Signup() {
                     {legalConsent && <Icon name="check" size={11} />}
                   </span>
                   <span>
-                    {tr("Prihvatam","I accept","Ich akzeptiere")} <Link to="/terms" target="_blank">{tr("Uslove korišćenja","Terms of Use","Nutzungsbedingungen")}</Link> ·{" "}
+                    {tr("Potvrđujem da imam najmanje 18 godina, da sam pročitao/la Politiku privatnosti i da prihvatam","I confirm that I am at least 18, have read the Privacy Policy and accept","Ich bestätige, dass ich mindestens 18 Jahre alt bin, die Datenschutzerklärung gelesen habe und akzeptiere")} <Link to="/terms" target="_blank">{tr("Uslove korišćenja","Terms of Use","Nutzungsbedingungen")}</Link> ·{" "}
                     <Link to="/privacy" target="_blank">{tr("Politiku privatnosti","Privacy Policy","Datenschutzerklärung")}</Link>
                     {isHost && (
                       <>
