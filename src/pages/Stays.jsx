@@ -1,7 +1,7 @@
 import { responsivePhoto } from "../utils/responsivePhoto";
 import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot} from "../utils/publicSnapshotCache";
 
@@ -102,12 +102,13 @@ function priceLabel(item) {
   }).format(value)} / noć`;
 }
 
-function StayCard({ item, onInquiry }) {
+function StayCard({ item, catalogSearch }) {
   const host = item.profiles;
+  const origin={fromStays:true,catalogSearch};
 
   return (
     <article className="stayDiscoveryCard">
-      <Link className="stayDiscoveryMedia" to={`/accommodation/${item.id}`} aria-label={`Pogledaj ${item.title || "smeštaj"}`}>
+      <Link className="stayDiscoveryMedia" to={`/accommodation/${item.id}`} state={origin} aria-label={`Pogledaj ${item.title || "smeštaj"}`}>
         <img loading="lazy" decoding="async" {...responsivePhoto(item.cover_url || FALLBACK)} alt={item.title || "Smeštaj"} />
         <div className="stayDiscoveryShade" />
 
@@ -119,7 +120,7 @@ function StayCard({ item, onInquiry }) {
       </Link>
       <div className="stayDiscoveryBody">
         <span className="stayLocation"><Icon name="pin" size={14}/>{item.location || "Lokacija nije navedena"}</span>
-        <h2 className="stayTitle"><Link to={`/accommodation/${item.id}`}>{item.title || "Smeštaj u prirodi"}</Link></h2>
+        <h2 className="stayTitle"><Link to={`/accommodation/${item.id}`} state={origin}>{item.title || "Smeštaj u prirodi"}</Link></h2>
         <div className="stayDiscoveryMeta">
           <span>
             <Icon name="users" size={14} />
@@ -153,195 +154,52 @@ function StayCard({ item, onInquiry }) {
 
         </div>
         <div className="stayActionRow">
-          <button type="button" onClick={() => onInquiry(item)}>Pošalji upit</button>
-          <Link to={`/accommodation/${item.id}`}>Pogledaj smeštaj <Icon name="arrow" size={15}/></Link>
+          <Link className="stayDirectContact" to={`/accommodation/${item.id}#stay-contact`} state={origin}>Kontaktiraj domaćina</Link>
+          <Link to={`/accommodation/${item.id}`} state={origin}>Pogledaj smeštaj <Icon name="arrow" size={15}/></Link>
         </div>
       </div>
     </article>
   );
 }
 
-function InquiryModal({ stay, onClose }) {
-  const [form, setForm] = useState({
-    full_name: "",
-    phone: "",
-    people_count: "",
-    check_in: "",
-    check_out: "",
-    message: "",
-  });
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-
-  if (!stay) return null;
-
-  async function submit(event) {
-    event.preventDefault();
-
-    const fullName = form.full_name.trim();
-    const phone = form.phone.trim();
-
-    if (!fullName || !phone) {
-      setError("Unesi ime i prezime i broj telefona.");
-      return;
-    }
-
-    if (form.check_in && form.check_out && form.check_out < form.check_in) {
-      setError("Datum odlaska ne može biti pre datuma dolaska.");
-      return;
-    }
-
-    setSending(true);
-    setError("");
-
-    try {
-      const { data: authData } = await supabase.auth.getUser();
-
-      const { error: insertError } = await supabase
-        .from("host_accommodation_inquiries")
-        .insert({
-          accommodation_id: stay.id,
-          host_id: stay.host_id,
-          user_id: authData?.user?.id || null,
-          full_name: fullName,
-          phone,
-          people_count: form.people_count ? Number(form.people_count) : null,
-          check_in: form.check_in || null,
-          check_out: form.check_out || null,
-          message: form.message.trim() || null,
-        });
-
-      if (insertError) throw insertError;
-      setSuccess(true);
-    } catch (err) {
-      console.error("Accommodation inquiry:", err);
-      setError(err?.message || "Upit trenutno ne može da se pošalje.");
-    } finally {
-      setSending(false);
-    }
-  }
-
-  return (
-    <div className="stayModalBackdrop" onMouseDown={onClose}>
-      <div className="stayInquiryModal" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="stayInquiryHeader">
-          <div>
-            <span>UPIT ZA SMEŠTAJ</span>
-            <h2>{stay.title}</h2>
-            <p>Pošalji kontakt i željeni termin. Domaćin ti se javlja direktno.</p>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Zatvori">
-            <Icon name="close" size={19} />
-          </button>
-        </div>
-
-        {success ? (
-          <div className="stayInquirySuccess">
-            <span><Icon name="check" size={23} /></span>
-            <h3>Upit je poslat.</h3>
-            <p>Domaćin je dobio tvoje podatke i željeni termin.</p>
-            <button type="button" onClick={onClose}><Localized text="Zatvori" /></button>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="stayInquiryForm">
-            <label>
-              <span>Ime i prezime *</span>
-              <input
-                value={form.full_name}
-                onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
-                required
-              />
-            </label>
-
-            <div className="stayFormGrid">
-              <label>
-                <span>Telefon *</span>
-                <input
-                  type="tel"
-                  placeholder="+381..."
-                  value={form.phone}
-                  onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
-                  required
-                />
-              </label>
-
-              <label>
-                <span><Localized text="Broj gostiju" /></span>
-                <input
-                  type="number"
-                  min="1"
-                  max="100"
-                  placeholder="2"
-                  value={form.people_count}
-                  onChange={(e) => setForm((f) => ({ ...f, people_count: e.target.value }))}
-                />
-              </label>
-            </div>
-
-            <div className="stayFormGrid">
-              <label>
-                <span>Dolazak</span>
-                <input
-                  type="date"
-                  value={form.check_in}
-                  onChange={(e) => setForm((f) => ({ ...f, check_in: e.target.value }))}
-                />
-              </label>
-
-              <label>
-                <span>Odlazak</span>
-                <input
-                  type="date"
-                  min={form.check_in || undefined}
-                  value={form.check_out}
-                  onChange={(e) => setForm((f) => ({ ...f, check_out: e.target.value }))}
-                />
-              </label>
-            </div>
-
-            <label>
-              <span>Poruka</span>
-              <textarea
-                rows="3"
-                maxLength="700"
-                placeholder="Npr. dolazimo sa detetom, zanima nas parking..."
-                value={form.message}
-                onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-              />
-            </label>
-
-            {error && <div className="stayFormError">{error}</div>}
-
-            <div className="stayInquiryActions">
-              <button type="button" className="secondary" onClick={onClose}>
-                <Localized text="Odustani" />
-              </button>
-              <button type="submit" className="primary" disabled={sending}>
-                {sending ? "Slanje..." : "Pošalji upit"}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
-    </div>
-  );
+const STAY_FILTER_DEFAULTS={q:"",type:"all",guests:"",location:"all",minPrice:"",maxPrice:"",priceMode:"all",sort:"newest"};
+function readStayFilter(params,key){
+  const value=params.get(key);
+  if(value==null)return STAY_FILTER_DEFAULTS[key];
+  if(key==="sort"&&!["newest","price_asc","price_desc","guests_desc"].includes(value))return "newest";
+  if(key==="priceMode"&&!["all","request","fixed"].includes(value))return "all";
+  if(["guests","minPrice","maxPrice"].includes(key)&&(!/^\d+(\.\d+)?$/.test(value)||!Number.isFinite(Number(value))||Number(value)<0))return "";
+  return value;
 }
 
 export default function Stays() {
   const [stays, setStays] = useState(()=>readPublicSnapshot("stays")?.data || []);
   const [loading, setLoading] = useState(()=>!readPublicSnapshot("stays"));
   const [loadError, setLoadError] = useState("");
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState("all");
-  const [guests, setGuests] = useState("");
-  const [location, setLocation] = useState("all");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [priceMode, setPriceMode] = useState("all");
-  const [sortBy, setSortBy] = useState("newest");
+  const [retry,setRetry]=useState(0);
+  const [searchParams,setSearchParams]=useSearchParams();
+  const query=readStayFilter(searchParams,"q");
+  const type=readStayFilter(searchParams,"type");
+  const guests=readStayFilter(searchParams,"guests");
+  const location=readStayFilter(searchParams,"location");
+  const minPrice=readStayFilter(searchParams,"minPrice");
+  const maxPrice=readStayFilter(searchParams,"maxPrice");
+  const priceMode=readStayFilter(searchParams,"priceMode");
+  const sortBy=readStayFilter(searchParams,"sort");
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [selectedStay, setSelectedStay] = useState(null);
+  function updateFilters(patch){
+    const next=new URLSearchParams(searchParams);
+    Object.entries(patch).forEach(([key,value])=>{if(value===STAY_FILTER_DEFAULTS[key]||value==="")next.delete(key);else next.set(key,value);});
+    setSearchParams(next,{replace:true});
+  }
+  const setQuery=value=>updateFilters({q:value});
+  const setType=value=>updateFilters({type:value});
+  const setGuests=value=>updateFilters({guests:value});
+  const setLocation=value=>updateFilters({location:value});
+  const setMinPrice=value=>updateFilters({minPrice:value});
+  const setMaxPrice=value=>updateFilters({maxPrice:value});
+  const setPriceMode=value=>updateFilters({priceMode:value});
+  const setSortBy=value=>updateFilters({sort:value});
 
   useEffect(() => {
     const controller=new AbortController();
@@ -406,7 +264,7 @@ export default function Stays() {
       document.removeEventListener("visibilitychange",onFocus);
       void supabase.removeChannel(channel);
     };
-  }, []);
+  }, [retry]);
 
   const types = useMemo(
     () => [...new Set(stays.map((item) => item.type).filter(Boolean))].sort(),
@@ -441,21 +299,12 @@ export default function Stays() {
   }, [query, type, guests, location, minPrice, maxPrice, priceMode]);
 
   function clearFilters() {
-    setQuery("");
-    setType("all");
-    setGuests("");
-    setLocation("all");
-    setMinPrice("");
-    setMaxPrice("");
-    setPriceMode("all");
-    setSortBy("newest");
+    updateFilters(STAY_FILTER_DEFAULTS);
   }
 
   function applyQuickFilter(filter) {
-    if (filter.key === "type") setType(filter.value);
-    if (filter.key === "maxPrice") setMaxPrice(filter.value);
-    if (filter.key === "guests") setGuests(filter.value);
-    if (filter.key === "priceMode") setPriceMode(filter.value);
+    const current=readStayFilter(searchParams,filter.key);
+    updateFilters({[filter.key]:current===filter.value?STAY_FILTER_DEFAULTS[filter.key]:filter.value});
   }
 
   const filtered = useMemo(() => {
@@ -561,7 +410,7 @@ export default function Stays() {
             <h1>Pronađi svoje mesto u prirodi.</h1>
             <p>
               Brvnare, kampovi, glamping i kuće van grada — filtriraj po lokaciji,
-              ceni i broju gostiju, pa pošalji upit direktno domaćinu.
+              ceni i broju gostiju, pa kontaktiraj domaćina.
             </p>
           </div>
 
@@ -585,6 +434,7 @@ export default function Stays() {
                 key={`${filter.key}-${filter.value}`}
                 type="button"
                 className={isActive ? "active" : ""}
+                aria-pressed={isActive}
                 onClick={() => applyQuickFilter(filter)}
               >
                 {filter.label}
@@ -600,6 +450,7 @@ export default function Stays() {
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                aria-label="Pretraži smeštaj"
                 placeholder="Tara, brvnara, kamp, domaćin..."
               />
             </label>
@@ -607,6 +458,7 @@ export default function Stays() {
             <button
               type="button"
               className={`staysAdvancedToggle ${filtersOpen ? "active" : ""}`}
+              aria-expanded={filtersOpen}
               onClick={() => setFiltersOpen((value) => !value)}
             >
               <Icon name="filter" size={16} />
@@ -616,7 +468,7 @@ export default function Stays() {
 
             <label className="staysSort">
               <Icon name="sort" size={15} />
-              <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+              <select aria-label="Sortiraj smeštaj" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
                 <option value="newest">Najnovije</option>
                 <option value="price_asc">Cena po valuti: niža prvo</option>
                 <option value="price_desc">Cena po valuti: viša prvo</option>
@@ -720,6 +572,7 @@ export default function Stays() {
           <section className="staysState">
             <h2>Nešto nije prošlo kako treba.</h2>
             <p>{loadError}</p>
+            <button type="button" className="staysEmptyAction" onClick={()=>{invalidatePublicSnapshot("stays");setRetry(n=>n+1);}}>Pokušaj ponovo</button>
           </section>
         ) : filtered.length === 0 ? (
           <section className="staysState">
@@ -734,17 +587,13 @@ export default function Stays() {
               <StayCard
                 key={item.id}
                 item={item}
-                onInquiry={setSelectedStay}
+                catalogSearch={searchParams.toString()}
               />
             ))}
           </section>
         )}
       </main>
 
-      <InquiryModal
-        stay={selectedStay}
-        onClose={() => setSelectedStay(null)}
-      />
     </>
   );
 }

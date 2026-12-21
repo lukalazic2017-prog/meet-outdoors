@@ -305,13 +305,13 @@ const homeMessages = {
     "Clear profiles, ratings and experiences from other users.",
     "Übersichtliche Profile, Bewertungen und Erfahrungen anderer Nutzer."
   ],
-  "Jednostavna rezervacija": [
-    "Easy booking",
-    "Einfache Buchung"
+  "Direktan kontakt": [
+    "Direct contact",
+    "Direkter Kontakt"
   ],
-  "Bez lutanja po porukama i nepotrebnog čekanja.": [
-    "No endless messages or unnecessary waiting.",
-    "Keine endlosen Nachrichten oder unnötigen Wartezeiten."
+  "Dogovori detalje direktno sa domaćinom; rezerviši online kada je dostupno.": [
+    "Arrange the details directly with the host; book online when available.",
+    "Kläre die Details direkt mit dem Gastgeber; buche online, wenn verfügbar."
   ],
   "Zajednica, ne oglasnik": [
     "A community, not a classifieds site",
@@ -345,9 +345,9 @@ const homeMessages = {
     "Find people and places that make weekends unforgettable.",
     "Finde Menschen und Orte für unvergessliche Wochenenden."
   ],
-  "Pretraži događaje, sačuvaj favorite i rezerviši sledeću avanturu bez komplikacija.": [
-    "Browse events, save favorites and book your next adventure with ease.",
-    "Entdecke Veranstaltungen, speichere Favoriten und buche dein nächstes Abenteuer ganz einfach."
+  "Pronađi avanture, sačuvaj favorite i dogovori sledeće iskustvo sa domaćinom.": [
+    "Find adventures, save favorites and arrange your next experience with a host.",
+    "Entdecke Abenteuer, speichere Favoriten und vereinbare dein nächstes Erlebnis mit dem Gastgeber."
   ],
   "Pridruži se kao korisnik": [
     "Join as a member",
@@ -1532,8 +1532,8 @@ function GuestHome({ platformStats, discovery }) {
             <Icon name="booking" size={22} />
           </span>
           <div>
-            <strong>{tr("Jednostavna rezervacija")}</strong>
-            <p>{tr("Bez lutanja po porukama i nepotrebnog čekanja.")}</p>
+            <strong>{tr("Direktan kontakt")}</strong>
+            <p>{tr("Dogovori detalje direktno sa domaćinom; rezerviši online kada je dostupno.")}</p>
           </div>
         </article>
 
@@ -1564,7 +1564,7 @@ function GuestHome({ platformStats, discovery }) {
               <span className="roleNumber">{tr("01 / Avanturista")}</span>
               <h3>{tr("Pronađi ljude i mesta zbog kojih se vikend pamti.")}</h3>
               <p>
-                {tr("Pretraži događaje, sačuvaj favorite i rezerviši sledeću avanturu bez komplikacija.")}
+                {tr("Pronađi avanture, sačuvaj favorite i dogovori sledeće iskustvo sa domaćinom.")}
               </p>
 
               <Link to="/signup">

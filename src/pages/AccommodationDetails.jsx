@@ -5,7 +5,7 @@ import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
 import ShareSheet from "../components/ShareSheet";
@@ -114,7 +114,7 @@ function ContactPanel({ profile }) {
   return (
     <aside className="contactPanel">
       <span className="eyebrow">DOMAĆIN</span>
-      <h3 className="contactTitle">Kontaktiraj domaćina</h3>
+      <h3 className="contactTitle"><Localized text="Profil domaćina"/></h3>
       <div className="hostRow">
         <img src={profile?.avatar_url || FALLBACK} alt={profile?.full_name || "Domaćin"} />
         <div>
@@ -413,6 +413,11 @@ function UnitEditor({ open, unit, hostId, accommodationId, onClose, onSaved }) {
 export default function AccommodationDetails() {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { hash, state } = useLocation();
+  const [bookingState,setBookingState] = useState({id:null,available:null});
+  const handleBookingAvailability = useCallback(available=>setBookingState({id,available}),[id]);
+  const canBook = bookingState.id===id&&bookingState.available===true;
+  const catalogPath = state?.fromStays && typeof state.catalogSearch==="string" ? {pathname:"/stays",search:state.catalogSearch} : "/stays";
   const [accommodation, setAccommodation] = useState(null);
   const [profile, setProfile] = useState(null);
   const [units, setUnits] = useState([]);
@@ -488,12 +493,18 @@ export default function AccommodationDetails() {
     };
   }, []);
 
+  useEffect(()=>{
+    if(loading||!accommodation||!["#stay-contact","#booking"].includes(hash))return;
+    const frame=requestAnimationFrame(()=>document.getElementById(hash.slice(1))?.scrollIntoView({block:"start"}));
+    return ()=>cancelAnimationFrame(frame);
+  },[loading,accommodation,hash]);
+
   if (loading) {
     return <main className="detailsState">Učitavanje smeštaja...</main>;
   }
 
   if (!accommodation) {
-    return <main className="detailsState">Smeštaj nije pronađen.</main>;
+    return <main className="detailsState listingUnavailable"><h1>Smeštaj nije dostupan</h1><p>Ponuda je možda povučena ili trenutno nije dostupna.</p><Link className="listingContactLink" to={catalogPath}>Pogledaj ostale smeštaje →</Link></main>;
   }
 
   const isOwner = userId === accommodation.host_id;
@@ -525,9 +536,10 @@ export default function AccommodationDetails() {
 
       <main className="detailsPage moStayDetails">
         <div className="detailsShell">
-          <Link to={profile?.username ? `/h/${profile.username}` : "/"} className="backLink">
-            ← Nazad na domaćina
-          </Link>
+          <nav className="listingBackNav" aria-label="Navigacija ponude">
+            <Link to={catalogPath} className="backLink">← <Localized text="Svi smeštaji"/></Link>
+            {profile?.username&&<Link to={`/h/${profile.username}`} className="backLink"><Localized text="Profil domaćina"/> →</Link>}
+          </nav>
 
           <header className="moStayHeading">
             <span className="moStayKicker">{accommodation.type || "Outdoor smeštaj"}</span>
@@ -537,7 +549,7 @@ export default function AccommodationDetails() {
           <StayGallery key={accommodation.id} photos={photos} title={accommodation.title} />
           <ListingViewSignal category="accommodation" listingId={accommodation.id}/>
 <ShareSheet type="accommodation" title={accommodation.title} image={galleryPhotos[0]} location={accommodation.location} subtitle={accommodation.price_on_request ? "Cena na upit" : money(accommodation.price_per_night, " / noć", accommodation.currency)} url={`https://www.meetoutdoors.app/accommodation/${accommodation.id}`} />
-          {!isOwner && <a className="publicMobileBooking" href="#booking">Rezerviši →</a>}
+          {!isOwner && <a className="publicMobileBooking" href={canBook?"#booking":"#stay-contact"}><Localized text={canBook?"Rezerviši":"Kontaktiraj domaćina"}/> →</a>}
 
           <div className="detailsGrid">
             <section className="detailsContent">
@@ -657,9 +669,9 @@ export default function AccommodationDetails() {
               )}
             </section>
 
-            <aside className="premiumBookingSide" id="booking">
+            <aside className="premiumBookingSide" id={isOwner?"booking":undefined}>
               {isOwner && <Link to={`/booking-settings/accommodation/${accommodation.id}`}>Cene, termini i pravila rezervacija →</Link>}
-              {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} providerName={profile?.full_name||profile?.username} />}
+              {!isOwner && <ResourceBooking category="accommodation" resourceId={accommodation.id} userId={userId} providerName={profile?.full_name||profile?.username} onAvailabilityChange={handleBookingAvailability} contactHref="#stay-contact" />}
               <div id="stay-contact" style={{scrollMarginTop:100}}><ContactPanel profile={profile} /></div>
             </aside>
           </div>
