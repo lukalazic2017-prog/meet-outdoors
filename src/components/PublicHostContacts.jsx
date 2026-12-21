@@ -33,7 +33,7 @@ export default function PublicHostContacts({hostId,owner=false,title="Kontaktira
  <h3 style={{fontSize:19,margin:"0 0 5px",color:"#173d37"}}><Localized text={title}/></h3>
  <p style={{fontSize:13,lineHeight:1.55,margin:"0 0 12px",color:"#52685d"}}><Localized text="Dogovorite detalje direktno sa domaćinom."/></p>
  {loading?<p role="status"><Localized text="Učitavamo kontakte…"/></p>:items.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:8}}>{items.map(([name,desc,href,icon,color])=><a key={name} href={href} target={href.startsWith("https:")||href.startsWith("http:")?"_blank":undefined} rel="noopener noreferrer" style={{display:"flex",alignItems:"center",gap:10,minHeight:52,padding:"10px 12px",border:"1px solid #dce6df",borderRadius:12,textDecoration:"none",color,background:"#f8faf8",fontSize:14,overflowWrap:"anywhere"}}><span style={{flexShrink:0}}><ContactIcon type={icon}/></span><span style={{minWidth:0}}><strong style={{display:"block",fontSize:14,color}}>{name}</strong><small style={{display:"block",fontSize:12,color:"#435a50"}}>{desc}</small></span></a>)}</div>:<p style={{fontSize:13,color:"#52685d"}}><Localized text={error?"Kontakt trenutno nije moguće učitati.":"Domaćin još nije dodao javne kontakt podatke."}/></p>}
- {owner&&<Link to="/dashboard#public-contacts" style={{display:"inline-block",marginTop:12,fontWeight:700,color:"#173d37"}}>Uredi javne kontakte →</Link>}
+ {owner&&<Link to="/dashboard?section=profile#public-contacts" style={{display:"inline-block",marginTop:12,fontWeight:700,color:"#173d37"}}>Uredi javne kontakte →</Link>}
  </section>;
 }
 export function HostPublicContactEditor({hostId}){
