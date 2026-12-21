@@ -232,3 +232,18 @@ body main.staysPage .staysEmptyAction{display:inline-flex;align-items:center;jus
 body main.hostProfilePage :is(.priorityHeading,.listingHeader,.hostCategoryShowcaseHead) p,body main.userPassportPage .panelHeader p{font-size:13px!important;line-height:1.55!important}
 body main.hostProfilePage .hostOffersPriority{margin:0!important;padding:5px 0 8px!important}
 @media(max-width:760px){body main.staysPage .staysHeroStats{display:flex!important;align-items:center!important;gap:8px!important}body main.staysPage .staysState h2{font-size:25px!important}}
+
+/* Catalogue-first detail navigation and direct contact. */
+body main:is(.detailsPage,.offerDetailsPage) .listingBackNav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 16px;margin-bottom:14px}
+body main:is(.detailsPage,.offerDetailsPage) .listingBackNav .backLink{margin:0!important;min-height:40px;display:inline-flex;align-items:center;gap:5px}
+.listingContactTarget,#stay-contact{scroll-margin-top:105px}
+.listingContactLink{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:11px;padding:10px 16px;background:#173d37;color:#fff!important;font-weight:760;text-decoration:none;text-align:center}
+.listingContactLink:focus-visible,.listingBackNav a:focus-visible{outline:3px solid #188982;outline-offset:3px}
+.bookingContactNotice{border:1px solid #dce6df;border-radius:16px;background:#f4f8f3;color:#173d37;padding:18px;margin:12px 0;scroll-margin-top:105px;min-width:0}
+.bookingContactNotice h2{font-size:20px!important;font-family:inherit!important;line-height:1.25!important;margin:0 0 8px!important}
+.bookingContactNotice p{font-size:14px;line-height:1.55;margin:0 0 12px}
+.bookingContactNotice .listingContactLink{width:100%;box-sizing:border-box}
+body main.staysPage .stayActionRow .stayDirectContact{color:#173d37;border-color:#cbdad0;background:#fff}
+.listingUnavailable{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:110px 20px 60px!important;min-height:60vh}
+.listingUnavailable h1{font-size:clamp(24px,5vw,36px);margin:0}.listingUnavailable p{margin:0;color:#52685d}
+@media(max-width:760px){body main:is(.detailsPage,.offerDetailsPage) .listingBackNav{margin-bottom:8px}.bookingContactNotice{padding:15px}}

@@ -210,3 +210,64 @@ test('stay gallery does not load every large thumbnail upfront',async({page})=>{
  await expect(page.locator('.moStayMainPhoto img')).toHaveAttribute('src',photos[23]);
  await expect.poll(()=>seen.has(photos[23])).toBe(true);
 });
+
+
+async function mockStayCatalogue(page,bookable=false){
+ const hostId='00000000-0000-4000-8000-000000000003';
+ const host={id:hostId,username:'qa-contact-host',full_name:'QA contact host'};
+ const stay={id:999999996,host_id:hostId,title:'QA Goč apartman',type:'Apartman',location:'Goč',description:'QA listing',is_active:true,price_on_request:true,max_guests:4,cover_url:'/logo192.png',profiles:host};
+ const other={...stay,id:999999995,title:'QA druga ponuda',location:'Tara',type:'Brvnara'};
+ const respond=(r,json)=>r.fulfill({status:200,json,headers:{'access-control-allow-origin':'*'}});
+ await page.route('**/rest/v1/host_accommodations?*',async r=>new URL(r.request().url()).searchParams.has('id')?respond(r,stay):respond(r,[stay,other]));
+ await page.route('**/rest/v1/profiles?*',async r=>respond(r,host));
+ await page.route('**/rest/v1/accommodation_units?*',async r=>respond(r,[]));
+ await page.route('**/rest/v1/host_public_contacts?*',async r=>respond(r,{phone:'+381600000000',email:'qa@example.invalid'}));
+ await page.route('**/rest/v1/rpc/get_resource_booking_packages_v2',async r=>r.request().method()==='POST'?respond(r,bookable?[{id:'00000000-0000-4000-8000-000000000004',title:'QA booking',booking_timezone:'Europe/Belgrade',currency:'EUR',booking_mode:'flexible',price:20}]:[]):r.fallback());
+ return stay;
+}
+test('stay filters survive opening and returning from a listing; direct contact link works',async({page})=>{
+ await mockStayCatalogue(page);
+ await open(page,'/stays','main.staysPage h1');
+ const query=page.getByRole('textbox',{name:'Pretraži smeštaj'});
+ await query.fill('Goč');
+ await expect(page).toHaveURL(/q=Go/);
+ await expect(page.locator('.stayDiscoveryCard')).toHaveCount(1);
+ const card=page.locator('.stayDiscoveryCard');
+ await expect(card.getByRole('link',{name:'Kontaktiraj domaćina',exact:true})).toHaveAttribute('href','/accommodation/999999996#stay-contact');
+ await card.getByRole('link',{name:/Pogledaj smeštaj/}).click();
+ await expect(page.locator('.moStayHeading h1')).toHaveText('QA Goč apartman');
+ await expect(page.getByRole('heading',{name:'Dogovor direktno sa domaćinom'})).toBeVisible();
+ await expect(page.locator('.publicMobileBooking')).toHaveAttribute('href','#stay-contact');
+ await expect(page.getByRole('link',{name:/Telefon/})).toHaveAttribute('href','tel:+381600000000');
+ await page.getByRole('link',{name:/Svi smeštaji/}).click();
+ await expect(query).toHaveValue('Goč');
+ await expect(page.locator('.stayDiscoveryCard')).toHaveCount(1);
+ await page.locator('.stayDiscoveryCard').getByRole('link',{name:'Kontaktiraj domaćina',exact:true}).click();
+ await expect(page).toHaveURL(/accommodation\/999999996#stay-contact$/);
+ await expect(page.locator('#stay-contact')).toBeInViewport();
+});
+test('bookable listing still offers online booking while contact remains available',async({page})=>{
+ await mockStayCatalogue(page,true);
+ await open(page,'/accommodation/999999996','.moStayHeading h1');
+ await expect(page.locator('.publicMobileBooking')).toHaveAttribute('href','#booking');
+ await expect(page.locator('#booking')).toHaveCount(1);
+ await expect(page.locator('#booking').getByRole('button',{name:/Rezerviši/})).toBeVisible();
+ await expect(page.getByRole('link',{name:/Telefon/})).toBeVisible();
+});
+test('stay quick filters toggle off and can be cleared',async({page})=>{
+ await mockStayCatalogue(page);
+ await open(page,'/stays','main.staysPage h1');
+ const quick=page.getByRole('button',{name:'Brvnare',exact:true});
+ await quick.click();
+ await expect(quick).toHaveAttribute('aria-pressed','true');
+ await expect(page.locator('.stayDiscoveryCard')).toHaveCount(1);
+ await quick.click();
+ await expect(quick).toHaveAttribute('aria-pressed','false');
+ await expect(page.locator('.stayDiscoveryCard')).toHaveCount(2);
+ const request=page.getByRole('button',{name:'Cena na upit',exact:true});
+ await request.click();
+ await expect(request).toHaveAttribute('aria-pressed','true');
+ await page.getByRole('button',{name:'Obriši filtere',exact:true}).first().click();
+ await expect(request).toHaveAttribute('aria-pressed','false');
+ await expect(page).toHaveURL(/\/stays$/);
+});

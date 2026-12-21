@@ -96,6 +96,7 @@ function EventBooking({eventId, profile, bookingDetails, onRefresh, providerName
       setDone(data);
     }catch(error){setMessage(error.message || "Rezervacija nije poslata.");}finally{setBusy(false);}
   }
+  if(!loading&&!loadError&&!details?.booking_enabled)return <section id="event-booking" className="eventPanel eventBookingPanel bookingContactNotice"><h2><Localized text="Dogovor direktno sa domaćinom"/></h2><p><Localized text="Online rezervacije nisu uključene za ovu ponudu."/></p><a className="listingContactLink" href="#event-contact"><Localized text="Kontaktiraj domaćina"/> →</a></section>;
   return <section id="event-booking" className="eventPanel eventBookingPanel moBookingPremium">
     <header className="bkHero"><small className="bkKicker">MEETOUTDOORS / BOOKING</small><h2>{details?.booking_enabled?"Rezerviši":"Dostupnost rezervacije"}</h2><p><Localized text="Tvoj sledeći doživljaj počinje ovde."/></p></header>
     {done?<BookingReceipt booking={done}/>
@@ -331,16 +332,18 @@ export default function EventDetails() {
     });
     return ()=>{active=false;};
   },[id,bookingRefresh]);
-  const bookingActionLabel=bookingDetails.loading?"Provera dostupnosti…":"Rezerviši";
+  const bookingAvailable=bookingDetails.details?.booking_enabled===true;
+  const bookingTarget=bookingAvailable?"event-booking":"event-contact";
+  const bookingActionLabel=bookingDetails.loading?"Provera dostupnosti…":bookingAvailable?"Rezerviši":"Kontaktiraj domaćina";
   const [bookingInView, setBookingInView] = useState(false);
   useEffect(() => {
     if (loading || typeof IntersectionObserver === "undefined") return;
-    const panel = document.getElementById("event-booking");
+    const panel = document.getElementById(bookingTarget);
     if (!panel) return;
     const observer = new IntersectionObserver(([entry]) => setBookingInView(entry.isIntersecting), {threshold: 0.12});
     observer.observe(panel);
     return () => { observer.disconnect(); setBookingInView(false); };
-  }, [loading, event?.id, event?.host_id, profile?.id]);
+  }, [loading, event?.id, event?.host_id, profile?.id, bookingTarget]);
 
 
 
@@ -943,7 +946,7 @@ export default function EventDetails() {
 
           {!isHost && <div className={`detailMobileBooking ${bookingInView ? "bookingVisible" : ""}`}>
             <div><small>Cena po osobi</small><strong>{Number(bookingDetails.details?.booking_enabled ? bookingDetails.details.price : event.price || 0).toLocaleString("sr-Latn-RS")} {bookingDetails.details?.booking_enabled ? bookingDetails.details.currency : event.currency || "EUR"}</strong></div>
-            <button type="button" className="eventJoinButton" onClick={() => {window.location.hash="event-booking";document.getElementById("event-booking")?.scrollIntoView({behavior:"smooth",block:"start"});}} disabled={bookingDetails.loading}>
+            <button type="button" className="eventJoinButton" onClick={() => {window.location.hash=bookingTarget;document.getElementById(bookingTarget)?.scrollIntoView({behavior:"smooth",block:"start"});}} disabled={bookingDetails.loading}>
               {bookingActionLabel}<Icon name="arrowRight" size={17}/>
             </button>
           </div>}
@@ -1016,7 +1019,7 @@ export default function EventDetails() {
             <aside className="eventSidebar">
               {isHost && <section className="eventPanel"><h2>Podešavanje rezervacija</h2><p>{bookingDetails.details?.booking_enabled?"Rezervacije ove avanture su otvorene.":"Rezervacije ove avanture još nisu otvorene."}</p><Link to="/dashboard#booking-setup">Proveri spremnost naloga</Link> · <Link to={`/edit-event/${event.id}`}>Uredi avanturu</Link> · <Link to={`/booking-settings/adventure/${event.id}`}>Cene, termini i pravila rezervacija →</Link></section>}
               {!isHost && <EventBooking key={event.id} eventId={event.id} profile={profile} bookingDetails={bookingDetails} onRefresh={refreshBooking} providerName={host?.full_name||host?.username}/>}
-              {!isHost && <PublicHostContacts hostId={event.host_id} />}
+              {!isHost && <div id="event-contact" className="listingContactTarget"><PublicHostContacts hostId={event.host_id} /></div>}
               {host && (
                 <section className="eventPanel eventHostCard">
                   <span className="eventPanelKicker">

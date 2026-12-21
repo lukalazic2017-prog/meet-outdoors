@@ -2,6 +2,7 @@ import React,{useEffect,useState} from "react";
 import {Link} from "react-router-dom";
 import {supabase} from "../supabaseClient";
 import {useAuth} from "../context/AuthContext";
+import {Localized} from "../i18n";
 
 const fields=[["phone","Telefon","+381 60 123 4567"],["whatsapp","WhatsApp","+381 60 123 4567"],["viber","Viber","+381 60 123 4567"],["instagram","Instagram","https://instagram.com/ime"],["website","Web-sajt","https://primer.rs"],["email","Email","kontakt@primer.rs"]];
 const empty=Object.fromEntries(fields.map(([k])=>[k,""]));
@@ -12,13 +13,13 @@ function safeUrl(value,instagram=false){
 function useContacts(hostId){
  const [state,setState]=useState({id:null,data:null,error:null});
  useEffect(()=>{let active=true;if(hostId)supabase.from("host_public_contacts").select("phone,whatsapp,viber,instagram,website,email").eq("host_id",hostId).maybeSingle().then(({data,error})=>{if(active)setState({id:hostId,data,error});},()=>{if(active)setState({id:hostId,data:null,error:true});});return()=>{active=false;};},[hostId]);
- return state.id===hostId?state:{data:null,error:null};
+ return state.id===hostId?{...state,loading:false}:{data:null,error:null,loading:Boolean(hostId)};
 }
 const box={background:"#fff",border:"1px solid #dce6df",borderRadius:16,padding:16,margin:"14px 0",color:"#173d37",minWidth:0};
 const iconPaths={phone:<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6 19.8 19.8 0 0 1-3.1-8.7A2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7l.7 3a2 2 0 0 1-.6 2l-1.3 1.3a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2-.6l3 .7a2 2 0 0 1 1.8 2.1z"/>,message:<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3H13a8.5 8.5 0 0 1 8 8v.5z"/>,instagram:<><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></>,website:<><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></>,email:<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></>};
 function ContactIcon({type}){return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{iconPaths[type]}</svg>;}
 export default function PublicHostContacts({hostId,owner=false,title="Kontaktiraj domaćina"}){
- const {data,error}=useContacts(hostId);
+ const {data,error,loading}=useContacts(hostId);
  const valid=v=>typeof v==="string"&&/^[+][1-9][0-9]{6,14}$/.test(v);
  const items=data?[
  valid(data.phone)&&["Telefon",data.phone,"tel:"+data.phone,"phone","#173d37"],
@@ -29,10 +30,10 @@ export default function PublicHostContacts({hostId,owner=false,title="Kontaktira
  data.email&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)&&["Email",data.email,"mailto:"+data.email,"email","#173d37"]
  ].filter(Boolean):[];
  return <section aria-label={title} style={box}>
- <h3 style={{fontSize:19,margin:"0 0 5px",color:"#173d37"}}>{title}</h3>
- <p style={{fontSize:13,lineHeight:1.55,margin:"0 0 12px",color:"#52685d"}}>Dogovorite detalje direktno sa domaćinom.</p>
- {items.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:8}}>{items.map(([name,desc,href,icon,color])=><a key={name} href={href} target={href.startsWith("https:")||href.startsWith("http:")?"_blank":undefined} rel="noopener noreferrer" style={{display:"flex",alignItems:"center",gap:10,minHeight:52,padding:"10px 12px",border:"1px solid #dce6df",borderRadius:12,textDecoration:"none",color,background:"#f8faf8",fontSize:14,overflowWrap:"anywhere"}}><span style={{flexShrink:0}}><ContactIcon type={icon}/></span><span style={{minWidth:0}}><strong style={{display:"block",fontSize:14,color}}>{name}</strong><small style={{display:"block",fontSize:12,color:"#435a50"}}>{desc}</small></span></a>)}</div>:<p style={{fontSize:13,color:"#52685d"}}>{error?"Kontakt trenutno nije moguće učitati.":"Domaćin još nije dodao javne kontakt podatke."}</p>}
- {owner&&<Link to="/dashboard#public-contacts" style={{display:"inline-block",marginTop:12,fontWeight:700,color:"#173d37"}}>Uredi javne kontakte →</Link>}
+ <h3 style={{fontSize:19,margin:"0 0 5px",color:"#173d37"}}><Localized text={title}/></h3>
+ <p style={{fontSize:13,lineHeight:1.55,margin:"0 0 12px",color:"#52685d"}}><Localized text="Dogovorite detalje direktno sa domaćinom."/></p>
+ {loading?<p role="status"><Localized text="Učitavamo kontakte…"/></p>:items.length?<div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:8}}>{items.map(([name,desc,href,icon,color])=><a key={name} href={href} target={href.startsWith("https:")||href.startsWith("http:")?"_blank":undefined} rel="noopener noreferrer" style={{display:"flex",alignItems:"center",gap:10,minHeight:52,padding:"10px 12px",border:"1px solid #dce6df",borderRadius:12,textDecoration:"none",color,background:"#f8faf8",fontSize:14,overflowWrap:"anywhere"}}><span style={{flexShrink:0}}><ContactIcon type={icon}/></span><span style={{minWidth:0}}><strong style={{display:"block",fontSize:14,color}}>{name}</strong><small style={{display:"block",fontSize:12,color:"#435a50"}}>{desc}</small></span></a>)}</div>:<p style={{fontSize:13,color:"#52685d"}}><Localized text={error?"Kontakt trenutno nije moguće učitati.":"Domaćin još nije dodao javne kontakt podatke."}/></p>}
+ {owner&&<Link to="/dashboard?section=profile#public-contacts" style={{display:"inline-block",marginTop:12,fontWeight:700,color:"#173d37"}}>Uredi javne kontakte →</Link>}
  </section>;
 }
 export function HostPublicContactEditor({hostId}){

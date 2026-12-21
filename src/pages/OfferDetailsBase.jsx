@@ -7,7 +7,7 @@ import BookingSettingsFields, { bookingSettings, bookingSettingsPayload } from "
 import { Localized } from "../i18n";
 import ResourceBooking from "./ResourceBooking";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Link, useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import SeoHead from "../seo/SeoHead";
 import ShareSheet from "../components/ShareSheet";
@@ -509,6 +509,11 @@ function VariantEditor({
 export default function OfferDetailsBase({ kind }) {
   const navigate = useNavigate();
   const { id } = useParams();
+  const { hash } = useLocation();
+  const [bookingState,setBookingState] = useState({key:null,available:null});
+  const bookingKey=kind+":"+id;
+  const handleBookingAvailability = useCallback(available=>setBookingState({key:bookingKey,available}),[bookingKey]);
+  const canBook=bookingState.key===bookingKey&&bookingState.available===true;
 
   const [offer, setOffer] = useState(null);
   const [profile, setProfile] = useState(null);
@@ -628,12 +633,18 @@ export default function OfferDetailsBase({ kind }) {
     );
   };
 
+  useEffect(()=>{
+    if(loading||!offer||!["#offer-contact","#booking"].includes(hash))return;
+    const frame=requestAnimationFrame(()=>document.getElementById(hash.slice(1))?.scrollIntoView({block:"start"}));
+    return ()=>cancelAnimationFrame(frame);
+  },[loading,offer,hash]);
+
   if (loading) {
     return <main className="offerState">Učitavanje...</main>;
   }
 
   if (!offer) {
-    return <main className="offerState">Ponuda nije pronađena.</main>;
+    return <main className="offerState listingUnavailable"><h1>Ponuda nije dostupna</h1><p>Ponuda je možda povučena ili trenutno nije dostupna.</p><Link className="listingContactLink" to={`/hosts?offer=${kind}`}>Pogledaj ostale ponude →</Link></main>;
   }
 
   const isOwner = userId === offer.host_id;
@@ -707,17 +718,15 @@ export default function OfferDetailsBase({ kind }) {
 
       <main className="offerDetailsPage">
         <div className="offerDetailsShell">
-          <Link
-            to={profile?.username ? `/h/${profile.username}` : "/"}
-            className="backLink"
-          >
-            ← Nazad na domaćina
-          </Link>
+          <nav className="listingBackNav" aria-label="Navigacija ponude">
+            <Link to={`/hosts?offer=${kind}`} className="backLink">← <Localized text="Sve ponude"/></Link>
+            {profile?.username&&<Link to={`/h/${profile.username}`} className="backLink"><Localized text="Profil domaćina"/> →</Link>}
+          </nav>
 
           <PublicOfferGallery photos={galleryPhotos} title={offer.title} category={offer.category || meta.eyebrow} location={offer.location} summary={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} onOpen={index => { setActivePhotoIndex(index); setLightboxOpen(true); }} />
           <ListingViewSignal category={kind} listingId={offer.id}/>
 <ShareSheet type={kind} title={offer.title} image={galleryPhotos[0]} location={offer.location} subtitle={offer.price_on_request ? "Cena na upit" : money(offer.price_from, offer.currency)} url={`https://www.meetoutdoors.app/${kind}/${offer.id}`} />
-          {!isOwner && <a className="publicMobileBooking" href="#booking">Rezerviši →</a>}
+          {!isOwner && <a className="publicMobileBooking" href={canBook?"#booking":"#offer-contact"}><Localized text={canBook?"Rezerviši":"Kontaktiraj domaćina"}/> →</a>}
 
           <div className="offerGrid">
             <section className="mainCard">
@@ -949,7 +958,7 @@ export default function OfferDetailsBase({ kind }) {
 
             <aside className="contactCard">
               <span>DOMAĆIN</span>
-              <h3 className="contactTitle">Kontaktiraj domaćina</h3>
+              <h3 className="contactTitle"><Localized text="Profil domaćina"/></h3>
 
               <div className="host">
                 <img
@@ -973,8 +982,8 @@ export default function OfferDetailsBase({ kind }) {
               </div>
 
               {isOwner && <Link to={`/booking-settings/${kind}/${offer.id}`}>Cene, termini i pravila rezervacija →</Link>}
-              {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} providerName={profile?.full_name||profile?.username} />}
-              {!isOwner && <PublicHostContacts hostId={offer.host_id} />}
+              {!isOwner && <ResourceBooking category={kind} resourceId={offer.id} userId={userId} providerName={profile?.full_name||profile?.username} onAvailabilityChange={handleBookingAvailability} contactHref="#offer-contact" />}
+              {!isOwner && <div id="offer-contact" className="listingContactTarget"><PublicHostContacts hostId={offer.host_id} /></div>}
               {!isOwner && (
                 <>
                   
