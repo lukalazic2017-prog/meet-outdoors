@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const readRpc=new Set(['get_public_marketplace_cards','search_available_bookings']);
+const readRpc=new Set(['get_public_marketplace_cards','search_available_bookings','get_home_profile_counts','get_home_stays']);
 test.beforeEach(async({context})=>{
  await context.addInitScript(()=>{if(!localStorage.getItem('meetoutdoors-language'))localStorage.setItem('meetoutdoors-language','sr')});
  await context.route('**/*',async route=>{
@@ -123,6 +123,10 @@ test('signup requires consent and translates both account types',async({page})=>
  await page.locator('.moSignup input[type=password]').fill('QA-only-password');
  let writes=0;await page.route('**/auth/v1/signup',async r=>{writes++;await r.abort('blockedbyclient')});
  await page.locator('.moSignup button[type=submit]').click();
+ await expect(page.locator('.moSignup [role=alert]')).toContainText('Choose your type of business.');
+ expect(writes).toBe(0);
+ await page.getByRole('combobox',{name:'Host type',exact:true}).selectOption('guide');
+ await page.locator('.moSignup button[type=submit]').click();
  await expect(page.locator('.moSignup [role=alert]')).toContainText('Accept the Terms of Use');
  expect(writes).toBe(0);
  await select.selectOption('de');
@@ -141,4 +145,26 @@ test('cookie choices can be changed after initial rejection',async({page})=>{
  await expect(page.locator('.cookiePanel')).toHaveCount(0);
  const prefs=await page.evaluate(()=>JSON.parse(localStorage.getItem('meetoutdoors_cookie_consent')).preferences);
  expect(prefs).toEqual({necessary:true,analytics:true,marketing:false});
+});
+
+test('guest home stay card links directly to the listing',async({page})=>{
+ await page.route('**/rest/v1/rpc/get_home_stays',async r=>{
+  if(r.request().method()!=='POST')return r.fallback();
+  await r.fulfill({status:200,json:{count:1,items:[{id:999999999,title:'QA test smeštaj',type:'Apartman',location:'QA lokacija',price_on_request:true,max_guests:2}]},headers:{'access-control-allow-origin':'*'}});
+ });
+ await open(page,'/','.premiumGuest h1');
+ const card=page.locator('.homePackageCard').filter({hasText:'QA test smeštaj'});
+ await expect(card).toBeVisible();
+ await expect(card).toHaveAttribute('href','/accommodation/999999999');
+ await card.click();
+ await expect(page).toHaveURL(/\/accommodation\/999999999$/);
+});
+test('home host CTA opens signup with host role selected',async({page})=>{
+ await open(page,'/','.premiumGuest h1');
+ const cta=page.getByRole('link',{name:'Postani domaćin',exact:true}).first();
+ await expect(cta).toHaveAttribute('href','/signup?role=host');
+ await cta.click();
+ await expect(page).toHaveURL(/\/signup\?role=host$/);
+ await expect(page.locator('.roleSwitch button').nth(1)).toHaveAttribute('aria-pressed','true');
+ await expect(page.getByRole('combobox',{name:'Vrsta domaćina',exact:true})).toBeVisible();
 });

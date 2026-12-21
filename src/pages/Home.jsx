@@ -1252,7 +1252,7 @@ function HomeDiscoveryStatus({ unavailable }) {
   return <div className="liveHomeEmpty" role="status"><p>{message}</p></div>;
 }
 
-function HomeDiscoveryShowcase({ discovery, directStays = false }) {
+function HomeDiscoveryShowcase({ discovery }) {
   const { language } = useLanguage();
   const tr = (key) => homeText(language, key);
   const hosts = discovery?.hosts || [];
@@ -1369,7 +1369,7 @@ function HomeDiscoveryShowcase({ discovery, directStays = false }) {
               return (
                 <Link
                   key={item.id}
-                  to={directStays ? "/accommodation/"+item.id : "/stays"}
+                  to={`/accommodation/${item.id}`}
                   className="homePackageCard"
                 >
                   <div className="homePackageImage">
@@ -1586,7 +1586,7 @@ function GuestHome({ platformStats, discovery }) {
               </p>
 
               <PromotionMessage />
-              <Link to="/signup">
+              <Link to="/signup?role=host">
                 {tr("Postani domaćin")}
                 <Icon name="arrowRight" />
               </Link>
@@ -1652,7 +1652,7 @@ function UserHome({ profile, notifications, onRead, discovery }) {
    <section className="rhSection"><div className="rhSectionTitle"><div><span className="rhEyebrow">01 / EXPLORE</span><h2>{t("Šta želiš da doživiš?","What will you experience?","Was möchtest du erleben?")}</h2></div></div><div className="rhExploreGrid">{explore.map(item=><Link key={item.to} to={item.to} className="rhExploreCard"><img loading="lazy" decoding="async" src={"https://images.unsplash.com/"+item.image+"?auto=format&fit=crop&w=600&q=78"} alt=""/><div className="rhExploreShade"/><div className="rhExploreText"><span><Icon name={item.icon} size={20}/></span><h3>{item.title}</h3><p>{item.sub}</p><Icon name="arrowRight" size={18}/></div></Link>)}</div></section>
    <section className="rhSection rhTripStrip"><div><span className="rhEyebrow">{t("Tvoje putovanje","Your journey","Deine Reise")}</span><h2>{t("Planiraj bez komplikacija.","Plan without the hassle.","Plane ganz unkompliziert.")}</h2></div><RoleHomeLink to="/booking-search" icon="calendar" title={t("Slobodni termini","Available dates","Freie Termine")} description={t("Pronađi i rezerviši","Find and book","Finden und buchen")}/><RoleHomeLink to="/my-requests" icon="sparkles" title={t("Moje potražnje","My requests","Meine Anfragen")} description={t("Prati ponude domaćina","Track host offers","Verfolge Gastgeberangebote")}/><RoleHomeLink to="/agent" icon="compass" title={t("Objavi potražnju","Post a request","Anfrage erstellen")} description={t("Neka domaćini pronađu tebe","Let hosts find you","Lass Gastgeber dich finden")}/></section>
    <section className="featuredSection pageContainer rhFeatured"><SectionHeader kicker={tr("Najnoviji događaji")} title={t("Tvoja sledeća avantura.","Your next adventure.","Dein nächstes Abenteuer.")} description={tr("Najnoviji aktivni događaji koje su domaćini upravo objavili.")} linkTo="/events" linkLabel={tr("Sve avanture")}/><EventCards events={discovery.events} pending={discovery.pending?.events} unavailable={discovery.errors?.events}/></section>
-   <HomeDiscoveryShowcase discovery={discovery} directStays/>
+   <HomeDiscoveryShowcase discovery={discovery}/>
    <HomeNotifications notifications={notifications} onRead={onRead}/>
   </div>
  </main>;
