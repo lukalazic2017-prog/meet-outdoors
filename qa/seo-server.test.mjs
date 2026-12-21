@@ -76,3 +76,15 @@ test("robots advertises both sitemaps and canonical route rewrite precedes SPA f
   const config=JSON.parse(await readFile(new URL("../vercel.json",import.meta.url),"utf8"));
   assert.ok(config.routes.findIndex(r=>r.dest==="/api/seo?type=sitemap")<config.routes.findIndex(r=>r.handle==="filesystem"));
 });
+
+test("destination sitemap and destination page agree with active listings",async t=>{
+  mockFetch(t);
+  const xml=await get("type=destination-sitemap");
+  assert.equal(xml.status,200);
+  assert.match(await xml.text(),/\/events\/destinacije\/Go%C4%8D/);
+  const dest=await get("type=destination&slug=Go%C4%8D");
+  assert.equal(dest.status,200);const html=await dest.text();
+  assert.match(html,/Goč — ture, vodiči i domaćini/);
+  assert.match(html,/\/event\/13/);
+  assert.match(html,/\/h\/lokalni-vodic/);
+});

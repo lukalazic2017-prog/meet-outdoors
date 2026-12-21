@@ -220,7 +220,6 @@ async function listDestinationNames() {
     ["events", "location", {
       is_active: "eq.true",
       status: "eq.active",
-      or: `(end_date.gte.${today},and(end_date.is.null,or(start_date.is.null,start_date.gte.${today})))`,
     }],
     ["profiles", "city", HOST_FILTERS],
   ];
