@@ -30,7 +30,7 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.production
         working-directory: .
         env:
-          CI: 'false'
+          CI: 'true'
         run: npm ci --no-audit --no-fund && npm run build
       - name: Test public catalogue cache
         if: github.event_name != 'workflow_dispatch' || !inputs.production

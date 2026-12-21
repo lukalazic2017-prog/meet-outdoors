@@ -1447,6 +1447,7 @@ export default function HostProfile() {
   const [loading, setLoading] = useState(true);
   const [secondaryLoading, setSecondaryLoading] = useState(true);
   const profileLoadRequest = useRef(0);
+  const invalidateProfileLoad = useCallback(() => { ++profileLoadRequest.current; }, []);
 
   const emptyOfferForm = {
     ...bookingSettings("offer"),
@@ -1769,8 +1770,8 @@ export default function HostProfile() {
 
   useEffect(() => {
     loadProfile();
-    return () => { ++profileLoadRequest.current; };
-  }, [loadProfile]);
+    return invalidateProfileLoad;
+  }, [loadProfile, invalidateProfileLoad]);
   const completionHostId=profile?.id;
   useEffect(()=>{
     let active=true;

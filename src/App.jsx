@@ -34,13 +34,13 @@ const Home = earlyRoute(() => import("./pages/Home"), /^\/$/);
 const Signup = earlyRoute(() => import("./pages/Signup"), /^\/(signup|register)\/?$/);
 const Login = earlyRoute(() => import("./pages/Login"), /^\/login\/?$/);
 const UserProfile = lazy(() => import("./pages/UserProfile"));
-const HostProfile = earlyRoute(() => import("./pages/HostProfile"), /^\/h\/[^\/]+\/?$/);
+const HostProfile = earlyRoute(() => import("./pages/HostProfile"), /^\/h\/[^/]+\/?$/);
 const EditProfile = lazy(() => import("./pages/EditProfile"));
 const Hosts = earlyRoute(() => import("./pages/Hosts"), /^\/hosts\/?$/);
 const Activities = lazy(() => import("./pages/Activities"));
 const CreateEvent = lazy(() => import("./pages/CreateEvent"));
-const Events = earlyRoute(() => import("./pages/Events"), /^\/events(?:\/destinacije\/[^\/]+)?\/?$/);
-const EventDetails = earlyRoute(() => import("./pages/EventDetails"), /^\/event\/[^\/]+\/?$/);
+const Events = earlyRoute(() => import("./pages/Events"), /^\/events(?:\/destinacije\/[^/]+)?\/?$/);
+const EventDetails = earlyRoute(() => import("./pages/EventDetails"), /^\/event\/[^/]+\/?$/);
 const EditEvent = lazy(() => import("./pages/EditEvent"));
 const InterestedUsers = lazy(() => import("./pages/InterestedUsers"));
 const MyInterestedEvents = lazy(() => import("./pages/MyInterestedEvents"));
@@ -69,9 +69,9 @@ const MyRequests = lazy(() => import("./pages/MyRequests"));
 const CreateRequest = lazy(() => import("./pages/CreateRequest"));
 
 // NOVO
-const AccommodationDetails = earlyRoute(() => import("./pages/AccommodationDetails"), /^\/accommodation\/[^\/]+\/?$/);
-const ServiceDetails = earlyRoute(() => import("./pages/ServiceDetails"), /^\/service\/[^\/]+\/?$/);
-const RentalDetails = earlyRoute(() => import("./pages/RentalDetails"), /^\/rental\/[^\/]+\/?$/);
+const AccommodationDetails = earlyRoute(() => import("./pages/AccommodationDetails"), /^\/accommodation\/[^/]+\/?$/);
+const ServiceDetails = earlyRoute(() => import("./pages/ServiceDetails"), /^\/service\/[^/]+\/?$/);
+const RentalDetails = earlyRoute(() => import("./pages/RentalDetails"), /^\/rental\/[^/]+\/?$/);
 
 const HostDashboard = lazy(() => import("./pages/HostDashboard"));
 const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace"));
