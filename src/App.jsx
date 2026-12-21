@@ -23,21 +23,24 @@ import { supabase } from "./supabaseClient";
 import { useLanguage } from "./i18n";
 import { clearAdminLinkRequest, hasAdminLinkRequest } from "./utils/adminEmailLogin";
 
-// Direct links do not download the entire home page. On the home URL,
- // start the route import immediately rather than waiting for the first render.
-const loadHome = () => import("./pages/Home");
-const initialHome = window.location.pathname === "/" ? loadHome().catch(()=>null) : null;
-const Home = lazy(async () => (await initialHome) || loadHome());
-const Signup = lazy(() => import("./pages/Signup"));
-const Login = lazy(() => import("./pages/Login"));
+// Start only the matching public route immediately on direct visits.
+ // This overlaps its download with app startup without preloading unrelated pages.
+const initialPath = window.location.pathname;
+function earlyRoute(loader, path) {
+  const started = path.test(initialPath) ? loader().catch(() => null) : null;
+  return lazy(async () => (await started) || loader());
+}
+const Home = earlyRoute(() => import("./pages/Home"), /^\/$/);
+const Signup = earlyRoute(() => import("./pages/Signup"), /^\/(signup|register)\/?$/);
+const Login = earlyRoute(() => import("./pages/Login"), /^\/login\/?$/);
 const UserProfile = lazy(() => import("./pages/UserProfile"));
-const HostProfile = lazy(() => import("./pages/HostProfile"));
+const HostProfile = earlyRoute(() => import("./pages/HostProfile"), /^\/h\/[^\/]+\/?$/);
 const EditProfile = lazy(() => import("./pages/EditProfile"));
-const Hosts = lazy(() => import("./pages/Hosts"));
+const Hosts = earlyRoute(() => import("./pages/Hosts"), /^\/hosts\/?$/);
 const Activities = lazy(() => import("./pages/Activities"));
 const CreateEvent = lazy(() => import("./pages/CreateEvent"));
-const Events = lazy(() => import("./pages/Events"));
-const EventDetails = lazy(() => import("./pages/EventDetails"));
+const Events = earlyRoute(() => import("./pages/Events"), /^\/events(?:\/destinacije\/[^\/]+)?\/?$/);
+const EventDetails = earlyRoute(() => import("./pages/EventDetails"), /^\/event\/[^\/]+\/?$/);
 const EditEvent = lazy(() => import("./pages/EditEvent"));
 const InterestedUsers = lazy(() => import("./pages/InterestedUsers"));
 const MyInterestedEvents = lazy(() => import("./pages/MyInterestedEvents"));
@@ -57,18 +60,18 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const HostTerms = lazy(() => import("./pages/HostTerms"));
 const Safety = lazy(() => import("./pages/Safety"));
 const About = lazy(() => import("./pages/About"));
-const Stays = lazy(() => import("./pages/Stays"));
-const BookingSearch = lazy(() => import("./pages/BookingSearch"));
+const Stays = earlyRoute(() => import("./pages/Stays"), /^\/stays\/?$/);
+const BookingSearch = earlyRoute(() => import("./pages/BookingSearch"), /^\/booking-search\/?$/);
 const DeleteAccount = lazy(() => import("./pages/DeleteAccount"));
-const Marketplace = lazy(() => import("./pages/Marketplace"));
+const Marketplace = earlyRoute(() => import("./pages/Marketplace"), /^\/marketplace\/?$/);
 const MyOffers = lazy(() => import("./pages/MyOffers"));
 const MyRequests = lazy(() => import("./pages/MyRequests"));
 const CreateRequest = lazy(() => import("./pages/CreateRequest"));
 
 // NOVO
-const AccommodationDetails = lazy(() => import("./pages/AccommodationDetails"));
-const ServiceDetails = lazy(() => import("./pages/ServiceDetails"));
-const RentalDetails = lazy(() => import("./pages/RentalDetails"));
+const AccommodationDetails = earlyRoute(() => import("./pages/AccommodationDetails"), /^\/accommodation\/[^\/]+\/?$/);
+const ServiceDetails = earlyRoute(() => import("./pages/ServiceDetails"), /^\/service\/[^\/]+\/?$/);
+const RentalDetails = earlyRoute(() => import("./pages/RentalDetails"), /^\/rental\/[^\/]+\/?$/);
 
 const HostDashboard = lazy(() => import("./pages/HostDashboard"));
 const StaffWorkspace = lazy(() => import("./pages/StaffWorkspace"));

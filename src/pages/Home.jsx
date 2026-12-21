@@ -8,7 +8,7 @@ import { supabase } from "../supabaseClient";
 import CookieSettingsButton from "../components/CookieSettingsButton";
 import { hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
 import { loadHomePublicData } from "../utils/homePublicData";
-import { readPublicSnapshot, writePublicSnapshot, invalidatePublicSnapshot, PUBLIC_CACHE_FRESH_MS } from "../utils/publicSnapshotCache";
+import { readPublicSnapshot, writePublicSnapshot, invalidatePublicSnapshot } from "../utils/publicSnapshotCache";
 
 /* =========================================================
    ICONS
@@ -930,7 +930,7 @@ function useHomeLiveData(profile) {
       setPlatformStats(snapshot.data.stats);
       setHomeDiscovery({...snapshot.data.discovery,pending:{hosts:false,events:false,stays:false},errors:{}});
     }
-    if(snapshot?.fresh) initialTimer=setTimeout(refresh,PUBLIC_CACHE_FRESH_MS);
+    if(snapshot?.fresh) initialTimer=setTimeout(refresh,snapshot.remainingFreshMs);
     else void refresh();
     const channel = supabase.channel("home-platform-live")
       .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, scheduleRefresh)

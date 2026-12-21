@@ -26,6 +26,32 @@ function money(value, suffix = "", currency = "EUR") {
 }
 
 
+// Native lazy-loading may still fetch thumbnails far outside a horizontal
+// strip. Assign the image source only as each thumbnail approaches the viewport.
+function StayThumbnail({ url, index, active, onSelect }) {
+  const button = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!("IntersectionObserver" in window) || !button.current) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "48px", threshold: 0 });
+    observer.observe(button.current);
+    return () => observer.disconnect();
+  }, []);
+  return <button ref={button} type="button" aria-label={`Fotografija ${index+1}`}
+    aria-pressed={active} onClick={onSelect}>
+    {(visible || active) && <img {...responsivePhoto(url,[160,320],"84px")}
+      alt="" loading="lazy" decoding="async" />}
+  </button>;
+}
+
 function StayGallery({ photos, title, compact = false }) {
   const images = Array.from(new Set(photos.filter(url => typeof url === "string" && url.trim())));
   const [active, setActive] = useState(0);
@@ -60,12 +86,12 @@ function StayGallery({ photos, title, compact = false }) {
     <button type="button" className="moStayArrow moStayPrev" onClick={() => move(-1)} aria-label="Prethodna fotografija">‹</button>
     <button type="button" className="moStayArrow moStayNext" onClick={() => move(1)} aria-label="Sledeća fotografija">›</button>
   </>;
-  const thumbs = <div className="moStayThumbs">{images.map((url,i) => <button type="button" key={url} aria-label={`Fotografija ${i+1}`} aria-pressed={index===i} onClick={() => setActive(i)}><img {...responsivePhoto(url,[160,320],"84px")} alt="" loading="lazy" /></button>)}</div>;
+  const thumbs = <div className="moStayThumbs">{images.map((url,i) => <StayThumbnail key={url} url={url} index={i} active={index===i} onSelect={() => setActive(i)} />)}</div>;
   if (!total) return <div className="moStayEmpty">Fotografije još nisu dodate.</div>;
   return <section className={`moStayGallery ${compact ? "moStayCompact" : ""}`} aria-label={`Fotografije: ${title}`}>
     <div className={`moStayMosaic ${!compact && total>1 ? "moStayMulti" : ""}`}>
       <div className="moStayMainPhoto" onTouchStart={swipeStart} onTouchEnd={swipeEnd} onTouchCancel={() => {touch.current=null;}}>
-        <button type="button" className="moStayPhoto" onClick={() => open(index)} aria-label={`Otvori fotografiju ${index+1}`}><img {...responsivePhoto(images[index],[480,800,1200,1600],"(max-width: 760px) 100vw, 65vw")} loading={compact?"lazy":"eager"} decoding="async" alt={`${title} – fotografija ${index+1}`} /></button>
+        <button type="button" className="moStayPhoto" onClick={() => open(index)} aria-label={`Otvori fotografiju ${index+1}`}><img {...responsivePhoto(images[index],[480,800,1200,1600],"(max-width: 760px) 100vw, 65vw")} loading={compact?"lazy":"eager"} fetchPriority={compact?"auto":"high"} decoding="async" alt={`${title} – fotografija ${index+1}`} /></button>
         {arrows}<span className="moStayCounter" aria-live="polite">{index+1} / {total}</span>
       </div>
       {!compact && total>1 && <div className={`moStayExtra ${total===2?"moStayExtraSingle":""}`}>{images.slice(1,3).map((url,i) => <button type="button" className="moStayPhoto" key={url} onClick={() => open(i+1)} aria-label={`Otvori fotografiju ${i+2}`}><img {...responsivePhoto(url,[320,480,800],"33vw")} loading="lazy" decoding="async" alt={`${title} – fotografija ${i+2}`} /></button>)}</div>}
@@ -398,22 +424,17 @@ export default function AccommodationDetails() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
+      const [{ data: { user } }, { data: stay, error: stayError }] = await Promise.all([
+        supabase.auth.getUser(),
+        supabase.from("host_accommodations").select("*").eq("id", id).single(),
+      ]);
       setUserId(user?.id || null);
-
-      const { data: stay, error: stayError } = await supabase
-        .from("host_accommodations")
-        .select("*")
-        .eq("id", id)
-        .single();
 
       if (stayError) throw stayError;
       setAccommodation(stay);
 
       const [{ data: host }, { data: unitRows, error: unitsError }] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", stay.host_id).single(),
+        supabase.from("profiles").select("id,username,full_name,avatar_url,city,country").eq("id", stay.host_id).single(),
         supabase
           .from("accommodation_units")
           .select("*")
@@ -1694,7 +1715,7 @@ body main.moStayDetails.detailsPage{color:#173d37!important;background:#f8faf8!i
 .moStayCounter{position:absolute;bottom:12px;left:12px;background:#112820d9;color:white;border-radius:30px;padding:7px 12px;font-size:12px;font-weight:750;pointer-events:none}
 .moStayAll{position:absolute;right:12px;bottom:12px;padding:10px 13px;min-height:44px;border:0;border-radius:12px;background:white;color:#173d37;font-weight:800;cursor:pointer;box-shadow:0 4px 16px #0003;z-index:3}
 .moStayThumbs{display:flex;gap:9px;overflow-x:auto;scroll-snap-type:x proximity;padding:9px 3px 5px;min-width:0}
-.moStayThumbs button{flex:0 0 84px;height:61px;border:2px solid transparent;border-radius:11px;padding:2px;background:transparent;overflow:hidden;cursor:pointer;scroll-snap-align:start}
+.moStayThumbs button{flex:0 0 84px;height:61px;border:2px solid transparent;border-radius:11px;padding:2px;background:#e3eae5;overflow:hidden;cursor:pointer;scroll-snap-align:start}
 .moStayThumbs button[aria-pressed="true"]{border-color:#21785e}.moStayThumbs img{width:100%;height:100%;display:block;object-fit:cover;border-radius:7px}
 .moStayViewer{box-sizing:border-box;position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;background:#101b17;color:#fff;overflow:hidden}
 .moStayViewer[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}.moStayViewer::backdrop{background:#101b17}

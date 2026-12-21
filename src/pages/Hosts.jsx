@@ -5,7 +5,7 @@ import "./HostDirectory.css";
 import OfferCatalog from "./OfferCatalog";
 import { Localized } from "../i18n";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot,PUBLIC_CACHE_FRESH_MS} from "../utils/publicSnapshotCache";
+import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot} from "../utils/publicSnapshotCache";
 import { Link, useLocation } from "react-router-dom";
 import { supabase } from "../supabaseClient";
 import { hasPublicHostCard, hostCardAvatar, hostCardCover } from "../utils/publicHostCards";
@@ -360,7 +360,7 @@ function HostDirectory() {
     mounted.current=true;
     let timer;
     const snapshot=readPublicSnapshot("hosts");
-    if(snapshot?.fresh)timer=setTimeout(loadHosts,PUBLIC_CACHE_FRESH_MS);
+    if(snapshot?.fresh)timer=setTimeout(loadHosts,snapshot.remainingFreshMs);
     else void loadHosts();
     function onFocus(){
       if(document.visibilityState==="visible"&&!readPublicSnapshot("hosts")?.fresh){

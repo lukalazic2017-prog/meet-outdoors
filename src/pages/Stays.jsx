@@ -3,7 +3,7 @@ import { Localized } from "../i18n";
 import React, { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../supabaseClient";
-import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot,PUBLIC_CACHE_FRESH_MS} from "../utils/publicSnapshotCache";
+import {readPublicSnapshot,writePublicSnapshot,invalidatePublicSnapshot} from "../utils/publicSnapshotCache";
 
 const FALLBACK =
   "https://images.unsplash.com/photo-1449158743715-0a90ebb6d2d8?auto=format&fit=crop&w=1400&q=88";
@@ -390,7 +390,7 @@ export default function Stays() {
       if(document.visibilityState==="visible"&&!readPublicSnapshot("stays")?.fresh)scheduleRefresh();
     }
     const snapshot=readPublicSnapshot("stays");
-    if(snapshot?.fresh)initialTimer=setTimeout(load,PUBLIC_CACHE_FRESH_MS);
+    if(snapshot?.fresh)initialTimer=setTimeout(load,snapshot.remainingFreshMs);
     else void load();
     const channel=supabase.channel("stays-discovery-live")
       .on("postgres_changes",{event:"*",schema:"public",table:"host_accommodations"},scheduleRefresh)
