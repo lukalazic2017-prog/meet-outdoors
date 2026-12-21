@@ -737,9 +737,10 @@ export default function EventDetails() {
           `Istraži avanturu ${event.title} na MeetOutdoors-u. Pogledaj lokaciju, termin, cenu, organizatora i kontakt podatke.`
         }
         canonicalPath={`/event/${event.id}`}
+        noindex={event.is_active !== true || event.status !== "active" || Boolean((event.booking_mode==="on_request" ? event.end_date : event.end_date || event.start_date) && Date.parse(event.booking_mode==="on_request" ? event.end_date : event.end_date || event.start_date)<=Date.now())}
         image={eventPhotos[0] || FALLBACK_COVER}
         type="article"
-        structuredData={{
+        structuredData={fixedSchedule && event.start_date && event.is_active && event.status==="active" ? {
           "@context": "https://schema.org",
           "@type": "Event",
           name: event.title,
@@ -771,16 +772,9 @@ export default function EventDetails() {
                   : undefined,
               }
             : undefined,
-          offers: {
-            "@type": "Offer",
-            url: `https://www.meetoutdoors.app/event/${event.id}`,
-            price: Number(event.price || 0),
-            priceCurrency: event.currency || "EUR",
-            availability: !bookingDetails.loading && !bookingDetails.error && !bookingDetails.details?.booking_enabled
-              ? "https://schema.org/OutOfStock" : undefined,
-          },
+
           url: `https://www.meetoutdoors.app/event/${event.id}`,
-        }}
+        } : null}
       />
 
 

@@ -712,8 +712,11 @@ export default function OfferDetailsBase({ kind }) {
   return (
     <>
       <SeoHead
-        title={`${offer.title || meta.title} | MeetOutdoors`}
+        title={offer.title || meta.title}
         description={offer.description || meta.title}
+        canonicalPath={`/${kind}/${offer.id}`}
+        image={galleryPhotos[0]}
+        noindex={offer.is_active === false}
       />
 
       <main className="offerDetailsPage">

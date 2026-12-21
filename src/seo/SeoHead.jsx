@@ -1,8 +1,9 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { SITE_URL, ROUTE_META } from "./routeMetadata.mjs";
 
 const SITE_NAME = "MeetOutdoors";
-const SITE_URL = "https://www.meetoutdoors.app";
-const DEFAULT_IMAGE = `${SITE_URL}/og-image.jpg`;
+const DEFAULT_IMAGE = `${SITE_URL}/og-banner.png`;
 
 function setMeta(selector, attributes) {
   let element = document.head.querySelector(selector);
@@ -29,23 +30,27 @@ function setCanonical(url) {
   canonical.setAttribute("href", url);
 }
 
-export default function SeoHead({
+function applySeo({
   title,
   description,
-  canonicalPath = "/",
+  canonicalPath = window.location.pathname,
   image = DEFAULT_IMAGE,
   type = "website",
   noindex = false,
   structuredData = null,
 }) {
-  useEffect(() => {
     const fullTitle = title
-      ? `${title} | ${SITE_NAME}`
+      ? title.endsWith(` | ${SITE_NAME}`) ? title : `${title} | ${SITE_NAME}`
       : "MeetOutdoors | Outdoor avanture, mesta i događaji";
 
-    const canonicalUrl = `${SITE_URL}${canonicalPath}`;
+    const canonicalUrl = new URL(canonicalPath, SITE_URL).href;
+    const canonicalUnchanged = document.head.querySelector('link[rel="canonical"]')?.href === canonicalUrl;
+    const serverScript = document.getElementById("meetoutdoors-server-structured-data");
+    if (serverScript && (!canonicalUnchanged || structuredData || noindex)) serverScript.remove();
+    let imageUrl=DEFAULT_IMAGE;
+    try { const candidate=new URL(image || DEFAULT_IMAGE,SITE_URL); if(["http:","https:"].includes(candidate.protocol)) imageUrl=candidate.href; } catch { /* use default image */ }
     const metaDescription =
-      description ||
+      description?.replace(/\s+/g," ").trim().slice(0, 160) ||
       "Pronađi outdoor mesta, događaje, ture i domaćine. Istraži prirodu uz MeetOutdoors.";
 
     document.title = fullTitle;
@@ -58,7 +63,7 @@ export default function SeoHead({
     setMeta('meta[name="robots"]', {
       name: "robots",
       content: noindex
-        ? "noindex, nofollow"
+        ? "noindex, follow"
         : "index, follow, max-image-preview:large",
     });
 
@@ -89,7 +94,7 @@ export default function SeoHead({
 
     setMeta('meta[property="og:image"]', {
       property: "og:image",
-      content: image,
+      content: imageUrl,
     });
 
     setMeta('meta[name="twitter:card"]', {
@@ -109,7 +114,7 @@ export default function SeoHead({
 
     setMeta('meta[name="twitter:image"]', {
       name: "twitter:image",
-      content: image,
+      content: imageUrl,
     });
 
     setCanonical(canonicalUrl);
@@ -131,22 +136,36 @@ export default function SeoHead({
       document.head.appendChild(script);
     }
 
-    return () => {
-      const script = document.getElementById(scriptId);
+}
 
-      if (script) {
-        script.remove();
-      }
-    };
-  }, [
-    title,
-    description,
-    canonicalPath,
-    image,
-    type,
-    noindex,
-    structuredData,
-  ]);
+// Keep SPA navigation and server-rendered canonical URLs in sync.
+export function RouteSeo() {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    const path = pathname.replace(/\/+$/, "") || "/";
+    const canonical = new URL(path, SITE_URL).href;
+    const server = document.getElementById("meetoutdoors-server-structured-data");
+    if (server && document.head.querySelector('link[rel="canonical"]')?.href === canonical) return;
+    const meta = ROUTE_META[path];
+    if (meta) {
+      applySeo({...meta,canonicalPath:path});
+      return;
+    }
+    const destination = path.match(/^\/events\/destinacije\/([^/]+)$/);
+    if (destination) {
+      let name=destination[1];
+      try { name=decodeURIComponent(name); } catch { /* keep encoded value */ }
+      applySeo({title:name+" — ture, vodiči i domaćini",description:"Pogledaj lokalne ture, pronađi domaćina koji tamo organizuje aktivnosti ili objavi potražnju za svoj termin.",canonicalPath:path});
+      return;
+    }
+    const detail = /^\/(h|event|accommodation|service|rental|mesta|explore)\/[^/]+$/.test(path) && path!=="/explore/add";
+    // A detail component replaces generic metadata once its public data loads.
+    applySeo({title:detail?"Outdoor ponuda":"MeetOutdoors",canonicalPath:path,noindex:!detail});
+  }, [pathname]);
+  return null;
+}
 
+export default function SeoHead({title,description,canonicalPath,image,type,noindex,structuredData}) {
+  useEffect(()=>{applySeo({title,description,canonicalPath,image,type,noindex,structuredData});},[title,description,canonicalPath,image,type,noindex,structuredData]);
   return null;
 }

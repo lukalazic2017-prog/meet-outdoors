@@ -2748,7 +2748,7 @@ export default function HostProfile() {
           profile.bio?.replace(/\s+/g, " ").trim().slice(0, 155) ||
           `${displayName} je outdoor domaćin na MeetOutdoors. Pogledaj avanture, aktivnosti, lokacije i iskustva domaćina.`
         }
-        canonicalPath={`/h/${profile.username}`}
+        canonicalPath={`/h/${encodeURIComponent(profile.username)}`}
         image={profile.cover_url || profile.avatar_url || FALLBACK_COVER}
         type="profile"
         structuredData={{
