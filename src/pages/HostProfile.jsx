@@ -1042,82 +1042,59 @@ function AccommodationCard({
   onDelete,
   onContact,
 }) {
+  const title = item.title || "Smeštaj u prirodi";
+  const photos = [...new Set([
+    item.cover_url,
+    ...(Array.isArray(item.gallery_urls) ? item.gallery_urls : []),
+  ].filter(Boolean))];
+  const cover = photos[0] || FALLBACK_COVER;
+
   return (
-    <article className="stayCard">
-      <div className="stayCardMedia">
-        <img loading="lazy" decoding="async" {...responsivePhoto(item.cover_url || FALLBACK_COVER)} alt={item.title || "Smeštaj"} />
-        <div className="stayCardShade" />
-
-        <span className="stayTypeBadge">
-          <Icon name="home" size={13} />
-          {item.type || "Smeštaj"}
-        </span>
-
-        {Array.isArray(item.gallery_urls) && item.gallery_urls.length > 0 && (
-          <span className="stayPhotoCountBadge">
-            <Icon name="camera" size={12} />
-            {Math.min(item.gallery_urls.length + (item.cover_url ? 1 : 0), MAX_STAY_PHOTOS)} fotografija
-          </span>
-        )}
-
-        {isOwner && (
-          <div className="offerOwnerActions">
-            <button type="button" onClick={() => onEdit?.(item)} aria-label="Izmeni smeštaj">
-              <Icon name="edit" size={14} />
-            </button>
-            <button
-              type="button"
-              className="danger"
-              onClick={() => onDelete?.(item)}
-              aria-label="Obriši smeštaj"
-            >
-              <Icon name="trash" size={14} />
-              <span><Localized text="Povuci iz ponude" /></span>
-            </button>
+    <article className="stayCard hpStayCard">
+      <Link
+        className="hpStayMainLink"
+        to={`/accommodation/${item.id}`}
+        aria-label={`Pogledaj smeštaj: ${title}`}
+      >
+        <div className="hpStayMedia">
+          <img loading="lazy" decoding="async" {...responsivePhoto(cover)} alt={title} />
+          <span className="hpStayType"><Icon name="home" size={15} />{item.type || "Smeštaj"}</span>
+          {photos.length > 0 && (
+            <span className="hpStayPhotos">
+              <Icon name="camera" size={15} />
+              {photos.length} <Localized text={photos.length === 1 ? "fotografija" : photos.length < 5 ? "fotografije" : "fotografija"} />
+            </span>
+          )}
+        </div>
+        <div className="hpStayContent">
+          <div className="hpStayHeading">
+            <h3>{title}</h3>
+            <span className="hpStayLocation"><Icon name="mapPin" size={15} />{item.location || "Lokacija po dogovoru"}</span>
           </div>
-        )}
-
-        <div className="stayHeroCopy">
-          <span>
-            <Icon name="mapPin" size={13} />
-            {item.location || "Lokacija nije navedena"}
-          </span>
-          <h3>{item.title || "Smeštaj u prirodi"}</h3>
-        </div>
-      </div>
-
-      <div className="stayCardBody">
-        {item.description && <p>{item.description}</p>}
-
-        <div className="stayMeta">
-          <span>
-            <Icon name="users" size={14} />
-            {Number(item.max_guests || 0) > 0
+          {item.description && <p className="hpStayDescription">{item.description}</p>}
+          <div className="hpStayFacts">
+            <span><Icon name="users" size={17} />{Number(item.max_guests || 0) > 0
               ? `Do ${item.max_guests} gostiju`
-              : "Broj gostiju po dogovoru"}
-          </span>
-          <strong>{formatStayPrice(item)}</strong>
+              : "Broj gostiju po dogovoru"}</span>
+            <strong>{formatStayPrice(item)}</strong>
+          </div>
+          <span className="hpStayView"><Localized text="Pogledaj smeštaj" /><Icon name="arrowRight" size={19} /></span>
         </div>
-
-        <Link
-          to={`/accommodation/${item.id}`}
-          className="stayDetailsLink"
-        >
-          Pogledaj detalje
-          <Icon name="arrowRight" size={14} />
-        </Link>
-
+      </Link>
+      <div className="hpStayActions">
         {!isOwner ? (
-          <button
-            type="button"
-            className="stayContactButton"
-            onClick={() => onContact?.()}
-          >
-            Kontaktiraj domaćina
-            <Icon name="arrowRight" size={15} />
+          <button type="button" className="hpStayContact" onClick={() => onContact?.()}>
+            <Localized text="Kontaktiraj domaćina" />
           </button>
         ) : (
-          <span className="stayOwnerHint">Vidljivo na profilu</span>
+          <>
+            <button type="button" onClick={() => onEdit?.(item)} aria-label="Izmeni smeštaj">
+              <Icon name="edit" size={16} /><Localized text="Izmeni" />
+            </button>
+            <button type="button" className="hpStayArchive" onClick={() => onDelete?.(item)} aria-label="Povuci smeštaj iz ponude">
+              <Icon name="trash" size={16} /><Localized text="Povuci iz ponude" />
+            </button>
+          </>
         )}
       </div>
     </article>
@@ -8007,6 +7984,97 @@ body .hostCompactProfile .profileShell{max-width:1120px!important;display:block!
 @media(max-width:760px){body .hostCompactProfile{padding:72px 10px 30px!important}.hpCompactHero{height:174px;border-radius:15px 15px 0 0}.hpCompactBrand{left:12px;top:12px;font-size:9px}.hpCompactEdit{right:9px;top:9px;padding:7px 9px;font-size:11px}.hpCompactIdentity{padding:12px;grid-template-columns:62px minmax(0,1fr);gap:9px}.hpCompactAvatar{width:62px;height:62px;border-width:2px}.hpCompactName h1{font-size:25px}.hpCompactBadge{font-size:10px}.hpCompactMeta{font-size:11px;gap:5px}.hpCompactBio{font-size:12px;margin-top:5px}.hpCompactActions{justify-content:flex-start;gap:6px}.hpCompactActions .identityContactButton{flex:1 1 auto}.hpCompactFacts{padding:4px 5px}.hpCompactFacts button{flex-direction:column;gap:2px;min-height:51px;padding:3px}.hpCompactFacts button svg{display:none}.hpCompactFacts strong{font-size:17px}.hpCompactFacts span{font-size:10px}.hpCompactTabs{top:65px;margin:10px 0 8px;gap:3px;padding:4px;border-radius:11px}.hpCompactTabs button{padding:8px 10px;min-height:40px;font-size:12px;gap:5px}.hpCompactTabs button svg{width:15px;height:15px}.hpCompactPanel{padding:12px;border-radius:13px}.hpCompactPanelHead{margin-bottom:9px}.hpCompactPanelHead h2{font-size:24px}.hpCompactGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.hpCompactGrid :is(.hostListingImage,.offerCardMedia,.stayCardMedia){height:125px!important}.hpCompactGrid :is(.adventureCardImageCopy,.offerCardHeroCopy,.stayHeroCopy) h3{font-size:14px!important}.hpCompactGrid :is(.hostListingBody,.offerCardBody,.stayCardBody){padding:8px!important}.hpCompactGrid :is(.hostListingDescription,.offerCardBody>p,.stayCardBody>p){-webkit-line-clamp:1;font-size:11px!important}.hpCompactGrid :is(.offerCardBottom,.stayMeta,.adventureCardMeta){flex-wrap:wrap!important;font-size:11px!important}.hpCompactGrid :is(.offerCategoryBadge,.stayTypeBadge,.hostListingType,.listingDateBadge,.stayPhotoCountBadge){font-size:9px!important;padding:4px 5px!important}.hpCompactGrid .adventureCardState{display:none!important}.hpCompactGrid .adventureOwnerActions{display:flex!important;flex-wrap:wrap!important}.hpCompactGrid .adventureOwnerActions button{font-size:10px!important;padding:6px!important;min-width:0!important}.hpCompactPanel .hostLeaflet{height:260px!important}}
 @media(max-width:350px){.hpCompactGrid{grid-template-columns:1fr}.hpCompactHero{height:145px}}
 .hpArchive{margin-top:14px;border-top:1px solid #e0e7de;padding-top:10px}.hpArchive>summary{font-size:13px;font-weight:750;color:#345951;cursor:pointer;padding:8px}.hpCompactTabs button:focus-visible,.hpCompactFilters button:focus-visible,.hpCompactFacts button:focus-visible,.hpSmallLink:focus-visible{outline:2px solid #5b8264;outline-offset:2px}.hpCompactGrid .offerContactButton,.hpCompactGrid .stayContactButton{width:100%!important;min-width:0!important;white-space:normal!important}.hpCompactGrid .offerCardBottom{display:flex!important;flex-wrap:wrap!important}.hpCompactGrid .offerDetailsLink{max-width:100%;white-space:normal!important}.hpCompactGrid .offerOwnerActions button{max-width:100%;min-width:0!important}.hpCompactGrid .offerOwnerActions .danger span{display:none!important}.hpCompactPanel [id]{scroll-margin-top:145px}
+
+/* Host storefront cards: full hit area and readable mobile layout. */
+body .hostCompactProfile .hpCompactGrid > .hpStayCard{
+  display:flex;flex-direction:column;position:relative;min-width:0!important;width:100%!important;
+  max-width:none!important;margin:0!important;border:1px solid #dce5df!important;
+  border-radius:18px!important;background:#fff!important;overflow:hidden!important;
+  box-shadow:0 6px 20px rgba(21,61,60,.06)!important;
+  transition:box-shadow .2s ease,border-color .2s ease!important;
+}
+body .hostCompactProfile .hpStayMainLink{
+  display:block;min-width:0;color:inherit!important;text-decoration:none!important;
+  cursor:pointer;position:relative;outline-offset:-3px;
+}
+body .hostCompactProfile .hpStayMainLink:focus-visible{
+  outline:3px solid #087e82;
+}
+body .hostCompactProfile .hpStayMedia{
+  position:relative;width:100%;aspect-ratio:16/10;min-height:0;overflow:hidden;background:#e6ece5;
+}
+body .hostCompactProfile .hpStayMedia img{
+  display:block;width:100%;height:100%;object-fit:cover;transition:transform .3s ease;
+}
+body .hostCompactProfile .hpStayType,
+body .hostCompactProfile .hpStayPhotos{
+  position:absolute;display:inline-flex;align-items:center;gap:6px;
+  max-width:calc(100% - 24px);padding:7px 11px;border-radius:999px;
+  font-size:12px;line-height:1.2;font-weight:750;
+  pointer-events:none;box-sizing:border-box;
+}
+body .hostCompactProfile .hpStayType{
+  top:12px;left:12px;color:#203e35;background:#fffffff2;
+}
+body .hostCompactProfile .hpStayPhotos{
+  right:12px;bottom:12px;background:#122c23db;color:#fff;
+}
+body .hostCompactProfile .hpStayContent{
+  display:grid;gap:12px;padding:16px 16px 0;min-width:0;
+}
+body .hostCompactProfile .hpStayHeading{display:grid;gap:7px;min-width:0}
+body .hostCompactProfile .hpStayHeading h3{
+  font-size:21px!important;line-height:1.2!important;font-weight:800!important;
+  color:#193d34!important;letter-spacing:-.035em!important;margin:0!important;overflow-wrap:anywhere;
+}
+body .hostCompactProfile .hpStayLocation{
+  display:flex;align-items:flex-start;gap:6px;color:#63766b;font-size:13px;line-height:1.4;
+  overflow-wrap:anywhere;
+}
+body .hostCompactProfile .hpStayLocation svg,body .hostCompactProfile .hpStayFacts svg{flex:none;margin-top:1px}
+body .hostCompactProfile .hpStayDescription{
+  margin:0!important;color:#62746b!important;font-size:13px!important;line-height:1.55!important;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+  overflow-wrap:anywhere;
+}
+body .hostCompactProfile .hpStayFacts{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px 12px;
+  padding:12px;border-radius:11px;background:#f1f5ee;
+}
+body .hostCompactProfile .hpStayFacts span{
+  display:flex;align-items:center;gap:6px;color:#576d60;font-size:13px;font-weight:700;min-width:0;
+}
+body .hostCompactProfile .hpStayFacts strong{
+  color:#193d34;font-size:16px;line-height:1.3;overflow-wrap:anywhere;
+}
+body .hostCompactProfile .hpStayView{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  min-height:48px;padding:10px 15px;box-sizing:border-box;border-radius:11px;
+  background:#153d3c;color:white;font-size:15px;font-weight:800;line-height:1.3;
+}
+body .hostCompactProfile .hpStayView svg{flex:none}
+body .hostCompactProfile .hpStayActions{
+  display:flex;flex-wrap:wrap;gap:8px;padding:8px 16px 16px;
+}
+body .hostCompactProfile .hpStayActions button{
+  display:flex;flex:1 1 120px;gap:6px;justify-content:center;align-items:center;
+  min-height:44px;padding:9px 10px;border:1px solid #d9e5dd;border-radius:10px;
+  background:#fff;color:#214c40;font:inherit;font-size:13px;font-weight:750;cursor:pointer;
+}
+body .hostCompactProfile .hpStayActions .hpStayArchive{color:#98473d}
+body .hostCompactProfile .hpStayActions button:focus-visible{outline:2px solid #087e82;outline-offset:2px}
+@media(hover:hover) and (pointer:fine){
+  body .hostCompactProfile .hpCompactGrid > .hpStayCard:hover{transform:none!important;border-color:#aebfb4!important;box-shadow:0 10px 24px rgba(21,61,60,.1)!important}
+  body .hostCompactProfile .hpStayMainLink:hover .hpStayMedia img{transform:scale(1.035)}
+  body .hostCompactProfile .hpStayMainLink:hover .hpStayView{background:#215345}
+  body .hostCompactProfile .hpStayActions button:hover{background:#f1f5ee}
+}
+@media(max-width:760px){
+  body .hostCompactProfile .hpCompactGrid > .hpStayCard{grid-column:1/-1;transform:none!important}
+  body .hostCompactProfile .hpStayMedia{aspect-ratio:16/10;max-height:300px}
+  body .hostCompactProfile .hpStayContent{padding:16px 14px 0}
+  body .hostCompactProfile .hpStayActions{padding:8px 14px 14px}
+}
 `}
 
 
