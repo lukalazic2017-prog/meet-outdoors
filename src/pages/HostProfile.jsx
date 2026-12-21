@@ -18,6 +18,9 @@ import React, {
   useEffect,
   useMemo,
   useState,
+  useRef,
+  lazy,
+  Suspense,
 } from "react";
 import {
   Link,
@@ -25,16 +28,12 @@ import {
   useLocation,
   useParams,
 } from "react-router-dom";
-import {
-  MapContainer,
-  Marker,
-  TileLayer,
-} from "react-leaflet";
-import "leaflet/dist/leaflet.css";
 import { supabase } from "../supabaseClient";
 import ShareSheet from "../components/ShareSheet";
 import HostListingArchive from "../components/HostListingArchive";
 import SeoHead from "../seo/SeoHead";
+
+const HostProfileMap = lazy(() => import("../components/HostProfileMap"));
 
 const FALLBACK_AVATAR =
   "https://api.dicebear.com/8.x/initials/svg?seed=Host";
@@ -1446,6 +1445,9 @@ export default function HostProfile() {
   const [taggedPlaces, setTaggedPlaces] = useState([]);
 
   const [loading, setLoading] = useState(true);
+  const [secondaryLoading, setSecondaryLoading] = useState(true);
+  const profileLoadRequest = useRef(0);
+  const invalidateProfileLoad = useCallback(() => { ++profileLoadRequest.current; }, []);
 
   const emptyOfferForm = {
     ...bookingSettings("offer"),
@@ -1491,15 +1493,18 @@ export default function HostProfile() {
   const [stayError, setStayError] = useState("");
 
   const loadProfile = useCallback(async () => {
+    const request = ++profileLoadRequest.current;
+    const active = () => request === profileLoadRequest.current;
     setLoading(true);
+    setSecondaryLoading(true);
+    setHostPhotos([]);
+    setHostCheckins([]);
+    setTaggedPlaces([]);
+    let primaryReady = false;
 
     try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      setCurrentUserId(user?.id || null);
-
+      // Authentication and the public profile do not depend on each other.
+      const userPromise = supabase.auth.getUser().catch(thrownError => ({ thrownError }));
       const {
         data: hostData,
         error: hostError,
@@ -1510,20 +1515,10 @@ export default function HostProfile() {
         .eq("role", "host")
         .single();
 
-      if (hostError) {
-        throw hostError;
-      }
+      if (!active()) return;
+      if (hostError) throw hostError;
 
-      setProfile(hostData);
-
-      const [
-        eventsResult,
-        offersResult,
-        accommodationsResult,
-        photosResult,
-        checkinsResult,
-        tagResult,
-      ] = await Promise.all([
+      const offersPromise = Promise.all([
         supabase
           .from("events")
           .select("*")
@@ -1545,6 +1540,10 @@ export default function HostProfile() {
           .eq("is_active", true)
           .order("created_at", { ascending: false }),
 
+      ]);
+
+      // These requests start in parallel, but never delay the primary offers UI.
+      const communityPromise = Promise.all([
         supabase
           .from("place_photos")
           .select(`
@@ -1615,8 +1614,15 @@ export default function HostProfile() {
           `)
           .eq("host_id", hostData.id)
           .eq("status", "accepted"),
-      ]);
+      ]).then(results => ({ results }), error => ({ error }));
 
+      const [authResult, [eventsResult, offersResult, accommodationsResult]] =
+        await Promise.all([userPromise, offersPromise]);
+      if (!active()) return;
+      if (authResult.thrownError) throw authResult.thrownError;
+
+      setCurrentUserId(authResult.data.user?.id || null);
+      setProfile(hostData);
       const cleanEvents =
         eventsResult.data || [];
 
@@ -1636,6 +1642,16 @@ export default function HostProfile() {
         setAccommodations([]);
       }
 
+      primaryReady = true;
+      setLoading(false);
+
+      const community = await communityPromise;
+      if (!active()) return;
+      if (community.error) {
+        console.warn("Host community data:", community.error);
+        return;
+      }
+      const [photosResult, checkinsResult, tagResult] = community.results;
       if (!photosResult.error) {
         const visibleHostPhotos = (photosResult.data || []).filter(
           (photo) => {
@@ -1705,6 +1721,7 @@ export default function HostProfile() {
           .in("id", placeIds)
           .eq("is_active", true);
 
+        if (!active()) return;
         if (!taggedPlacesError) {
           setTaggedPlaces(
             taggedPlaceRows || []
@@ -1728,26 +1745,33 @@ export default function HostProfile() {
       }
 
     } catch (error) {
+      if (!active()) return;
       console.error(
         "Greška pri učitavanju host profila:",
         error
       );
 
-      setProfile(null);
-      setEvents([]);
-      setOffers([]);
-      setAccommodations([]);
+      if (!primaryReady) {
+        setProfile(null);
+        setEvents([]);
+        setOffers([]);
+        setAccommodations([]);
+      }
       setHostPhotos([]);
       setHostCheckins([]);
       setTaggedPlaces([]);
     } finally {
-      setLoading(false);
+      if (active()) {
+        setLoading(false);
+        setSecondaryLoading(false);
+      }
     }
   }, [username]);
 
   useEffect(() => {
     loadProfile();
-  }, [loadProfile]);
+    return invalidateProfileLoad;
+  }, [loadProfile, invalidateProfileLoad]);
   const completionHostId=profile?.id;
   useEffect(()=>{
     let active=true;
@@ -2700,7 +2724,7 @@ export default function HostProfile() {
   // Vlasnik vidi ono što je označio da nudi, posetilac samo stvarno objavljen sadržaj.
   const contentTabs = isOwnProfile ? allContentTabs.filter(t=>t.count>0||declaredContentTabs.some(d=>d.id===t.id)) : publicContentTabs;
 
-  const tabOptions=[{id:"offers",label:"Ponude",icon:"package"},{id:"gallery",label:"Galerija",icon:"camera"},{id:"about",label:"O domaćinu",icon:"users"},{id:"reviews",label:"Recenzije",icon:"star"},...(hasMapContent?[{id:"location",label:"Lokacija",icon:"mapPin"}]:[])];
+  const tabOptions=[{id:"offers",label:"Ponude",icon:"package"},{id:"gallery",label:"Galerija",icon:"camera"},{id:"about",label:"O domaćinu",icon:"users"},{id:"reviews",label:"Recenzije",icon:"star"},...((hasMapContent||(secondaryLoading&&profileTab==="location"))?[{id:"location",label:"Lokacija",icon:"mapPin"}]:[])];
   const currentTab=tabOptions.some(t=>t.id===profileTab)?profileTab:"offers";
   const availableTabs=contentTabs.filter(t=>isOwnProfile||t.count>0);
   const currentFilter=availableTabs.some(t=>t.id===offerFilter)?offerFilter:"all";
@@ -2767,13 +2791,13 @@ export default function HostProfile() {
 
         <section className="profileShell">
           <div className="hpCompactHero">
-            <img className="hpCompactCover" src={profile.cover_url||FALLBACK_COVER} alt="" fetchPriority="high"/>
+            <img className="hpCompactCover" {...responsivePhoto(profile.cover_url||FALLBACK_COVER,[480,800,1200,1600],"100vw")} alt="" fetchPriority="high" decoding="async"/>
             <div className="hpCompactCoverShade"/>
             <span className="hpCompactBrand">MEETOUTDOORS <span> / </span> LOCAL EXPERIENCES</span>
             {isOwnProfile&&<Link className="hpCompactEdit" to="/dashboard?section=profile"><Icon name="edit" size={16}/><Localized text="Uredi profil"/></Link>}
           </div>
           <header className="hpCompactIdentity">
-            <img className="hpCompactAvatar" src={profile.avatar_url||FALLBACK_AVATAR} alt={displayName}/>
+            <img className="hpCompactAvatar" {...responsivePhoto(profile.avatar_url||FALLBACK_AVATAR,[96,160,320],"112px")} alt={displayName} decoding="async"/>
             <div className="hpCompactName">
               <div className="hpCompactBadge"><Icon name="users" size={15}/><span><Localized text={"MeetOutdoors domaćin"}/></span>{completedHostId===profile.id&&<HostCompletionBadge/>}</div>
               <h1>{displayName}</h1>
@@ -2825,6 +2849,7 @@ export default function HostProfile() {
             {currentTab==="gallery"&&<section id="host-gallery" className="hpCompactGallery">
               {isOwnProfile&&<Link className="hpSmallLink" to="/dashboard?section=gallery"><Icon name="plus" size={16}/><Localized text="Dodaj fotografije i snimke"/></Link>}
               <HostPublicExperiences key={profile.id} hostId={profile.id} initiallyOpen compact/>
+              {secondaryLoading&&<p role="status">Učitavanje fotografija zajednice...</p>}
             {hasGallery && (
             <section className="hostGallerySection" id="host-community-gallery">
               <div className="listingHeader">
@@ -2928,7 +2953,8 @@ export default function HostProfile() {
             </section>}
             {currentTab==="reviews"&&<VerifiedHostReviews key={profile.id+":"+isOwnProfile} hostId={profile.id} isOwner={isOwnProfile}/>}
             {currentTab==="location"&&<>
-            {hasMapContent && (
+            {secondaryLoading&&<p role="status">Učitavanje lokacija...</p>}
+            {hasMapContent && !secondaryLoading && (
             <section
               id="host-map"
               className="hostMapSection"
@@ -2962,43 +2988,13 @@ export default function HostProfile() {
               </div>
 
               <div className="hostMapFrame">
-                <MapContainer
-                  center={visibleMapCenter}
-                  zoom={hasPublicMapLocation ? 12 : 7}
-                  scrollWheelZoom={false}
-                  className="hostLeaflet"
-                >
-                  <TileLayer
-                    attribution='&copy; OpenStreetMap contributors'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                <Suspense fallback={<div className="hostLeaflet" role="status">Učitavanje mape...</div>}>
+                  <HostProfileMap
+                    center={visibleMapCenter}
+                    hostPosition={hasPublicMapLocation ? [hostLatitude, hostLongitude] : null}
+                    places={mapPlaces}
                   />
-
-                  {hasPublicMapLocation && (
-                    <Marker
-                      position={[hostLatitude, hostLongitude]}
-                    />
-                  )}
-
-                  {mapPlaces.map((place) => (
-                    <Marker
-                      key={place.id}
-                      position={[
-                        Number(
-                          place.latitude
-                        ),
-                        Number(
-                          place.longitude
-                        ),
-                      ]}
-                      eventHandlers={{
-                        click: () =>
-                          navigate(
-                            `/explore/${place.id}`
-                          ),
-                      }}
-                    />
-                  ))}
-                </MapContainer>
+                </Suspense>
 
                 <div className="hostMapLegend">
                   <Icon

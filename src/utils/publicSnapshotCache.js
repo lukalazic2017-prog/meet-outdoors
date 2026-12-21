@@ -1,7 +1,7 @@
 // Memory-only cache for explicitly public catalogue snapshots.
 // Never use for authenticated profile data, bookings, availability or checkout.
-export const PUBLIC_CACHE_FRESH_MS = 10000;
-export const PUBLIC_CACHE_MAX_MS = 30000;
+export const PUBLIC_CACHE_FRESH_MS = 20000;
+export const PUBLIC_CACHE_MAX_MS = 45000;
 const allowed = new Set(["home", "hosts", "stays"]);
 const entries = new Map();
 
@@ -13,7 +13,7 @@ export function readPublicSnapshot(key, now = Date.now()) {
     entries.delete(key);
     return null;
   }
-  return { data: entry.data, fresh: age < PUBLIC_CACHE_FRESH_MS };
+  return { data: entry.data, fresh: age < PUBLIC_CACHE_FRESH_MS, remainingFreshMs: Math.max(0, PUBLIC_CACHE_FRESH_MS - age) };
 }
 
 export function writePublicSnapshot(key, data, now = Date.now()) {

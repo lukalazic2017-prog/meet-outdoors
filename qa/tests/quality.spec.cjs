@@ -168,3 +168,45 @@ test('home host CTA opens signup with host role selected',async({page})=>{
  await expect(page.locator('.roleSwitch button').nth(1)).toHaveAttribute('aria-pressed','true');
  await expect(page.getByRole('combobox',{name:'Vrsta domaćina',exact:true})).toBeVisible();
 });
+
+test('host profile renders offers even while community data is pending and loads map on demand',async({page})=>{
+ const hostId='00000000-0000-4000-8000-000000000001';
+ const host={id:hostId,username:'qa-perf-host',full_name:'QA performance host',role:'host',host_purposes:['accommodation'],activities:[],host_specialties:[],public_location:true,latitude:44.0165,longitude:21.0059,cover_url:'/logo192.png',avatar_url:'/logo192.png'};
+ const stay={id:999999998,host_id:hostId,title:'QA performance stay',type:'Apartman',is_active:true,max_guests:2,price_on_request:true,cover_url:'/logo192.png',gallery_urls:[]};
+ const respond=(r,json)=>r.fulfill({status:200,json,headers:{'access-control-allow-origin':'*'}});
+ await page.route('**/rest/v1/profiles?*',async r=>new URL(r.request().url()).searchParams.get('username')==='eq.qa-perf-host'?respond(r,host):r.fallback());
+ await page.route('**/rest/v1/host_accommodations?*',async r=>respond(r,[stay]));
+ await page.route('**/rest/v1/host_offers?*',async r=>respond(r,[]));
+ await page.route('**/rest/v1/events?*',async r=>respond(r,[]));
+ let release,held=0;const gate=new Promise(resolve=>{release=resolve});
+ await page.route(/\/rest\/v1\/(place_photos|place_checkins|place_host_tags)\?/,async r=>{
+  held++;await gate;await respond(r,[]);
+ });
+ try{
+  await open(page,'/h/qa-perf-host','.hpCompactName h1');
+  await expect(page.getByRole('link',{name:'Pogledaj smeštaj: QA performance stay'})).toHaveAttribute('href','/accommodation/999999998');
+  expect(held).toBeGreaterThan(0);
+  await expect(page.locator('.leaflet-container')).toHaveCount(0);
+ }finally{release();}
+ await page.getByRole('button',{name:'Lokacija',exact:true}).click();
+ await expect(page.locator('.leaflet-container')).toBeVisible();
+});
+test('stay gallery does not load every large thumbnail upfront',async({page})=>{
+ const hostId='00000000-0000-4000-8000-000000000002';
+ const photos=Array.from({length:24},(_,i)=>'/qa-gallery-'+(i+1)+'.svg');
+ const respond=(r,json)=>r.fulfill({status:200,json,headers:{'access-control-allow-origin':'*'}});
+ const seen=new Set();
+ await page.route('**/qa-gallery-*.svg',async r=>{seen.add(new URL(r.request().url()).pathname);await r.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#dddddd"/></svg>'});});
+ await page.route('**/rest/v1/host_accommodations?*',async r=>respond(r,{id:999999997,host_id:hostId,title:'QA gallery stay',type:'Apartman',is_active:true,price_on_request:true,cover_url:photos[0],gallery_urls:photos,max_guests:2}));
+ await page.route('**/rest/v1/profiles?*',async r=>respond(r,{id:hostId,username:'qa-gallery-host',full_name:'QA gallery host'}));
+ await page.route('**/rest/v1/accommodation_units?*',async r=>respond(r,[]));
+ await page.route('**/rest/v1/rpc/get_resource_booking_packages_v2',async r=>r.request().method()==='POST'?respond(r,[]):r.fallback());
+ await open(page,'/accommodation/999999997','.moStayHeading h1');
+ await expect(page.locator('.moStayMainPhoto img')).toBeVisible();
+ await expect(page.locator('.moStayThumbs button')).toHaveCount(24);
+ await expect(page.locator('.moStayThumbs button').nth(23).locator('img')).toHaveCount(0);
+ expect(seen.has(photos[23])).toBe(false);
+ await page.getByRole('button',{name:'Fotografija 24',exact:true}).click();
+ await expect(page.locator('.moStayMainPhoto img')).toHaveAttribute('src',photos[23]);
+ await expect.poll(()=>seen.has(photos[23])).toBe(true);
+});

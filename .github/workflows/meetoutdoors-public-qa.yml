@@ -30,8 +30,14 @@ jobs:
         if: github.event_name != 'workflow_dispatch' || !inputs.production
         working-directory: .
         env:
-          CI: 'false'
+          CI: 'true'
         run: npm ci --no-audit --no-fund && npm run build
+      - name: Test public catalogue cache
+        if: github.event_name != 'workflow_dispatch' || !inputs.production
+        working-directory: .
+        env:
+          CI: 'true'
+        run: npm test -- --watchAll=false --runInBand --runTestsByPath src/utils/publicSnapshotCache.test.js
       - name: Install pinned test runner
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Chromium
