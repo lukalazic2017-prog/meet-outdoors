@@ -496,8 +496,10 @@ export default function AccommodationDetails() {
   return (
     <>
       <SeoHead
-        title={`${accommodation.title || "Smeštaj"} | MeetOutdoors`}
+        title={accommodation.title || "Smeštaj"}
         description={accommodation.description || "Outdoor smeštaj na MeetOutdoors-u."}
+        canonicalPath={`/accommodation/${accommodation.id}`}
+        image={galleryPhotos[0]}
       />
 
       <main className="detailsPage moStayDetails">

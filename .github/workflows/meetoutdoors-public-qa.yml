@@ -2,7 +2,14 @@ name: MeetOutdoors public QA
 on:
   push:
     branches: [main, automated-qa, final-quality-audit]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+    inputs:
+      production:
+        description: "Test deployed production instead of candidate build"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -20,7 +27,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Build candidate application
-        if: github.ref != 'refs/heads/main'
+        if: github.event_name != 'workflow_dispatch' || !inputs.production
         working-directory: .
         env:
           CI: 'false'
@@ -31,7 +38,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Public smoke tests (read-only)
         env:
-          QA_LOCAL: ${{ github.ref != 'refs/heads/main' && '1' || '0' }}
+          QA_LOCAL: ${{ github.event_name == 'workflow_dispatch' && inputs.production && '0' || '1' }}
         run: npm test
       - name: Upload report
         if: always()
