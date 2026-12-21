@@ -18,6 +18,7 @@ import {
 } from "./context/AuthContext";
 
 import Navbar from "./components/Navbar";
+import { RouteSeo } from "./seo/SeoHead";
 import CookieConsent from "./components/CookieConsent";
 import { supabase } from "./supabaseClient";
 import { useLanguage } from "./i18n";
@@ -525,6 +526,7 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <RouteSeo />
         <AppRoutes />
         <CookieConsent />
       </BrowserRouter>

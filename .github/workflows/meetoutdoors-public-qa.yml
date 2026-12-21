@@ -38,6 +38,10 @@ jobs:
         env:
           CI: 'true'
         run: npm test -- --watchAll=false --runInBand --runTestsByPath src/utils/publicSnapshotCache.test.js
+      - name: Test crawlable HTML and dynamic sitemaps
+        if: github.event_name != 'workflow_dispatch' || !inputs.production
+        working-directory: .
+        run: node --test qa/seo-server.test.mjs
       - name: Install pinned test runner
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Install Chromium

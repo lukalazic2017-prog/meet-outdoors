@@ -867,7 +867,7 @@ export default function PlaceDetails() {
           place.description?.slice(0, 155) ||
           `Istraži ${place.name} na MeetOutdoors. Pogledaj lokaciju, pristup, fotografije i informacije za posetu.`
         }
-        canonicalPath={`/mesta/${place.slug}`}
+        canonicalPath={`/mesta/${encodeURIComponent(place.slug)}`}
         image={photos[0]?.image_url || place.cover_url || FALLBACK_COVER}
         type="article"
         structuredData={{

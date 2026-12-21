@@ -531,6 +531,7 @@ export default function AccommodationDetails() {
         title={accommodation.title || "Smeštaj"}
         description={accommodation.description || "Outdoor smeštaj na MeetOutdoors-u."}
         canonicalPath={`/accommodation/${accommodation.id}`}
+        noindex={accommodation.is_active === false}
         image={galleryPhotos[0]}
       />
 

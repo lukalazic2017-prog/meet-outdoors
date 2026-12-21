@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 
-const SITE_URL = "https://www.meetoutdoors.app";
+import { SITE_URL, ROUTE_META, INDEX_PATHS } from "../src/seo/routeMetadata.mjs";
 const SUPABASE_URL = "https://gvdhpruhnwzsnrjeekmd.supabase.co";
 
 /*
@@ -24,14 +24,14 @@ function jsonLd(value) {
 }
 
 function plain(value = "", max = 180) {
-  return String(value)
+  return String(value ?? "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, max);
 }
 
 function absoluteImage(value) {
-  if (!value) return `${SITE_URL}/og-image.jpg`;
+  if (!value) return `${SITE_URL}/og-banner.png`;
   if (/^https?:\/\//i.test(value)) return value;
   return `${SITE_URL}${value.startsWith("/") ? "" : "/"}${value}`;
 }
@@ -50,6 +50,7 @@ async function supabaseRows(table, params) {
   const response = await fetch(
     `${SUPABASE_URL}/rest/v1/${table}?${search.toString()}`,
     {
+      signal: AbortSignal.timeout(6000),
       headers: {
         apikey: SUPABASE_ANON_KEY,
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
@@ -60,7 +61,7 @@ async function supabaseRows(table, params) {
 
   if (!response.ok) {
     throw new Error(
-      `Supabase ${table}: ${response.status} ${await response.text()}`
+      `Supabase ${table}: ${response.status}`
     );
   }
 
@@ -137,240 +138,12 @@ async function loadPlace(slug) {
   };
 }
 
-async function loadPackage(slug) {
-  const rows = await supabaseRows("packages", {
-    select:
-      "id,host_id,title,slug,description,activity,city,country,location,location_text,price,currency,cover_url,image_url,duration,capacity,start_date,end_date,is_active",
-    slug: `eq.${slug}`,
-    is_active: "eq.true",
-    limit: "1",
-  });
-
-  const p = rows[0];
-  if (!p) return null;
-
-  let host = null;
-  if (p.host_id) {
-    const hostRows = await supabaseRows("profiles", {
-      select: "username,full_name,is_verified",
-      id: `eq.${p.host_id}`,
-      role: "eq.host",
-      limit: "1",
-    });
-    host = hostRows[0] || null;
-  }
-
-  const canonical = `${SITE_URL}/paketi/${encodeURIComponent(p.slug)}`;
-  const location = [p.location || p.location_text || p.city, p.country]
-    .filter(Boolean)
-    .join(", ");
-  const description =
-    plain(p.description, 155) ||
-    `Rezerviši ${p.title} na MeetOutdoors. Pogledaj cenu, termin, lokaciju i detalje outdoor avanture.`;
-
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: p.title,
-    description: p.description || undefined,
-    image: p.cover_url || p.image_url || undefined,
-    category: p.activity || "Outdoor adventure",
-    url: canonical,
-    brand: { "@type": "Brand", name: "MeetOutdoors" },
-    offers: {
-      "@type": "Offer",
-      url: canonical,
-      price: Number(p.price || 0),
-      priceCurrency: p.currency || "EUR",
-      availability: "https://schema.org/InStock",
-      seller: host
-        ? {
-            "@type": "Organization",
-            name: host.full_name || host.username,
-            url: host.username ? profileUrl(host.username) : undefined,
-          }
-        : undefined,
-    },
-  };
-
-  return {
-    title: `${p.title}${location ? ` – ${location}` : ""} | MeetOutdoors`,
-    description,
-    canonical,
-    image: absoluteImage(p.cover_url || p.image_url),
-    type: "product",
-    structuredData,
-    body: `
-      <article>
-        <p class="seo-kicker">MeetOutdoors paket</p>
-        <h1>${esc(p.title)}</h1>
-        ${location ? `<p>${esc(location)}</p>` : ""}
-        <p><strong>${esc(p.currency || "EUR")} ${esc(p.price || 0)}</strong>${p.duration ? ` · ${esc(p.duration)}` : ""}</p>
-        ${host ? `<p>Organizator: <a href="/h/${esc(host.username)}">${esc(host.full_name || host.username)}</a></p>` : ""}
-        ${p.description ? `<p>${esc(plain(p.description, 750))}</p>` : ""}
-        <p><a href="${esc(canonical)}">Pogledaj i rezerviši paket</a></p>
-      </article>`,
-  };
-}
-
-async function loadEvent(id) {
-  const rows = await supabaseRows("events", {
-    select:
-      "id,host_id,title,description,location,country,cover_url,price,capacity,start_date,end_date,is_active",
-    id: `eq.${id}`,
-    is_active: "eq.true",
-    limit: "1",
-  });
-
-  const e = rows[0];
-  if (!e) return null;
-
-  let host = null;
-  if (e.host_id) {
-    const hostRows = await supabaseRows("profiles", {
-      select: "username,full_name",
-      id: `eq.${e.host_id}`,
-      role: "eq.host",
-      limit: "1",
-    });
-    host = hostRows[0] || null;
-  }
-
-  const canonical = `${SITE_URL}/event/${encodeURIComponent(e.id)}`;
-  const location = [e.location, e.country].filter(Boolean).join(", ");
-  const description =
-    plain(e.description, 155) ||
-    `Pridruži se događaju ${e.title} na MeetOutdoors. Pogledaj datum, lokaciju, organizatora i detalje prijave.`;
-
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "Event",
-    name: e.title,
-    description: e.description || undefined,
-    image: e.cover_url ? [e.cover_url] : undefined,
-    startDate: e.start_date || undefined,
-    endDate: e.end_date || undefined,
-    eventStatus: "https://schema.org/EventScheduled",
-    eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
-    location: {
-      "@type": "Place",
-      name: e.location || e.title,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: e.location || undefined,
-        addressCountry: e.country || "Serbia",
-      },
-    },
-    organizer: host
-      ? {
-          "@type": "Organization",
-          name: host.full_name || host.username,
-          url: host.username ? profileUrl(host.username) : undefined,
-        }
-      : undefined,
-    offers: {
-      "@type": "Offer",
-      url: canonical,
-      price: Number(e.price || 0),
-      priceCurrency: "EUR",
-      availability: "https://schema.org/InStock",
-    },
-    url: canonical,
-  };
-
-  return {
-    title: `${e.title}${location ? ` – ${location}` : ""} | MeetOutdoors`,
-    description,
-    canonical,
-    image: absoluteImage(e.cover_url),
-    type: "article",
-    structuredData,
-    body: `
-      <article>
-        <p class="seo-kicker">MeetOutdoors događaj</p>
-        <h1>${esc(e.title)}</h1>
-        ${location ? `<p>${esc(location)}</p>` : ""}
-        ${e.start_date ? `<p>Početak: ${esc(new Date(e.start_date).toLocaleString("sr-Latn-RS"))}</p>` : ""}
-        ${e.description ? `<p>${esc(plain(e.description, 750))}</p>` : ""}
-        <p><a href="${esc(canonical)}">Pogledaj događaj</a></p>
-      </article>`,
-  };
-}
-
-async function loadHost(username) {
-  const rows = await supabaseRows("profiles", {
-    select:
-      "id,username,full_name,city,country,avatar_url,cover_url,bio,instagram_url,website_url,activities,is_verified,role",
-    username: `eq.${username}`,
-    role: "eq.host",
-    limit: "1",
-  });
-
-  const h = rows[0];
-  if (!h) return null;
-
-  const displayName = h.full_name || h.username || "Outdoor Host";
-  const canonical = profileUrl(h.username);
-  const location = [h.city, h.country].filter(Boolean).join(", ");
-  const description =
-    plain(h.bio, 155) ||
-    `${displayName} je outdoor domaćin na MeetOutdoors. Pogledaj događaje, ture, pakete, aktivnosti, lokacije i utiske učesnika.`;
-
-  const sameAs = [h.instagram_url, h.website_url]
-    .filter(Boolean)
-    .map((value) =>
-      /^https?:\/\//i.test(value) ? value : `https://${value}`
-    );
-
-  const structuredData = {
-    "@context": "https://schema.org",
-    "@type": "ProfilePage",
-    url: canonical,
-    mainEntity: {
-      "@type": "Person",
-      name: displayName,
-      alternateName: h.username ? `@${h.username}` : undefined,
-      description: h.bio || undefined,
-      image: h.avatar_url || h.cover_url || undefined,
-      url: canonical,
-      homeLocation: location
-        ? { "@type": "Place", name: location }
-        : undefined,
-      knowsAbout:
-        Array.isArray(h.activities) && h.activities.length
-          ? h.activities
-          : undefined,
-      sameAs: sameAs.length ? sameAs : undefined,
-    },
-  };
-
-  return {
-    title: `${displayName}${h.city ? ` – ${h.city}` : ""} | MeetOutdoors`,
-    description,
-    canonical,
-    image: absoluteImage(h.cover_url || h.avatar_url),
-    type: "profile",
-    structuredData,
-    body: `
-      <article>
-        <p class="seo-kicker">${h.is_verified ? "Verifikovani MeetOutdoors domaćin" : "MeetOutdoors domaćin"}</p>
-        <h1>${esc(displayName)}</h1>
-        ${location ? `<p>${esc(location)}</p>` : ""}
-        ${Array.isArray(h.activities) && h.activities.length ? `<p>Aktivnosti: ${esc(h.activities.join(", "))}</p>` : ""}
-        ${h.bio ? `<p>${esc(plain(h.bio, 750))}</p>` : ""}
-        <p><a href="${esc(canonical)}">Pogledaj profil domaćina</a></p>
-      </article>`,
-  };
-}
-
 async function loadDestination(destination) {
   if (!destination.trim() || destination.length > 200) return null;
   const encoded = encodeURIComponent(destination);
   const canonical = `${SITE_URL}/events/destinacije/${encoded}`;
   const heading = `${destination} — ture, vodiči i domaćini`;
   const description = "Pogledaj lokalne ture, pronađi domaćina koji tamo organizuje aktivnosti ili objavi potražnju za svoj termin.";
-  const today = new Date().toISOString().slice(0, 10);
-
   let tours = [];
   let hosts = [];
   let toursAvailable = true;
@@ -378,13 +151,14 @@ async function loadDestination(destination) {
 
   try {
     tours = await supabaseRows("events", {
-      select: "id,title,location,start_date,host_id",
+      select: CATALOGUES.events.select,
       location: `eq.${destination}`,
       is_active: "eq.true",
-      or: `(end_date.gte.${today},and(end_date.is.null,or(start_date.is.null,start_date.gte.${today})))`,
+      status: "eq.active",
       order: "start_date.asc.nullslast,id.asc",
-      limit: "12",
+      limit: "60",
     });
+    tours=tours.filter(currentEvent).slice(0,12);
   } catch {
     toursAvailable = false;
   }
@@ -393,9 +167,8 @@ async function loadDestination(destination) {
     const quotedDestination = JSON.stringify(destination);
     const organizerIds = [...new Set(tours.map((tour) => tour.host_id).filter(Boolean))];
     hosts = await supabaseRows("profiles", {
-      select: "username,full_name",
-      role: "eq.host",
-      username: "not.is.null",
+      select: CATALOGUES.hosts.select,
+      ...HOST_FILTERS,
       ...(organizerIds.length
         ? { or: `(city.eq.${quotedDestination},id.in.(${organizerIds.join(",")}))` }
         : { city: `eq.${destination}` }),
@@ -406,7 +179,9 @@ async function loadDestination(destination) {
     hostsAvailable = false;
   }
 
-  if (toursAvailable && hostsAvailable && !tours.length && !hosts.length) return null;
+  if (!toursAvailable || !hostsAvailable) throw new Error("Destination data unavailable");
+  hosts = hosts.filter(publicHost);
+  if (!tours.length && !hosts.length) return null;
 
   return {
     title: `${heading} | MeetOutdoors`,
@@ -441,13 +216,12 @@ async function loadDestination(destination) {
 }
 
 async function listDestinationNames() {
-  const today = new Date().toISOString().slice(0, 10);
   const sources = [
     ["events", "location", {
       is_active: "eq.true",
-      or: `(end_date.gte.${today},and(end_date.is.null,or(start_date.is.null,start_date.gte.${today})))`,
+      status: "eq.active",
     }],
-    ["profiles", "city", { role: "eq.host", username: "not.is.null" }],
+    ["profiles", "city", HOST_FILTERS],
   ];
   const lists = await Promise.all(sources.map(async ([table, field, filters]) => {
     const values = [];
@@ -455,13 +229,13 @@ async function listDestinationNames() {
     for (let offset = 0; ; offset += pageSize) {
       const rows = await supabaseRows(table, {
         ...filters,
-        select: field,
+        select: table==="profiles" ? CATALOGUES.hosts.select : CATALOGUES.events.select,
         [field]: "not.is.null",
         order: `${field}.asc,id.asc`,
         limit: String(pageSize),
         offset: String(offset),
       });
-      values.push(...rows.map((row) => row[field]).filter((name) => name && name === name.trim()));
+      values.push(...rows.filter(row=>table==="profiles"?publicHost(row):currentEvent(row)).map((row) => row[field]).filter((name) => name && name === name.trim() && name.length<=200));
       if (rows.length < pageSize) return values;
     }
   }));
@@ -484,35 +258,119 @@ async function loadDestinations() {
   };
 }
 
-// Minimal public metadata for social link previews; all reads use the anonymous RLS role.
-async function loadSharePreview(type, value) {
-  if (!value || value.length > 200) return null;
-  const kind = type.slice(6);
-  const config = {
-    host: {table:"profiles",path:"h",label:"Domaćin",select:"username,full_name,city,country,cover_url,avatar_url,bio"},
-    event: {table:"events",path:"event",label:"Avantura",select:"id,title,description,location,country,cover_url"},
-    accommodation: {table:"host_accommodations",path:"accommodation",label:"Smeštaj",select:"id,title,description,location,cover_url"},
-    service: {table:"host_offers",path:"service",label:"Usluga",select:"id,title,description,location,cover_url"},
-    rental: {table:"host_offers",path:"rental",label:"Iznajmljivanje",select:"id,title,description,location,cover_url"}
-  }[kind];
-  if (!config) return null;
-  const filters = kind === "host" ? {username:"eq."+value,role:"eq.host"} : {id:"eq."+value,is_active:"eq.true"};
-  if (kind === "service" || kind === "rental") filters.offer_type="eq."+kind;
-  const [row] = await supabaseRows(config.table,{...filters,select:config.select,limit:"1"});
-  if (!row) return null;
-  const name = row.title || row.full_name || row.username || config.label;
-  const location = [row.location || row.city,row.country].filter(Boolean).join(", ");
-  const canonical = SITE_URL+"/"+config.path+"/"+encodeURIComponent(row.username || row.id);
-  const description = plain([config.label,location,row.description || row.bio].filter(Boolean).join(" · "),155);
+// Only the public anonymous role is used; never include private contact fields.
+const HOST_FILTERS = {role:"eq.host",account_status:"eq.active",onboarding_required:"not.is.true",username:"not.is.null"};
+const EVENT_FILTERS = {is_active:"eq.true",status:"eq.active"};
+const CATALOGUES = {
+  events:{table:"events",path:"event",label:"Avanture",select:"id,title,location,host_id,booking_mode,start_date,end_date",filters:EVENT_FILTERS},
+  stays:{table:"host_accommodations",path:"accommodation",label:"Smeštaj",select:"id,title,location,host_id",filters:{is_active:"eq.true"}},
+  hosts:{table:"profiles",path:"h",label:"Domaćini",select:"id,username,full_name,city,avatar_url,cover_url",filters:HOST_FILTERS},
+  offers:{table:"host_offers",path:"",label:"Usluge i iznajmljivanje",select:"id,title,location,host_id,offer_type",filters:{is_active:"eq.true",offer_type:"in.(service,rental)"}},
+  places:{table:"places",path:"mesta",label:"Mesta",select:"id,slug,name,locality,region",filters:{is_active:"eq.true",moderation_status:"eq.approved"}},
+};
+function publicHost(row) {
+  const name = row.full_name?.trim();
+  return Boolean(row.username?.trim() && name && !["novi domaćin","novi korisnik","outdoor host","host"].includes(name.toLowerCase()) && (row.avatar_url?.trim() || row.cover_url?.trim()));
+}
+function currentEvent(row) {
+  const end = row.booking_mode === "on_request" ? row.end_date : row.end_date || row.start_date;
+  return !end || Date.parse(end) > Date.now();
+}
+function entryPath(config,row) {
+  const path = config.path || row.offer_type;
+  const key = row.username || row.slug || row.id;
+  return "/" + path + "/" + encodeURIComponent(key);
+}
+function itemList(config,rows) {
+  return rows.length ? "<ul>"+rows.map(row=>"<li><a href=\""+esc(entryPath(config,row))+"\">"+esc(row.title || row.full_name || row.name || row.username)+"</a>"+((row.location || row.city || row.locality || row.region) ? " · "+esc(row.location || row.city || row.locality || row.region) : "")+"</li>").join("")+"</ul>" : "<p>Trenutno nema objavljenih ponuda za prikaz.</p>";
+}
+async function catalogueRows(key, extra={}, all=false) {
+  const config=CATALOGUES[key];
+  const rows=[];
+  const size=all?500:60;
+  for(let offset=0; ; offset+=size) {
+    const page=await supabaseRows(config.table,{...config.filters,...extra,select:config.select,order:"id.asc",limit:String(size),offset:String(offset)});
+    rows.push(...page);
+    if(!all || page.length<size) break;
+    if(rows.length>=50000) throw new Error("Sitemap URL limit reached");
+  }
+  return rows.filter(row=>key==="hosts" ? publicHost(row) : key==="events" ? currentEvent(row) : true);
+}
+function navigation() {
+  return '<nav aria-label="Istraži MeetOutdoors"><p><a href="/events">Avanture i ture</a> · <a href="/stays">Smeštaj</a> · <a href="/hosts">Domaćini i lokalni vodiči</a> · <a href="/destinacije">Destinacije</a> · <a href="/explore">Explore mapa</a> · <a href="/marketplace">Potražnje</a> · <a href="/about">O nama</a></p></nav>';
+}
+async function loadCatalogue(section) {
+  const path=section==="home"?"/":"/"+section;
+  const meta=ROUTE_META[path];
+  if(!meta) return null;
+  const key=section==="explore"?"places":section;
+  const config=CATALOGUES[key];
+  const rows=config ? (await catalogueRows(key)).slice(0,24) : [];
+  const canonical=SITE_URL+path;
   return {
-    title: name+" | MeetOutdoors", description, canonical,
-    image: absoluteImage(row.cover_url || row.avatar_url || "/og-banner.png"),
-    type: kind === "host" ? "profile" : "website",
-    structuredData: {"@context":"https://schema.org","@type":"WebPage",name,url:canonical,description},
-    body: "<main><h1>"+esc(name)+"</h1><p>"+esc(description)+"</p></main>"
+    title:meta.title+" | MeetOutdoors",description:meta.description,canonical,image:SITE_URL+"/og-banner.png",
+    structuredData:{"@context":"https://schema.org","@type":config?"CollectionPage":"WebPage",name:meta.title,description:meta.description,url:canonical,
+      ...(section==="home"?{mainEntity:{"@type":"Organization",name:"MeetOutdoors",url:canonical,"@id":canonical+"#organization"}}:{}),
+      ...(config&&rows.length?{mainEntity:{"@type":"ItemList",itemListElement:rows.map((row,index)=>({"@type":"ListItem",position:index+1,url:SITE_URL+entryPath(config,row)}))}}:{})},
+    body:"<main><h1>"+esc(meta.title)+"</h1><p>"+esc(meta.description)+"</p>"+(config?"<h2>"+esc(config.label)+"</h2>"+itemList(config,rows):"")+navigation()+"</main>"
   };
 }
-
+async function listPublicUrls() {
+  const groups=await Promise.all(Object.keys(CATALOGUES).map(async key=>{
+    const config=CATALOGUES[key];
+    return (await catalogueRows(key,{},true)).map(row=>SITE_URL+entryPath(config,row));
+  }));
+  const urls=[...new Set([...INDEX_PATHS.map(path=>SITE_URL+path),...groups.flat()])];
+  if(urls.length>50000) throw new Error("Sitemap URL limit reached");
+  return urls;
+}
+async function loadSharePreview(type, value) {
+  if (!value || value.length > 200) return null;
+  const kind=type.slice(6);
+  if(kind!=="host"&&!/^\d+$/.test(value)) return null;
+  const configs={
+    host:{table:"profiles",path:"h",label:"Domaćin",select:"id,username,full_name,city,country,cover_url,avatar_url,bio,activities",filters:HOST_FILTERS},
+    event:{table:"events",path:"event",label:"Avantura",select:"id,host_id,title,description,location,country,cover_url,booking_mode,start_date,end_date",filters:EVENT_FILTERS},
+    accommodation:{table:"host_accommodations",path:"accommodation",label:"Smeštaj",select:"id,host_id,title,description,location,cover_url,type,max_guests,price_per_night,price_on_request,currency",filters:{is_active:"eq.true"}},
+    service:{table:"host_offers",path:"service",label:"Usluga",select:"id,host_id,title,description,location,cover_url,category,price_from,price_on_request,currency",filters:{is_active:"eq.true",offer_type:"eq.service"}},
+    rental:{table:"host_offers",path:"rental",label:"Iznajmljivanje",select:"id,host_id,title,description,location,cover_url,category,price_from,price_on_request,currency",filters:{is_active:"eq.true",offer_type:"eq.rental"}}
+  };
+  const config=configs[kind];
+  if(!config) return null;
+  const filters=kind==="host"?{...config.filters,username:"eq."+value}:{...config.filters,id:"eq."+value};
+  const [row]=await supabaseRows(config.table,{...filters,select:config.select,limit:"1"});
+  if(!row) return null;
+  const name=row.title || row.full_name || row.username;
+  const location=[row.location || row.city,row.country].filter(Boolean).join(", ");
+  const canonical=SITE_URL+entryPath(config,row);
+  const description=plain(row.description || row.bio,155) || plain([name,config.label,location,"Pogledaj detalje na MeetOutdoorsu."].filter(Boolean).join(" · "),155);
+  let related="";
+  if(kind==="host"){
+    const keys=["events","stays","offers"];
+    const lists=await Promise.all(keys.map(key=>catalogueRows(key,{host_id:"eq."+row.id})));
+    related=keys.map((key,i)=>lists[i].length?"<h2>"+esc(CATALOGUES[key].label)+"</h2>"+itemList(CATALOGUES[key],lists[i]):"").join("");
+  } else if(row.host_id){
+    const [host]=await supabaseRows("profiles",{...HOST_FILTERS,id:"eq."+row.host_id,select:CATALOGUES.hosts.select,limit:"1"});
+    if(host&&publicHost(host)) related='<p>Domaćin: <a href="'+esc(entryPath(CATALOGUES.hosts,host))+'">'+esc(host.full_name)+'</a></p>';
+  }
+  const price=row.price_per_night??row.price_from;
+  const priceText=row.price_on_request?"Cena na upit":price!=null&&row.currency?String(price)+" "+row.currency+(kind==="accommodation"?" / noć":""):"";
+  return {
+    title:name+((kind==="event"&&row.location)||(kind==="host"&&row.city)?" – "+(row.location||row.city):"")+" | MeetOutdoors",
+    description,canonical,image:absoluteImage(row.cover_url||row.avatar_url||"/og-banner.png"),
+    type:kind==="host"?"profile":kind==="event"?"article":"website",
+    noindex:(kind==="event"&&!currentEvent(row))||(kind==="host"&&!publicHost(row)),
+    structuredData:{"@context":"https://schema.org","@type":"WebPage",name,url:canonical,description},
+    body:"<main><p>"+esc(config.label)+"</p><h1>"+esc(name)+"</h1>"+(location?"<p>"+esc(location)+"</p>":"")+
+      "<p>"+esc(plain(row.description||row.bio||description,4000))+"</p>"+
+      (row.type||row.category?"<p>"+esc(row.type||row.category)+"</p>":"")+
+      (row.max_guests?"<p>Do "+esc(row.max_guests)+" gostiju</p>":"")+
+      (priceText?"<p>"+esc(priceText)+"</p>":"")+
+      (kind==="event"&&row.booking_mode==="fixed"&&row.start_date?"<p>Termin: "+esc(row.start_date)+"</p>":"")+
+      (kind==="host"&&Array.isArray(row.activities)&&row.activities.length?"<p>Aktivnosti: "+esc(row.activities.join(", "))+"</p>":"")+
+      related+navigation()+"</main>"
+  };
+}
 function loadAbout() {
   const canonical = SITE_URL + "/about";
   const title = "O nama i osnivaču Luki Laziću | MeetOutdoors";
@@ -571,10 +429,8 @@ async function loadSeoData(type, value) {
   if (type && type.startsWith("share-")) return loadSharePreview(type, value);
   if (type === "destination" && value) return loadDestination(value);
   if (type === "destinations") return loadDestinations();
-  if (type === "place") return loadPlace(value);
-  if (type === "package") return loadPackage(value);
-  if (type === "event") return loadEvent(value);
-  if (type === "host") return loadHost(value);
+  if (type === "place" && value && value.length<=200) return loadPlace(value);
+  if (type === "catalogue" && value) return loadCatalogue(value);
   return null;
 }
 
@@ -593,7 +449,7 @@ function injectSeo(indexHtml, seo) {
   );
 
   html = html.replace(/<link[^>]+rel=["']canonical["'][^>]*>\s*/gi, "");
-  html = html.replace(/<meta[^>]+name=["']description["'][^>]*>\s*/gi, "");
+  html = html.replace(/<meta[^>]+name=["'](?:description|robots)["'][^>]*>\s*/gi, "");
   html = html.replace(/<meta[^>]+property=["']og:[^"']+["'][^>]*>\s*/gi, "");
   html = html.replace(/<meta[^>]+name=["']twitter:[^"']+["'][^>]*>\s*/gi, "");
   html = html.replace(
@@ -603,7 +459,7 @@ function injectSeo(indexHtml, seo) {
 
   const head = `
     <meta name="description" content="${esc(seo.description)}">
-    <meta name="robots" content="index, follow, max-image-preview:large">
+    <meta name="robots" content="${seo.noindex ? "noindex, follow" : "index, follow, max-image-preview:large"}">
     <link rel="canonical" href="${esc(seo.canonical)}">
     <meta property="og:title" content="${esc(seo.title)}">
     <meta property="og:description" content="${esc(seo.description)}">
@@ -642,12 +498,11 @@ export async function GET(request) {
   const url = new URL(request.url);
   const type = url.searchParams.get("type");
 
-  if (type === "destination-sitemap") {
+  if (type === "destination-sitemap" || type === "sitemap") {
     try {
-      const names = await listDestinationNames();
-      const entries = names.map((name) =>
-        `<url><loc>${esc(`${SITE_URL}/events/destinacije/${encodeURIComponent(name)}`)}</loc></url>`
-      );
+      const urls = type === "sitemap" ? await listPublicUrls() : (await listDestinationNames()).map(name=>SITE_URL+"/events/destinacije/"+encodeURIComponent(name));
+      if(urls.length>50000) throw new Error("Sitemap URL limit reached");
+      const entries = urls.map(url=>`<url><loc>${esc(url)}</loc></url>`);
       return new Response(
         `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${entries.join("")}</urlset>`,
         { headers: {
@@ -665,7 +520,7 @@ export async function GET(request) {
   const value =
     url.searchParams.get("slug") ||
     url.searchParams.get("id") ||
-    url.searchParams.get("username");
+    url.searchParams.get("username") || url.searchParams.get("section");
 
   try {
     const [indexHtml, seo] = await Promise.all([
@@ -674,11 +529,12 @@ export async function GET(request) {
     ]);
 
     if (!seo) {
-      return new Response(indexHtml, {
-        status: type?.startsWith("share-") ? 200 : 404,
+      return new Response(injectSeo(indexHtml,{title:"Stranica nije pronađena | MeetOutdoors",description:"Ova javna stranica nije dostupna.",canonical:SITE_URL+"/",image:SITE_URL+"/og-banner.png",structuredData:null,noindex:true,body:"<main><h1>Stranica nije pronađena</h1>"+navigation()+"</main>"}), {
+        status: 404,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Cache-Control": "public, max-age=0, s-maxage=60",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, follow",
         },
       });
     }
@@ -691,8 +547,9 @@ export async function GET(request) {
       status: 200,
       headers: {
         "Content-Type": "text/html; charset=utf-8",
+        ...(seo.noindex ? {"X-Robots-Tag":"noindex, follow"} : {}),
         "Cache-Control":
-          type?.startsWith("share-") ? "public, max-age=0, s-maxage=60" : "public, max-age=0, s-maxage=300, stale-while-revalidate=86400",
+          "public, max-age=0, s-maxage=60",
       },
     });
   } catch (error) {
@@ -701,10 +558,11 @@ export async function GET(request) {
     try {
       const indexHtml = await getIndexHtml();
       return new Response(indexHtml, {
-        status: 200,
+        status: 503,
         headers: {
           "Content-Type": "text/html; charset=utf-8",
           "Cache-Control": "no-store",
+          "Retry-After": "120",
           "X-MeetOutdoors-SEO": "fallback",
         },
       });

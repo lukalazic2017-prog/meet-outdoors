@@ -55,6 +55,69 @@
       "dest": "/api/seo?type=share-rental&id=$1"
     },
     {
+      "src": "/sitemap\\.xml",
+      "dest": "/api/seo?type=sitemap"
+    },
+    {
+      "src": "/mesta/([^/]+)/?",
+      "dest": "/api/seo?type=place&slug=$1"
+    },
+    {
+      "src": "/",
+      "dest": "/api/seo?type=catalogue&section=home"
+    },
+    {
+      "src": "/events/?",
+      "dest": "/api/seo?type=catalogue&section=events"
+    },
+    {
+      "src": "/stays/?",
+      "dest": "/api/seo?type=catalogue&section=stays"
+    },
+    {
+      "src": "/hosts/?",
+      "dest": "/api/seo?type=catalogue&section=hosts"
+    },
+    {
+      "src": "/explore/?",
+      "dest": "/api/seo?type=catalogue&section=explore"
+    },
+    {
+      "src": "/activities/?",
+      "dest": "/api/seo?type=catalogue&section=activities"
+    },
+    {
+      "src": "/marketplace/?",
+      "dest": "/api/seo?type=catalogue&section=marketplace"
+    },
+    {
+      "src": "/safety/?",
+      "dest": "/api/seo?type=catalogue&section=safety"
+    },
+    {
+      "src": "/privacy/?",
+      "dest": "/api/seo?type=catalogue&section=privacy"
+    },
+    {
+      "src": "/terms/?",
+      "dest": "/api/seo?type=catalogue&section=terms"
+    },
+    {
+      "src": "/host-terms/?",
+      "dest": "/api/seo?type=catalogue&section=host-terms"
+    },
+    {
+      "src": "/cookies/?",
+      "dest": "/api/seo?type=catalogue&section=cookies"
+    },
+    {
+      "src": "/(signup|register|login|admin-login|admin(?:/.*)?|activate-host|delete-account|blocked|u/.*|my-.*|edit-.*|create-.*|dashboard|staff|host-dashboard|booking-settings/.*|notifications|host/demand/.*|agent(?:/.*)?|booking-requests|host-bookings|booking-search|event/[^/]+/interested|explore/add|forgot-password|reset-password)/?",
+      "headers": {
+        "X-Robots-Tag": "noindex, follow"
+      },
+      "continue": true
+    },
+    {
       "handle": "filesystem"
     },
     {
